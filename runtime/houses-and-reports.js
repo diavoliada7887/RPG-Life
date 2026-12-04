@@ -155,7 +155,6 @@
 
   function patchNav44(){
     const memory=document.querySelector('[data-nav="memory"]');if(memory)memory.remove();
-    const branches=document.querySelector('[data-nav="branches"] small');if(branches)branches.textContent='Владения';
   }
   patchNav44();
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',patchNav44,{once:true});

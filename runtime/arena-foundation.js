@@ -589,6 +589,13 @@
 })();
 ;
 
+// Rendering is shared by the victory dialog and the Arena history.
+function bossChestMarkup(receipt,compact=false){
+  const items=globalThis.RPGBossChests?.receiptItems(receipt)||[];
+  if(!items.length)return '';
+  return `<div class="boss-chest${compact?' boss-chest-compact':''}" data-boss-chest><span class="boss-chest-icon" aria-hidden="true">▣</span><div><strong>Сундук победы</strong><ul class="boss-chest-materials">${items.map(item=>`<li${item.rare?' class="boss-chest-rare"':''}><img src="assets/rpg/resource-icons/${item.key}.png" width="22" height="22" alt=""><span>+${item.quantity} · ${esc(item.label)}${item.rare?' <small>Редкая добыча</small>':''}</span></li>`).join('')}</ul></div></div>`;
+}
+
 /* Источник: gameplay-v12.js */
 // RPG Life v12 — boss portraits + Second Coming
 (function(){
@@ -669,7 +676,37 @@
     document.querySelector('#deleteBossV12')?.addEventListener('click',()=>{if(confirm('Удалить босса?')){state.bosses=state.bosses.filter(x=>x.id!==b.id);save();document.querySelector('#modal').close();render()}});
   }
 
-  function win(b){const g=Number(b.rewardGold||0),d=Number(b.rewardDiamonds||0);openModal(`<div class="victory-modal"><button class="close">×</button><div class="victory-sigil">✦</div><div class="v2-kicker">Пришествие ${roman(b.run)} завершено</div><h2>ПОБЕДА!</h2><h3>${esc(b.title)}</h3>${b.victoryOutcome?`<div class="victory-modal-outcome"><p>${esc(b.victoryOutcome)}</p></div>`:''}<div class="victory-currency"><span>${coin()}<b>+${g}</b><small>золото</small></span><span>${gem()}<b>+${d}</b><small>алмазы</small></span></div>${b.goldenPrize?`<div class="victory-golden-prize"><small>Золотой приз</small><b>★ ${esc(b.goldenPrize)}</b></div>`:''}<button class="primary" id="confirmWinV12">Зафиксировать победу</button></div>`);document.querySelector('#confirmWinV12').onclick=()=>{const date=localISO();if(!b.victoryRewardClaimed){state.wallet.gold=Number(state.wallet.gold||0)+g;state.wallet.diamonds=Number(state.wallet.diamonds||0)+d;b.victoryRewardClaimed=true}b.victoryConfirmed=true;b.victoryDate=date;b.status='defeated';b.victoryHistory=b.victoryHistory||[];b.victoryHistory.push({run:b.run,date,rank:b.rank,rewardGold:g,rewardDiamonds:d,goldenPrize:b.goldenPrize||'',outcome:b.victoryOutcome||''});state.achievements=state.achievements||[];state.achievements.push({id:uid(),date,title:`Победа над боссом: ${b.title} · ${roman(b.run)}`,tier:b.rank==='gold'?'legendary':'epic',type:'bossVictory',bossId:b.id,bossRun:b.run,note:b.victoryOutcome||''});save();document.querySelector('#modal').close();render()};}
+  function win(b){
+    const g=Number(b.rewardGold||0),d=Number(b.rewardDiamonds||0),run=b.run;
+    openModal(`<div class="victory-modal"><button class="close" aria-label="Закрыть">×</button><div class="victory-sigil">✦</div><div class="v2-kicker">Пришествие ${roman(run)} завершено</div><h2>ПОБЕДА!</h2><h3>${esc(b.title)}</h3>${b.victoryOutcome?`<div class="victory-modal-outcome"><p>${esc(b.victoryOutcome)}</p></div>`:''}<div class="victory-currency"><span>${coin()}<b>+${g}</b><small>золото</small></span><span>${gem()}<b>+${d}</b><small>алмазы</small></span></div>${b.goldenPrize?`<div class="victory-golden-prize"><small>Золотой приз</small><b>★ ${esc(b.goldenPrize)}</b></div>`:''}
+      ${b.victoryRewardClaimed?'':'<p class="boss-chest-pending">После подтверждения откроется сундук со случайными материалами.</p>'}
+      <p class="boss-chest-error" role="status" hidden></p><button class="primary" id="confirmWinV12">Зафиксировать победу</button></div>`);
+    const button=document.querySelector('#confirmWinV12');
+    button.onclick=()=>{
+      if(button.disabled)return;
+      button.disabled=true;
+      const error=document.querySelector('.boss-chest-error');
+      let plan;
+      try{
+        plan=globalThis.RPGBossChests.planVictory(state,b.id,run,localISO(),uid());
+        if(!plan.ok)throw new Error('Победа больше не доступна. Закрой окно и проверь состояние босса.');
+        writeRpgSnapshot(plan.snapshot,persistedRpgRaw,undefined,true);
+      }catch(e){
+        error.hidden=false;error.textContent=e?.message||'Победу не удалось сохранить.';button.disabled=false;
+        return;
+      }
+      document.querySelector('#modal').close();
+      render();
+      if(plan.chest){
+        openModal(`<div class="victory-modal"><button class="close" aria-label="Закрыть">×</button><div class="v2-kicker">Награда за победу</div><h2>${esc(b.title)}</h2>
+          ${bossChestMarkup(plan.chest)}
+          ${plan.gold||plan.diamonds?`<p class="boss-chest-coins">${plan.gold?'+'+plan.gold+' золота':''}${plan.gold&&plan.diamonds?' · ':''}${plan.diamonds?'+'+plan.diamonds+' алм.':''}</p>`:''}
+          <button type="button" class="primary" id="closeBossChest">Готово</button></div>`);
+        document.querySelector('#closeBossChest').onclick=()=>document.querySelector('#modal').close();
+      }
+    };
+  }
+
 
   const oldBind=bind;bind=function(){oldBind();document.querySelector('#addBossV12')?.addEventListener('click',()=>openEditor());document.querySelectorAll('[data-edit-v12]').forEach(x=>x.onclick=()=>openEditor(x.dataset.editV12));document.querySelectorAll('[data-second-coming]').forEach(x=>x.onclick=()=>openEditor(x.dataset.secondComing,true));document.querySelectorAll('[data-win-v12]').forEach(x=>x.onclick=()=>{const b=state.bosses.find(y=>y.id===x.dataset.winV12);if(b&&victoryReady(b))win(b)});document.querySelectorAll('[data-micro-v12]').forEach(x=>x.onchange=()=>{const[bid,id]=x.dataset.microV12.split(':'),b=state.bosses.find(y=>y.id===bid),t=b?.microtasks.find(y=>y.id===id);if(t){t.done=x.checked;save();render()}});document.querySelectorAll('[data-final-v12]').forEach(x=>x.onchange=()=>{const[bid,id]=x.dataset.finalV12.split(':'),b=state.bosses.find(y=>y.id===bid),t=b?.final.find(y=>y.id===id);if(t){t.done=x.checked;save();render()}});document.querySelectorAll('[data-stage-v12]').forEach(x=>x.onchange=()=>{const[bid,id]=x.dataset.stageV12.split(':'),b=state.bosses.find(y=>y.id===bid),s=b?.stages.find(y=>y.id===id);if(s){s.done=Math.max(0,Number(x.value)||0);save();render()}})};
   render();

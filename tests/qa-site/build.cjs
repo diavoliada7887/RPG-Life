@@ -79,6 +79,7 @@ const meta = (extra='') => '<meta http-equiv="Content-Security-Policy" content="
 const banner = '<aside style="background:#152c37;color:#fff;padding:.85rem 1rem;font:600 .92rem/1.4 system-ui;text-align:center"><strong>ТЕСТОВАЯ КОПИЯ</strong> · только вымышленные данные · имитация облака · <a style="color:#d4eef9" href="/">инструкция</a></aside>';
 const materialsPreview=process.env.RPG_QA_MATERIALS==='1';
 const recipesPreview=process.env.RPG_QA_RECIPES==='1';
+const bossPreview=recipesPreview&&process.env.RPG_QA_BOSS==='1';
 const worldPreview = process.env.RPG_QA_WORLD==='1'||materialsPreview||recipesPreview;
 const seedWorld = `(function(){
   if(!state.practices.some(p=>p.id==='qa-estate-practice')){
@@ -119,6 +120,15 @@ const seedMaterials=`(function(){
   save();localStorage.setItem(init,'1');render();
 })();`;
 const seedRecipes=`(function(){
+  const createBoss=document.querySelector('[data-qa-chest-boss]');
+  if(createBoss)createBoss.onclick=()=>{
+    try{
+      const fixture={id:'qa-chest-demo',run:1,title:'Учебный босс: Пробный сундук',note:'Только для проверки на этом стенде.',rank:'purple',status:'active',
+        rewardGold:0,rewardDiamonds:1,victoryHistory:[],stages:[],microtasks:[],final:[{id:'one-check',label:'Отметить тестовую задачу',done:false}]};
+      if(!state.bosses.some(b=>b.id===fixture.id)){state.bosses.push(fixture);save();}
+      document.querySelector('.top-tabs [data-nav=battles]')?.click();
+    }catch(error){document.querySelector('[data-qa-chest-status]').textContent=error.message;}
+  };
   const reset=document.querySelector('[data-qa-recipe-reset]');
   if(reset)reset.onclick=()=>{
     const check=document.querySelector('[data-qa-recipe-reset-check]');
@@ -207,6 +217,7 @@ async function main(){
   if(worldPreview){
     put('qa-world-seed.js',recipesPreview?seedRecipes:materialsPreview?seedMaterials:seedWorld);
     let html=load('index.html').replace('</body>','<script src="qa-world-seed.js" type="application/x-rpg-bootstrap" defer></script></body>');
+    if(bossPreview)html=html.replace('</aside>',' <button class="soft" type="button" data-qa-chest-boss>Учебный босс</button><span data-qa-chest-status role="status"></span></aside>');
     if(recipesPreview)html=html.replace('</aside>','</aside><details class="v2-card"><summary>Инструменты тестового стенда</summary><p>Сброс относится только к этому стенду.</p><label><input type="checkbox" data-qa-recipe-reset-check> Подтверждаю сброс вымышленного персонажа</label> <button type="button" class="soft" data-qa-recipe-reset>Начать с нуля</button><p role="status" data-qa-recipe-reset-status></p></details>');
     put('index.html',html);
   }

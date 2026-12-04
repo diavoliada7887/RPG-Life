@@ -284,6 +284,4 @@
     document.querySelectorAll('[data-nav]').forEach(x=>x.classList.toggle('active',x.dataset.nav==='world'));
     draw();
   };
-  const oldBranches=branchesView;
-  branchesView=function(){return '<div id="worldEntrance" class="v2-card"><button class="soft" data-nav="world">На карту семи Владений →</button></div>'+oldBranches();};
 })();

@@ -62,7 +62,10 @@ async function start(ref, prior) {
     },
   });
   const w = dom.window, d = w.document;
-  try { if(d.readyState!=='complete')await new Promise(r=>w.addEventListener('load',r,{once:true})); if(d.querySelector('#rpgWriterGate:not([hidden])'))await new Promise(r=>d.addEventListener('rpg-writer-ready',r,{once:true})); await pause(); } catch(e) {w.close();throw e;}
+  try { if(d.readyState!=='complete')await new Promise(r=>w.addEventListener('load',r,{once:true})); if(d.querySelector('#rpgWriterGate:not([hidden])'))await new Promise((resolve,reject)=>{
+    const errorTimer=setTimeout(()=>reject(new Error('RPG Life did not finish booting: '+d.querySelector('#rpgWriterStatus')?.textContent)),4000);
+    d.addEventListener('rpg-writer-ready',()=>{clearTimeout(errorTimer);resolve();},{once:true});
+  }); await pause(); } catch(e) {w.close();throw e;}
   function el(s){const x=d.querySelector(s);assert.ok(x,'Missing '+s);return x}
   const submit = s => el(s).dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
   const state = () => clean(w.eval('state'));
@@ -75,8 +78,12 @@ async function simulate(ref, legacy) {
   const out={snapshots:[], views:{}, css:[]};
   const save = name => out.snapshots.push({name,state:state()});
   try {
-    out.css=[...d.styleSheets].filter(sheet=>![d.querySelector('link[href^="game/world.css"]')?.sheet,d.querySelector('link[href^="game/practice-editor.css"]')?.sheet,d.querySelector('link[href^="game/practice-templates.css"]')?.sheet].includes(sheet)).flatMap(sheet=>[...sheet.cssRules].map(r=>r.cssText));
-    for(const screen of ['today','branches','battles','buffs','rewards','year']){
+    out.css=[...d.styleSheets].filter(sheet=>![d.querySelector('link[href^="game/world.css"]')?.sheet,d.querySelector('link[href^="game/practice-editor.css"]')?.sheet,d.querySelector('link[href^="game/practice-templates.css"]')?.sheet,d.querySelector('link[href^="game/boss-chests.css"]')?.sheet].includes(sheet)).flatMap(sheet=>[...sheet.cssRules].map(r=>r.cssText));
+    if(!ref){
+      assert.equal(d.querySelector('[data-nav=branches],[data-go=branches]'),null,'The redundant Houses screen is not in player navigation');
+      assert.ok(d.querySelector('.top-tabs [data-nav=world]'),'World remains available');
+    }
+    for(const screen of ['today',ref?'branches':'world','battles','buffs','rewards','year']){
       nav(screen);await pause(); const app=el('#app');
       const comparison=app.cloneNode(true);
       const restoreButton=comparison.querySelector('#localRestoreBtn');
@@ -88,7 +95,7 @@ async function simulate(ref, legacy) {
     }
     save('legacy initial');
     let p;
-    nav('branches'); click('[data-add-practice=health]');
+    nav(ref?'branches':'today'); click('[data-add-practice=health]');
     const editor='#practiceFormV45';
     el(editor+' [name=name]').value='Регрессия: тестовая практика';
     el(editor+' [name=rewardGold]').value='13';
@@ -122,7 +129,7 @@ async function simulate(ref, legacy) {
     click('[data-delete-log="'+log.id+'"]');
     assert.equal(state().wallet.gold,before.wallet.gold);
     assert.equal(state().houseResources.health,before.houseResources.health);
-    nav('branches');click('[data-edit-practice="'+p.id+'"]');click(ref?'#deletePracticeV45':'#archivePracticeV45');
+    nav(ref?'branches':'today');click('[data-edit-practice="'+p.id+'"]');click(ref?'#deletePracticeV45':'#archivePracticeV45');
     if(ref)assert.ok(!state().practices.some(q=>q.id===p.id));
     else assert.equal(state().practices.find(q=>q.id===p.id)?.archived,true);
     save('removed');
@@ -180,6 +187,13 @@ async function simulate(ref, legacy) {
     const legacyToastError='Uncaught [TypeError: toast is not a function]';
     assert.deepEqual(ref===map.baseline?errors.filter(message=>message!==legacyToastError):errors,[], 'Unexpected runtime errors ('+(ref||'candidate')+')');
     if(!ref){
+      nav('world');
+      assert.equal(d.querySelectorAll('#app .w-pin[data-world-house]').length,7,'All seven Houses remain on the world map');
+      assert.equal(d.querySelector('[data-nav=branches],[data-go=branches]'),null);
+      nav('today');
+      click('.creative-menu [data-edit-line=nav-fixture-line]');
+      assert.equal(el('#lineForm input[name=title]').value,'Навигация: тестовая линия','Existing creative lines can still be edited on Today');
+      click('#modal .close');
       const region=el('#toast');
       w.toast('<b>literal toast</b>');
       assert.equal(region.getAttribute('role'),'status');
@@ -234,6 +248,7 @@ async function verifyWorldPersistence(fixture){
   process.chdir(path.join(__dirname,'..'));
   const empty=await start(map.baseline);
   const fixture=empty.state();empty.close();
+  fixture.creativeLines.push({id:'nav-fixture-line',title:'Навигация: тестовая линия',types:['Этюд']});
   fixture.wallet.gold=500;
   fixture.wallet.diamonds=7;
   fixture.practiceLogs.push({id:'historic-fixture',practiceId:'train',date:'2026-08-15',metrics:{'Минут':30},options:[],rewardGoldGranted:0});
@@ -242,7 +257,7 @@ async function verifyWorldPersistence(fixture){
   // Rendered editor and Today intentionally differ. Preserve the independent
   // checks of all legacy operations and compare CSS + durable workflows.
   assert.deepEqual(b.css,a.css,'Shared legacy styles must remain unchanged');
-  assert.deepEqual(Object.keys(b.views),Object.keys(a.views));
+  assert.deepEqual(Object.keys(b.views),Object.keys(a.views).map(screen=>screen==='branches'?'world':screen));
   assert.deepEqual(b.events,a.events,'Cloud workflow must remain unchanged');
   for(const name of ['legacy initial','mock cloud restore']){
     const s=b.snapshots.find(item=>item.name===name).state;

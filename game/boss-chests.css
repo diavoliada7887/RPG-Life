@@ -1,0 +1,8 @@
+.boss-chest { margin:.75rem 0; padding:.75rem .9rem; text-align:left; border:1px solid #d6ba76; border-radius:.8rem; color:#34274b; background:#fff3d8; }
+.boss-chest h3,.boss-chest h4,.boss-chest p { margin:.25rem 0; }
+.boss-chest-icon { margin-right:.25rem; font-size:1.13em; }
+.boss-chest-materials { display:flex; flex-wrap:wrap; gap:.3rem .5rem; padding:0; margin:.45rem 0 0; list-style:none; }
+.boss-chest-materials li,.boss-chest-materials > span { display:inline-flex; align-items:center; gap:.3rem; padding:.25rem .4rem; border-radius:.45rem; color:#34274b; background:#fff8e9; }
+.boss-chest-materials img { width:24px; height:24px; object-fit:contain; flex:0 0 24px; }
+.boss-chest-rare { outline:1px solid #ae7f30; }
+.boss-chest-rare small { font-size:.72rem; color:#6a4b21; }
