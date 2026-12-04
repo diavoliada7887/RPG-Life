@@ -320,7 +320,8 @@
   branchesView=function(){
     let html=branchesBefore45();
     const marker='<article class="house-rules44">';
-    return html.includes(marker)?html.replace(marker,resourceStrip45()+marker):resourceStrip45()+html;
+    const expedition='<article id="firstPassEntry" class="house-rules44"><div class="v2-kicker">Карта мира · глава 1</div><h2 class="v2-title">Первый перевал</h2><p>Разожги кузницу или найди горную тропу. У этой пробной партии свои золото, материалы и сохранение.</p><a class="soft" href="first-pass.html">Выйти на карту →</a></article>';
+    return html.includes(marker)?html.replace(marker,expedition+resourceStrip45()+marker):expedition+resourceStrip45()+html;
   };
 
   yearView=function(){

@@ -36,7 +36,7 @@ function fresh(){return {
  achievements:[{id:uid(),date:'2026-08-07',title:'Релиз «Гранитной кожи»',tier:'epic'}]
 }}
 let state=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||fresh()}catch{return fresh()}})();
-let view='today',selectedDate=today();
+let view=location.hash==='#branches'?'branches':'today',selectedDate=today();
 const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
 let toastTimer;
 function toast(message){

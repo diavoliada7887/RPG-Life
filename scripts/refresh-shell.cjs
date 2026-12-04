@@ -8,7 +8,7 @@ const read = file => fs.readFileSync(file,'utf8');
 const assetPattern = /(<script src="|<link rel="stylesheet" href=")([^"?]+)(?:\?[^"]*)?(")/g;
 const index = read('index.html');
 const nextIndex = index.replace(assetPattern,(_,lead,file,end)=>lead+file+'?v='+hash(fs.readFileSync(file))+end);
-const entries = [...nextIndex.matchAll(assetPattern)].map(m=>m[2]+'?v='+hash(fs.readFileSync(m[2])));
+const entries = ['first-pass.html', ...[...nextIndex.matchAll(assetPattern)].map(m=>m[2]+'?v='+hash(fs.readFileSync(m[2])))];
 const sw=read('sw.js');
 const shellPattern=/(\/\/ BEGIN GENERATED SHELL\n)[\s\S]*?(\/\/ END GENERATED SHELL)/;
 assert.match(sw,shellPattern);

@@ -80,6 +80,9 @@ async function simulate(ref, legacy) {
       const comparison=app.cloneNode(true);
       const restoreButton=comparison.querySelector('#localRestoreBtn');
       if(!ref&&screen==='today')assert.ok(restoreButton,'Local JSON entry is available on Today');
+      const firstPassEntry=comparison.querySelector('#firstPassEntry');
+      if(!ref&&screen==='branches')assert.equal(firstPassEntry?.querySelector('a')?.getAttribute('href'),'first-pass.html');
+      firstPassEntry?.remove(); // Only this card is new; preserve parity for all original holdings.
       restoreButton?.remove(); // New safety action is covered separately; compare original screen unchanged.
       out.views[screen]={heading:app.querySelector('h1,h2')?.textContent,html:comparison.innerHTML};
     }

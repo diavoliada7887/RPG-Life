@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RPG Life · Первый перевал</title>
+<style>
+:root{color-scheme:dark;--base:#171e24;--line:#776344;--gold:#e7c889;--light:#edebd8;--muted:#bebcad;--ink:#13191c}*{box-sizing:border-box}body{margin:0;background:#11171c;color:var(--light);font:16px/1.45 system-ui,sans-serif}main{max-width:1390px;padding:24px;margin:auto}.mast{display:flex;align-items:end;justify-content:space-between;gap:15px;margin-bottom:19px}.eyebrow,.tag,.counter{letter-spacing:.14em;text-transform:uppercase;font-size:12px;font-weight:750;color:var(--gold)}h1,h2{font-family:Georgia,serif;font-weight:normal;line-height:1.04;margin:5px 0 0}h1{font-size:clamp(34px,5.3vw,67px);letter-spacing:-.034em}h2{font-size:clamp(31px,3vw,43px);color:#fff3d4}p{margin:0}.tag{border:1px solid #6c6045;padding:7px 10px;white-space:nowrap}.game{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,325px);gap:13px}.atlas,.panel,.footer{border:1px solid var(--line);box-shadow:inset 0 0 0 3px #151b1e,0 5px 22px #080d11b5}.atlas{background:var(--base);min-width:0}.terrain{position:relative;overflow:hidden;margin:5px;height:clamp(350px,49vw,570px);background:#385d61}.land{position:absolute;width:100%;height:100%;inset:0}.route{opacity:.55}.crossing{display:none}.terrain[data-got=true][data-route=forge] .crossing.forge,.terrain[data-got=true][data-route=study] .crossing.study{display:inline}.terrain[data-route=forge] .route.forge,.terrain[data-route=study] .route.study{stroke:#ffe09f;opacity:1;stroke-width:6}.terrain[data-route=forge] .route.study,.terrain[data-route=study] .route.forge{opacity:.26}.worldname{position:absolute;left:4%;top:5%;font:italic 19px Georgia;color:#eae5c3;text-shadow:0 2px 3px #172322}.north{position:absolute;right:4%;bottom:4%;font:29px Georgia;color:#f0d7a4;text-shadow:0 2px 3px #142127}.map-node{position:absolute;transform:translate(-50%,-68%);display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px;border:0;background:none;color:white;cursor:pointer;min-width:50px;z-index:2}.map-node svg{width:clamp(54px,8vw,106px);aspect-ratio:1;filter:drop-shadow(3px 6px 2px #20281cb8);overflow:visible}.map-node[data-node=camp] svg{width:clamp(47px,7vw,87px)}.map-node .pinlabel{line-height:1.1;background:#1e2926;border:1px solid #8e7c50;padding:5px 8px;color:#f2e7c3;border-radius:2px;font:700 clamp(12px,1.3vw,15px) Georgia;white-space:nowrap}.map-node[aria-pressed=true] .pinlabel,.map-node:hover .pinlabel{background:#e5ca8a;color:#202720;border-color:#ffe8b5}.map-node[aria-pressed=true] svg{filter:drop-shadow(0 0 7px #ffe3939c) drop-shadow(3px 5px 1px #19241b)}.map-node .added{display:none}.map-node.built .added,.map-node.victory .added{display:inline}.map-node.built .base-only,.map-node.victory .base-only{display:none}.wallet{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;padding:11px 8px 15px;font-weight:650;font-size:14px}.wallet span{white-space:nowrap}.coin{color:#f5cf77}.material{color:#a7d6a5}.seal{color:#cab8fa}.panel{padding:24px 21px;background:radial-gradient(ellipse at 60% 10%,#30372e,#202825 53%,#18201f);display:flex;flex-direction:column;min-width:0}.panel p{margin-top:13px;color:var(--muted)}.panel .counter{margin-top:23px}.act{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-top:12px}button{font:inherit}button:focus-visible{outline:2px solid #ffe7a4;outline-offset:3px}.action{background:linear-gradient(#e4c57e,#b5924e);color:#1f241e;border:1px solid #edd095;border-bottom-color:#96733e;border-radius:2px;padding:10px 12px;text-align:left;font-weight:750;cursor:pointer}.action:disabled{background:#29312e;color:#b9b9ab;border-color:#5c6251;cursor:default}.action small{display:block;color:inherit;font-weight:500;line-height:1.25;margin-top:3px}.footnote{font-size:13px;margin-top:auto!important;padding-top:22px;color:#c5c6b6!important}.footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:13px;padding:11px 15px;background:#1b2227;color:var(--muted);font-size:14px}.footer button{border:1px solid #666456;background:#293133;color:#eee5cf;border-radius:2px;padding:5px 8px;cursor:pointer;white-space:nowrap}.reset-confirm{background:#26302f;color:var(--light);border:1px solid var(--line);max-width:90vw;padding:21px}.reset-confirm::backdrop{background:#040809b0}.reset-confirm form{display:flex;gap:8px;margin-top:14px}.backlink{display:inline-block;margin-bottom:12px;color:#f5cf77}.legend{margin-top:8px;color:#9da3a0;font-size:13px}@media(max-width:850px){.game{grid-template-columns:1fr}.terrain{height:clamp(310px,57vw,460px)}.panel{padding:19px}.panel .counter{margin-top:14px}.footnote{padding-top:12px}}@media(max-width:490px){main{padding:10px}.mast{align-items:flex-start;flex-direction:column;gap:6px;margin-bottom:12px}.tag{padding:3px 6px;font-size:10px}.terrain{height:310px}.wallet{font-size:13px;gap:4px 13px}.map-node .pinlabel{padding:4px;line-height:1.1}.worldname{font-size:14px}.footer{align-items:flex-start}.footer button{font-size:12px}}
+</style></head>
+<body><main><a class="backlink" href="./#branches">← К владениям</a><header class="mast"><div><div class="eyebrow">RPG Life · Карта владений</div><h1>Первый перевал</h1></div><div class="tag">Глава 1 · пробная партия</div></header>
+<div class="game"><section class="atlas" aria-label="Карта"><div class="terrain" id="terrain"><!--LAND--><span class="worldname">Долина семи Домов</span><span class="north" aria-hidden="true">✧</span></div><div class="wallet" id="wallet" aria-live="polite"></div></section>
+<aside class="panel" id="panel" aria-label="Действия"><div id="detail"></div><p class="footnote">Реальные записи, золото и сохранения RPG Life сюда не подключены. Пауза ничего не отнимает.</p></aside></div>
+<div class="footer"><div id="log" role="status" aria-live="polite"></div><button id="restart">Начать заново</button></div><p class="legend">Пробный ход: отметь одну практику, выбери Дом на карте и доберись до перевала.</p>
+<dialog class="reset-confirm" id="reset"><p>Сбросить только прогресс этой демоверсии?</p><form method="dialog"><button class="action" value="cancel">Отмена</button><button class="action" value="yes">Сбросить</button></form></dialog>
+</main>
+<script>
+'use strict';
+const KEY='rpg-life-world:first-pass:1'; // Intentionally independent of the app save and the standalone demo.
+const initial=()=>({gold:60,material:0,seal:1,route:'',got:false,done:false,task:''});
+function restore(){
+ try{const x=JSON.parse(localStorage.getItem(KEY)); if(x&&Number.isInteger(x.gold)&&x.gold>=0&&Number.isInteger(x.material)&&x.material>=0&&[0,1].includes(x.seal)&&['','forge','study'].includes(x.route)&&[true,false].includes(x.got)&&[true,false].includes(x.done)&&['','body','presence','study'].includes(x.task))return x;}catch{}
+ return initial();
+}
+let s=restore(), selected=s.done?'pass':s.route||'camp';
+const map=document.querySelector('#terrain'), detail=document.querySelector('#detail'), wallet=document.querySelector('#wallet'), log=document.querySelector('#log');
+const marks={
+ camp:`<path d="M8 70 51 51 92 69 50 89Z" fill="#546243" stroke="#ad9a6d"/><path d="M22 69 48 31 76 69Z" fill="#c7ad73"/><path d="M48 31 55 65 76 69Z" fill="#8d6949"/><path d="M42 70 49 48 56 70Z" fill="#523c29"/><path d="M72 75q-6-5 0-12q-1 6 3 5q0-5 4-8q-2 7 3 12l-4 5Z" fill="#ffd276"/><path d="M25 35V20l17 4-17 4" stroke="#372f26" stroke-width="2" fill="#c56f55"/>`,
+ forge:`<path d="M4 71 50 50 97 70 54 93Z" fill="#5c6649" stroke="#b09b6d"/><path d="M18 45h43v30H18Z" fill="#c6a37a"/><path d="M61 45 80 37v28L61 75Z" fill="#826851"/><path d="M10 48 32 25h34l-8 22Z" fill="#a4573f"/><path d="M66 25 86 41 59 48Z" fill="#753a34"/><path d="M33 62h11v13H33Z" fill="#493c32"/><g class="added"><path d="M70 18h14v43l-14 6Z" fill="#aa8b6a"/><path d="M67 16h20v7H67Z" fill="#d2ac7a"/><path d="M74 14q-10-6 2-10q11 0 6 3l8-2" stroke="#d4c8ae" stroke-width="4" fill="none" opacity=".8"/><path d="M21 57h12v10H21Z" fill="#ffcc72"/><path d="M50 52h18v14H50Z" fill="#ffac52"/><path d="M54 22V10l16 3-16 5" stroke="#3b3030" stroke-width="2" fill="#ed9364"/></g>`,
+ study:`<path d="M7 72 51 49 95 70 52 93Z" fill="#617050" stroke="#b09b6d"/><path d="M29 36 67 34v39l-16 8-22-9Z" fill="#bbbaa2"/><path d="M52 39 67 34v39l-15 8Z" fill="#7f8a84"/><path d="M25 38Q28 21 47 20q17 0 24 16L53 45Z" fill="#687c91"/><path d="M38 61h10v13H38Z" fill="#465459"/><g class="added"><path d="M42 27 52 11h20l-5 10-19 9Z" fill="#d7bb78" stroke="#333f49" stroke-width="2"/><circle cx="69" cy="12" r="5" fill="#f3d288"/><path d="M53 51l9-4v8l-9 4m-18-9 9 2v7l-9-2" fill="#c1f3eb"/><path d="M72 45V28l16 5-16 5" fill="#a6e5d7" stroke="#435a61" stroke-width="2"/></g>`,
+ pass:`<path d="M7 72 51 49 95 72 52 94Z" fill="#676e58" stroke="#b09b6d"/><path d="M19 48 24 37 40 36 44 43 57 43 62 37 77 37 84 47v25H61V58a10 10 0 0 0-20 0v15H19Z" fill="#b5ac8f"/><path d="M19 63h22m20 0h23M22 49h16m27 0h16" stroke="#756f5f" stroke-width="2"/><path d="M42 55h18v21H42Z" fill="#665145" class="base-only"/><g class="added"><path d="M43 57h16v16H43Z" fill="#f9da8d"/><path d="M65 39V14l25 5-25 9" stroke="#433e30" stroke-width="2" fill="#ffd47a"/></g>`
+};
+const nodes={camp:['Лагерь',26,57],study:['Обсерватория',49,33],forge:['Кузница',51,57],pass:['Перевал',82,46]};
+for(const [id,[name,x,y]] of Object.entries(nodes)){
+ const b=document.createElement('button');b.className='map-node';b.dataset.node=id;b.style.left=x+'%';b.style.top=y+'%';b.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true">'+marks[id]+'</svg><span class="pinlabel">'+name+'</span>'; b.addEventListener('click',()=>select(id,true));map.append(b);
+}
+const tasks={body:'Тренировка',presence:'Дыхание',study:'Учёба'};
+const names={forge:'Кузница Дела',study:'Обсерватория Знания'};
+const btn=(id,label,hint,disabled=false)=>'<button class="action" data-action="'+id+'" '+(disabled?'disabled':'')+'>'+label+'<small>'+hint+'</small></button>';
+function select(id,focus=false){selected=id;render();if(focus)detail.querySelector('h2').focus({preventScroll:true});}
+function persist(msg){
+ try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}
+ log.textContent=msg;render();
+}
+function render(){
+ map.dataset.route=s.route;map.dataset.got=String(s.got);
+ for(const b of map.querySelectorAll('button')){
+  const id=b.dataset.node;b.setAttribute('aria-pressed',String(id===selected));
+  b.classList.toggle('built',s.route===id);
+  b.classList.toggle('victory',id==='pass'&&s.done);
+ }
+ wallet.innerHTML='<span class="coin">◈ '+s.gold+' золота</span><span class="material">▤ '+s.material+' материалов</span><span class="seal">✦ '+s.seal+' печать главы</span>';
+ let title='',intro='',opts='',stage='';
+ if(selected==='camp'){
+  title='Лагерь';stage='Первый ход';
+  intro=s.task?'Вылазка началась. Теперь выбери на карте, какой Дом улучшить.':'Отметь одну пробную практику. Она даст 40 золота и 2 материала, чтобы хватило на одно улучшение.';
+  if(!s.task)opts=Object.entries(tasks).map(([id,label])=>btn('task-'+id,label,'+40 золота · +2 материала')).join('');
+ }else if(selected==='forge'||selected==='study'){
+  const forge=selected==='forge',cost=forge?100:80;
+  title=names[selected];stage=s.route===selected?'Здание улучшено':'Выбор маршрута';
+  intro=forge?'Разожги горн и почини старый мост. Дорога пройдёт через долину.':'Установи линзу и найди тропу по звёздной карте. Останется 20 золота, но за карту нужно будет ответить на загадку.';
+  if(s.route===selected){
+   if(s.got)opts=btn('go-pass','К перевалу',forge?'Мост открыт':'Тропа нанесена на карту');
+   else if(forge)opts=btn('bridge','Починить мост','Получить доступ к перевалу');
+   else opts='<p>Загадка картографа: если север вверху, с какой стороны карты искать рассвет?</p>'+btn('east','Справа, на востоке','Проверить ответ')+btn('west','Слева, на западе','Проверить ответ');
+  }else if(s.route)opts=btn('locked','В этой главе выбран другой Дом','Чтобы испытать второй маршрут, начни демо заново',true);
+  else opts=btn('build-'+selected,forge?'Разжечь горн':'Установить линзу',cost+' золота · 2 материала · 1 печать'+(!s.task?' · сначала практика в лагере':''),s.gold<cost||s.material<2||!s.seal);
+ }else{
+  title=s.done?'Перевал открыт':'Ворота перевала';
+  stage=s.done?'Глава пройдена':'Цель главы';
+  intro=s.done?'На воротах поднялся флаг. Награда за открытие перевала: 50 золота. На этом демоверсия заканчивается.':s.got?'Путь открыт. Осталось поднять ворота и забрать награду.':s.route?'Сначала закончи работу в выбранном Доме: нужен рабочий мост или карта тропы.':'До ворот не дойти, пока не открыт один из маршрутов. Начни с лагеря.';
+  if(!s.done&&s.got)opts=btn('finish','Открыть перевал','Поднять флаг · +50 золота');
+ }
+ detail.innerHTML='<div class="eyebrow">'+stage+'</div><h2 tabindex="-1">'+title+'</h2><p>'+intro+'</p>'+(opts?'<div class="act">'+opts+'</div>':'');
+}
+detail.addEventListener('click',e=>{
+ const a=e.target.closest('button[data-action]')?.dataset.action;if(!a)return;
+ if(a.startsWith('task-')&&!s.task){
+  const k=a.slice(5);if(!tasks[k])return;s.task=k;s.gold+=40;s.material+=2;persist(tasks[k]+' · пробная практика отмечена. Хватит на Кузницу или Обсерваторию.');
+ }else if(a.startsWith('build-')&&!s.route&&s.seal===1&&s.material>=2){
+  const key=a.slice(6);if(!names[key])return;const cost=key==='forge'?100:80;if(s.gold<cost)return;
+  s.gold-=cost;s.material-=2;s.seal=0;s.route=key;persist('Новое улучшение: '+names[key]+'. На карте видно, что изменилось.');
+ }else if(a==='bridge'&&s.route==='forge'&&!s.got){s.got=true;persist('Мост починен. До ворот можно дойти через долину.');}
+ else if(a==='east'&&s.route==='study'&&!s.got){s.got=true;persist('Тропа открыта. Теперь можно идти к перевалу.');}
+ else if(a==='west'&&s.route==='study'&&!s.got){log.textContent='Не туда: посмотри, с какой стороны восток. Ресурсы не потрачены.';return;}
+ else if(a==='go-pass'&&s.got){select('pass',true);return;}
+ else if(a==='finish'&&s.got&&!s.done){s.done=true;s.gold+=50;persist('Перевал открыт. Знамя поднято, 50 золота в кошельке.');}
+ else return;
+ detail.querySelector('h2').focus({preventScroll:true});
+});
+const reset=document.querySelector('#reset');document.querySelector('#restart').onclick=()=>{reset.returnValue='';reset.showModal()};reset.addEventListener('close',()=>{if(reset.returnValue==='yes'){s=initial();selected='camp';persist('Новая глава. Начни с одной практики в лагере.');}});
+log.textContent=s.done?'Перевал открыт. Можно испытать другой маршрут.':s.got?'Маршрут открыт. Следующий ход за тобой.':s.route?'Улучшение построено. Закончи работу в Доме.':s.task?'Выбери, какой Дом улучшить.':'Цель: добраться до ворот и открыть перевал.';
+render();
+</script></body></html>

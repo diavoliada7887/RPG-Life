@@ -8,7 +8,7 @@ const suffix='@'+encodeURIComponent('/RPG-Life/');
 const legacy='rpg-life-v71-pwa-runtime';
 const worker=fs.readFileSync('sw.js','utf8');
 const html=fs.readFileSync('index.html','utf8');
-const shellUrls=[...html.matchAll(/<(?:script src|link rel="stylesheet" href)="([^"]+)"/g)].map(m=>m[1]);
+const shellUrls=['first-pass.html', ...[...html.matchAll(/<(?:script src|link rel="stylesheet" href)="([^"]+)"/g)].map(m=>m[1])];
 const asset=shellUrls.find(x=>x.startsWith('app.js?'));
 const hash=input=>createHash('sha256').update(input).digest('hex');
 const urlFor=path=>new URL(path,root).href;
@@ -91,6 +91,8 @@ function make(id){
   await assert.rejects(B.fire('install'),/Incomplete RPG Life shell/);
   env.files=new Map(B.files);env.files.set('recovery.html','<html>Wrong fallback</html>');
   await assert.rejects(B.fire('install'),/Incomplete RPG Life shell/);
+  env.files=new Map(B.files);env.files.delete('first-pass.html');
+  await assert.rejects(B.fire('install'),/Incomplete RPG Life shell: first-pass.html/);
   env.files=new Map(B.files);env.failPut=true;
   await assert.rejects(B.fire('install'),/cache write failed/);
   env.failPut=false;
@@ -106,6 +108,7 @@ function make(id){
   env.offline=true;
   assert.equal(await (await B.get(A.uniqueAsset,{destination:'script'})).text(),A.code);
   assert.equal(await (await B.get('./',{mode:'navigate'})).text(),B.index);
+  assert.match(await (await B.get('first-pass.html',{mode:'navigate'})).text(),/<h1>Первый перевал<\/h1>/);
   const rollback=make(A.id);
   env.offline=false;env.files=rollback.files;await rollback.fire('install');await rollback.fire('activate');
   env.offline=true;
