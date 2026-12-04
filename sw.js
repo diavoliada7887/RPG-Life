@@ -1,5 +1,5 @@
 // Keep each activated application shell internally coherent during partial deploys.
-const CACHE='rpg-life-shell-7a18c40d27';
+const CACHE='rpg-life-shell-10603df635';
 const LEGACY='rpg-life-v71-pwa-runtime';
 const SHELL=[
   './','recovery.html','manifest.webmanifest?v=71',
@@ -13,6 +13,13 @@ const SHELL=[
   "assets/world/frost-flower-v1.webp",
   "assets/world/glass-grand-v1.webp",
   "assets/world/glass-v1.webp",
+  "assets/world/keeper-artisan-v1.webp",
+  "assets/world/keeper-artisan_glass-v1.webp",
+  "assets/world/keeper-cartographer-v1.webp",
+  "assets/world/keeper-gardener-v1.webp",
+  "assets/world/keeper-herbalist-v1.webp",
+  "assets/world/keeper-keeper-v1.webp",
+  "assets/world/keeper-ranger-v1.webp",
   "assets/world/manor-v1.webp",
   "assets/world/pond-v1.webp",
   "assets/world/portrait-cartographer-v1.webp",
@@ -38,15 +45,15 @@ const SHELL=[
   "theme.css?v=8b8727adae",
   "screens.css?v=400a0debe3",
   "screens-and-responsive.css?v=80de4e7610",
-  "game/world.css?v=090f5fd20e",
+  "game/world.css?v=bb0a0a70f8",
   "game/practice-templates.css?v=dbe715176c",
   "game/practice-editor.css?v=11bb00e16b",
   "game/boss-chests.css?v=1bbf2f1c89",
   "runtime/save-lease.js?v=35f189ec5d",
   "runtime/pwa-install.js?v=5fa7747b9d",
-  "game/catalog.js?v=72a6867640",
+  "game/catalog.js?v=bc7666c82f",
   "game/resource-trade.js?v=ff97baba3c",
-  "game/economy.js?v=8cc0db6399",
+  "game/economy.js?v=2ebec4f99d",
   "game/practice-recipes.js?v=902821aa44",
   "game/practice-templates.js?v=0ad4f38f46",
   "game/practice-editor.js?v=d223bf4a73",
@@ -69,12 +76,12 @@ const SHELL=[
   "runtime/daily-backup.js?v=9cbb16e2ee",
   "runtime/local-backup.js?v=8324510384",
   "runtime/local-restore.js?v=3e4d36e6c5",
-  "game/world-ui.js?v=f8420ad03c",
+  "game/world-ui.js?v=3778bee2d6",
 // END GENERATED SHELL
 ];
 const SHELL_HASHES={
 // BEGIN GENERATED HASHES
-  "./": "c5ded1315cbe9b4e0728ba21705426bcb1508c5be6a0f9fbbb77b7dca0456a07",
+  "./": "83ae6f793f95272ae7159482692a4e085ac144cc6e7d06a793bec8c491d6a6b1",
   "recovery.html": "f8359c6233397fe81d29d7c4e530502015d371d2c355994125e888c5faaed88c",
   "manifest.webmanifest?v=71": "091ef9a68b2effc718f747de1aa0502cb3efd0fb60cf24eaf79ce8eb42f14588",
   "assets/app-icon-192.png?v=71": "d7160c913f5d70851a9ae286852efce9b4bfd1979748fd52328812a53fe25dcb",
@@ -87,6 +94,13 @@ const SHELL_HASHES={
   "assets/world/frost-flower-v1.webp": "37e0f7d858ba72f13d0b1e43847dd0964519aa3495cb423cb93cab58085b7c19",
   "assets/world/glass-grand-v1.webp": "a31b6968fab37fd5e3e7ead0477756cbdee69cb7b89ff84933063e6c2d818d83",
   "assets/world/glass-v1.webp": "09055e23e05495e8c6d07c57fc76e8066633a5122c44bcbdd54c066d5ff07f78",
+  "assets/world/keeper-artisan-v1.webp": "55bf52f4417a194a124ac1f6fc69241226604ce7e7901756eaca69fbe65111b2",
+  "assets/world/keeper-artisan_glass-v1.webp": "e5d8dcd16dfca8d8e72b1d221303fb8745dcac03d8b27208dd988886f9eef3d9",
+  "assets/world/keeper-cartographer-v1.webp": "dda09aa672aaa3012716114e122d23a027eab53b6af33f97f3a0f911bb421498",
+  "assets/world/keeper-gardener-v1.webp": "9dfb2d3614ca20c6bc24fc5a9f0ca5ac433192950b6aadc8bffc511c8ccfe83b",
+  "assets/world/keeper-herbalist-v1.webp": "9b62eddd954bbcd126989dce3c51a93f58e2ff051ca61b76c618b79b3bfba0fd",
+  "assets/world/keeper-keeper-v1.webp": "f1c5fa3fddb7a1bb0d0725919fa3cafb3cd13e4d99bca18cfabc93a87ca078bf",
+  "assets/world/keeper-ranger-v1.webp": "8db1f8d4ce022bb1eb4889e71c9917061f018a5a4fc7e2234986f4567a5a99e5",
   "assets/world/manor-v1.webp": "0cf9fe723b22e82574ba3abf30c63e54bd1178e795005447537869d91f4a1ea7",
   "assets/world/pond-v1.webp": "29bf1c411acfd7e8fae88bdf2edd533d66a84919e582cfab8f6f0287fe9badc7",
   "assets/world/portrait-cartographer-v1.webp": "358250c003f2d23e8b37e93ebe135e57a5cdf58a1cc63e5074c74c80402ce596",
@@ -112,15 +126,15 @@ const SHELL_HASHES={
   "theme.css?v=8b8727adae": "8b8727adaef9cca864c25f7a711cd0441f5c652c54ee9d0fc7dbdfaaa3b412d9",
   "screens.css?v=400a0debe3": "400a0debe3504f65cc8973162a5545aa07cd7d67b86b33212c48adcb65fccb27",
   "screens-and-responsive.css?v=80de4e7610": "80de4e7610f59011bd2429c4551667eb1b71de06dcc286e4dced56a664e20507",
-  "game/world.css?v=090f5fd20e": "090f5fd20e787deb09a8e31fbec5ddb742108845e7d5a421c08cd8bcc375293c",
+  "game/world.css?v=bb0a0a70f8": "bb0a0a70f86dc4634aa000dcb07f67a6c555f2098d5bab19f956ce0618afbfaf",
   "game/practice-templates.css?v=dbe715176c": "dbe715176cd2dc222fa7289bd37bb02c6027265a84f504e6ed7bb137047dd05e",
   "game/practice-editor.css?v=11bb00e16b": "11bb00e16ba6d4166969e038d3cdea7b1dfa5cce017169ef0757774d4b891fa0",
   "game/boss-chests.css?v=1bbf2f1c89": "1bbf2f1c896816850b9f80ec3544dd720938d48a2023285ea09415281c19fe1b",
   "runtime/save-lease.js?v=35f189ec5d": "35f189ec5db89e673d6d26e1d13c170a971d300e0af3d46e645183bb1912db7c",
   "runtime/pwa-install.js?v=5fa7747b9d": "5fa7747b9d1280b1d804e05101f68309eba76415e58efe06844d7207afdf6d23",
-  "game/catalog.js?v=72a6867640": "72a68676400d1ce8752ec2671a6bfca4d57e85005caf6c52c9e6969de3f28020",
+  "game/catalog.js?v=bc7666c82f": "bc7666c82f4d353ddddce7c0980a9568c9c77a0f44eb94bc040c7d23df69b970",
   "game/resource-trade.js?v=ff97baba3c": "ff97baba3c21073a8f3536c62fc9732b37c46def83e122fd3ad0b9d5c88daaef",
-  "game/economy.js?v=8cc0db6399": "8cc0db63990c457ce4674d012f8071c934a5cf20e143d9e8fbca387e49caa91a",
+  "game/economy.js?v=2ebec4f99d": "2ebec4f99d5be8bdd40c07bcf5ee0bfc1547e551ce99325b5240d068f091d296",
   "game/practice-recipes.js?v=902821aa44": "902821aa44ed780f6f242e01dfbd5652cde5c35c684a73663011bfacb3c56e19",
   "game/practice-templates.js?v=0ad4f38f46": "0ad4f38f46e65e7ad2d77f61626d1d3408f4a157bea5957bde259b48c97a6025",
   "game/practice-editor.js?v=d223bf4a73": "d223bf4a73392af6c0a22669e27b14dfb5a3c9a6b48faa273d8bdf9c15a2dfa4",
@@ -143,7 +157,7 @@ const SHELL_HASHES={
   "runtime/daily-backup.js?v=9cbb16e2ee": "9cbb16e2eea9aa325905733a95b2c7e93effc7e689f049a703eac16536ad7097",
   "runtime/local-backup.js?v=8324510384": "8324510384b55d9494c0ab0a427aea83d2882bae40f5f1289ff0d54ab829828c",
   "runtime/local-restore.js?v=3e4d36e6c5": "3e4d36e6c54ad619b47e869b9f12d658d083fc3d9ca7bf8d8c84dfd318372d83",
-  "game/world-ui.js?v=f8420ad03c": "f8420ad03c81bd6b44237c72aceee9b5009df12be03e7ef858692fa15f3bca74",
+  "game/world-ui.js?v=3778bee2d6": "3778bee2d63a6d7b4ef10fdf88d14d670fd1e8b63503760302a9654859cfc9bd",
 // END GENERATED HASHES
 };
 const base=new URL('./',self.location.href);

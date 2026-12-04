@@ -3,12 +3,13 @@
   "private": true,
   "scripts": {
     "shell": "node scripts/refresh-shell.cjs",
-    "test": "node tests/pwa.cjs && node tests/parity.cjs && node tests/restore.cjs && node tests/world-economy.cjs && node tests/resource-trade.cjs && node tests/practice-recipes.cjs && node tests/practice-editor.cjs && node tests/practice-templates.cjs && node tests/boss-chests.cjs",
+    "test": "node tests/pwa.cjs && node tests/parity.cjs && node tests/restore.cjs && node tests/world-economy.cjs && node tests/resource-trade.cjs && node tests/practice-recipes.cjs && node tests/practice-editor.cjs && node tests/practice-templates.cjs && node tests/boss-chests.cjs && node tests/house-keepers.cjs",
     "test:browser": "node tests/save-lease-browser.cjs",
     "test:world": "node tests/world-browser.cjs",
     "test:materials": "node tests/materials-browser.cjs",
     "test:recipes": "node tests/recipes-browser.cjs",
-    "test:boss-chests": "node tests/boss-chests-browser.cjs"
+    "test:boss-chests": "node tests/boss-chests-browser.cjs",
+    "test:keepers": "node tests/house-keepers-browser.cjs"
   },
   "devDependencies": {
     "jsdom": "26.1.0",

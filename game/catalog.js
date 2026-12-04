@@ -76,5 +76,20 @@
     cartographer:Object.freeze({name:'Мирон, картограф',icon:'✧',hint:'Ведёт записи у старой переправы.',description:'Подтверждает пути на обоих берегах. Его карту можно посмотреть в Сокровищнице.'}),
     keeper:Object.freeze({name:'Лев, смотритель',icon:'☀',hint:'Выходит на сигнал башни в бухте.',description:'Хранит подзорную трубу и знает историю бухты.'})
   });
-  return Object.freeze({houses,materials,projects,buildings,upgrades,sites,people});
+  // House companions are optional purchases. Existing encounters still unlock
+  // their artifacts and never charge for or automatically recruit a companion.
+  const keeper=(house,name,role,building,site,quote,position)=>Object.freeze({
+    house,name,role,building,site,quote,position:Object.freeze(position),
+    cost:Object.freeze({gold:55,material:6})
+  });
+  const keepers=Object.freeze({
+    ranger:keeper('health','Рада','проводница','courtyard','high-pass','Склон никуда не денется. Сегодня можно пройти чуть дальше, чем вчера.',[41,62]),
+    herbalist:keeper('presence','Тая','травница','quietTemple','silent-grove','Оставь калитку открытой. Пусть в сад зайдёт ветер.',[39,60]),
+    artisan:keeper('work','Марта','кузнец','smithy','old-road','Крепкая вещь начинается с первого удара. Остальные подождут.',[42,62]),
+    artisan_glass:keeper('creative','Ника','витражница','atelier','mosaic-grove','Не выкидывай мелкие осколки. Им тоже найдётся место.',[41,62]),
+    cartographer:keeper('study','Мирон','картограф','library','old-road','Не все короткие пути стоит отмечать. Некоторые лучше оставить для прогулок.',[23,65]),
+    keeper:keeper('publicity','Лев','смотритель маяка','signalTower','lantern-inlet','Когда над водой пусто, фонарь всё равно горит.',[42,64]),
+    gardener:keeper('infrastructure','Лида','садовник','pond','pond-shore','Яблони уже принялись. Завтра покажу, где поставить скамью.',[16,55])
+  });
+  return Object.freeze({houses,materials,projects,buildings,upgrades,sites,people,keepers});
 });

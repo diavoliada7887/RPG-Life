@@ -16,6 +16,8 @@
   const buildKey=id=>'world:build:'+id+':1';
   const projectKey=id=>'world:project:'+id;
   const upgradeKey=id=>'world:upgrade:'+id+':2';
+  const keeperKey=id=>'world:keeper:'+id;
+  const recruited=(w,id)=>w.operations.some(o=>o.id===keeperKey(id)&&o.type==='recruit');
   const materialBill=(house,cost)=>({[house]:cost.material,...(cost.other||{})});
   // Old saves only charged the home material. Accept those exact released
   // receipts for buildings which acquired a cross-house bill in this version.
@@ -47,9 +49,9 @@
     const discovered=new Map(), people=new Set();
     let exhibit=null, workshopTool=null;
     function sameSet(values,expected){return values.length===expected.size&&new Set(values).size===values.length&&values.every(x=>expected.has(x));}
-    const built=new Map(), upgraded=new Set(), projects=new Set(), trades=new Set();
+    const built=new Map(), upgraded=new Set(), projects=new Set(), trades=new Set(), companions=new Set();
     const ids=new Set();
-    const worldRows=(Array.isArray(snapshot.currencyLedger)?snapshot.currencyLedger:[]).filter(r=>r?.kind==='world-build'||r?.kind==='world-upgrade'||r?.kind==='world-project'||r?.kind==='world-trade');
+    const worldRows=(Array.isArray(snapshot.currencyLedger)?snapshot.currencyLedger:[]).filter(r=>r?.kind==='world-build'||r?.kind==='world-upgrade'||r?.kind==='world-project'||r?.kind==='world-trade'||r?.kind==='world-keeper');
     const ledger=new Map(worldRows.map(r=>[r.ledgerKey,r]));
     if(ledger.size!==worldRows.length)return null;
     const running={};
@@ -80,6 +82,15 @@
         if(!exact(op.cost,['gold',...Object.keys(spec.cost)])||!spec.requires.every(id=>built.has(id))||
            !receipt||receipt.kind!=='world-project'||receipt.id!==op.id||receipt.sourceId!==op.project||receipt.gold!==-op.cost.gold||receipt.at!==op.at)return null;
         projects.add(op.project);
+      } else if(op.type==='recruit'){
+        if(!exact(op,['id','type','keeper','at','cost'])||!own(catalog.keepers,op.keeper)||
+           op.id!==keeperKey(op.keeper)||!exact(op.cost,['gold','material'])||
+           !nonnegative(op.cost.gold)||op.cost.gold<1||!nonnegative(op.cost.material)||op.cost.material<1)return null;
+        const spec=catalog.keepers[op.keeper],receipt=ledger.get(op.id);
+        if(!built.has(spec.building)||!discovered.has(spec.site)||!receipt||receipt.kind!=='world-keeper'||
+           receipt.id!==op.id||receipt.sourceId!==op.keeper||receipt.at!==op.at||receipt.gold!==-op.cost.gold||receipt.diamonds!==0||
+           !exact(receipt.materialCharges,[spec.house])||receipt.materialCharges[spec.house]!==op.cost.material)return null;
+        companions.add(op.keeper);
       } else if(op.type==='trade'){
         const current=typeof op.to==='string'&&own(running,op.to)?running[op.to]:0;
         if(!trade.validateTradeReceipt(op,ledger.get(op.id),built.has('signalTower'),current))return null;
@@ -108,7 +119,7 @@
         }
       } else return null;
     }
-    if (ledger.size!==built.size+upgraded.size+projects.size+trades.size||Object.keys(w.buildings).length!==built.size||
+    if (ledger.size!==built.size+upgraded.size+projects.size+trades.size+companions.size||Object.keys(w.buildings).length!==built.size||
         !Object.entries(w.buildings).every(([id,b])=>built.has(id)&&exact(b,['level','at'])&&b.level===built.get(id).level&&b.at===built.get(id).at)||
         !buckets.every(k=>(w.corrections[k]||0)===(running[k]||0))) return null;
     if(!sameSet(w.sites,discovered)||!sameSet(w.territories,discovered)||!sameSet(w.characters,people)||
@@ -155,7 +166,10 @@
       spent.gold=(spent.gold||0)+op.cost.gold;
       for(const [k,q] of Object.entries(materialBill(op.house,op.cost)))spent[k]=(spent[k]||0)+q;
     } else if(op.type==='project')for(const [k,q] of Object.entries(op.cost))spent[k]=(spent[k]||0)+q;
-    else if(op.type==='trade'){
+    else if(op.type==='recruit'){
+      const house=catalog.keepers[op.keeper].house;
+      spent.gold=(spent.gold||0)+op.cost.gold;spent[house]=(spent[house]||0)+op.cost.material;
+    } else if(op.type==='trade'){
       spent.gold=(spent.gold||0)+trade.fee.gold;
       spent[op.from]=(spent[op.from]||0)+trade.fee.material;
     }
@@ -259,6 +273,21 @@
       world:{...w,operations:[...w.operations,operation]}
     }};
   }
+  function planRecruit(snapshot,command){
+    if(!object(snapshot)||!object(snapshot.wallet)||!object(snapshot.houseResources)||!Array.isArray(snapshot.currencyLedger)||
+       !object(command)||!own(catalog.keepers,command.id)||!isTime(command.at))return rejected('invalid-command');
+    const {id,at}=command,w=readWorld(snapshot),spec=catalog.keepers[id],key=keeperKey(id);
+    if(!w)return rejected('unknown-world-save');
+    if(recruited(w,id))return rejected('already-recruited');
+    if(!own(w.buildings,spec.building)||!w.sites.includes(spec.site))return rejected('prerequisite');
+    const cost={...spec.cost},paid=chargeBuilding(snapshot,spec.house,cost);
+    if(paid.reason)return rejected(paid.reason);
+    const operation={id:key,type:'recruit',keeper:id,at,cost};
+    const row={id:key,ledgerKey:key,sourceId:id,kind:'world-keeper',date:at.slice(0,10),at,
+      title:'Хранитель · '+spec.name,gold:-cost.gold,diamonds:0,materialCharges:materialBill(spec.house,cost)};
+    return {ok:true,operation,next:{...snapshot,...paid,
+      currencyLedger:[...snapshot.currencyLedger,row],world:{...w,operations:[...w.operations,operation]}}};
+  }
   function planTrade(snapshot,command){
     const w=readWorld(snapshot);
     if(!w)return rejected('unknown-world-save');
@@ -306,5 +335,5 @@
     catch {return rejected('storage-error');}
     return result;
   }
-  return Object.freeze({materialBill,planBuild,planUpgrade,planProject,planTrade,planExplore,planCraft,planExhibit,commitBuild,readWorld,reconcilePractice});
+  return Object.freeze({materialBill,planBuild,planUpgrade,planProject,planRecruit,recruited,planTrade,planExplore,planCraft,planExhibit,commitBuild,readWorld,reconcilePractice});
 });

@@ -56,3 +56,15 @@
 .practice-receipt .practice-reward-icons { margin-top:.4rem; }
 .practice-receipt [data-receipt-world] { grid-column:1; justify-self:start; }
 .practice-receipt [data-receipt-close] { grid-column:2; grid-row:1; align-self:start; }
+
+/* Optional resident companion: a scene sprite, not a second map pin. */
+.w-keeper-token { z-index:5; border-color:#eed298; background:#271d19de; color:#fff1cf; min-width:46px; }
+.w-keeper-token .w-keeper-sprite { width:42px; height:55px; object-fit:contain; object-position:bottom; image-rendering:pixelated; }
+.w-keeper-card { margin-top:.8rem; padding:.75rem; background:#fff4db; color:#33271c; border:1px solid #d6b578; border-radius:.8rem; }
+.w-keeper-line { display:flex; align-items:center; gap:.65rem; }
+.w-keeper-preview { width:48px; height:64px; object-fit:contain; image-rendering:pixelated; flex:0 0 48px; }
+.w-keeper-card .w-action { margin-top:.4rem; }
+.w-keeper-card h2 { margin:.25rem 0; }
+.w-keeper-token { background:transparent; }
+.w-keeper-card { background:#302c23; color:#fff1cf; }
+.w-keeper-card .w-keeper-line p { color:#f1e4ca; }
