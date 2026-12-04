@@ -30,3 +30,35 @@ fail=false; assert.equal(commitBuild(storage,key,original,{id:'smithy',at}).ok,t
 assert.equal(JSON.parse(value).world.buildings.smithy.level,1);
 assert.equal(commitBuild(storage,key,value,{id:'smithy',at}).reason,'already-built'); assert.equal(writes,1);
 console.log('PASS: shared balances, preserved history, prerequisites, stale snapshots, duplicate purchases, schema version and quota failure.');
+
+const {reconcilePractice}=require('../game/economy.js');
+const seeded={wallet:{gold:40,diamonds:2},houseResources:{work:3},
+  practiceLogs:[{id:'earned-here',rewardGoldGranted:40}],
+  houseResourceLedger:[{sourceLogId:'earned-here',granted:{work:3}}],
+  currencyLedger:[{ledgerKey:'practice:earned-here',kind:'practice',gold:40}]};
+const built=planBuild(seeded,{id:'smithy',at}).next;
+assert.ok(readWorld(built));
+const stripped={...built,practiceLogs:[],currencyLedger:built.currencyLedger.filter(x=>x.kind!=='practice')};
+const adjusted=reconcilePractice(built,stripped,at);
+assert.equal(adjusted.wallet.gold,0); assert.equal(adjusted.houseResources.work,0);
+assert.deepEqual(adjusted.houseResourceLedger,[]);
+assert.deepEqual(adjusted.world.corrections,{gold:40,work:3});
+assert.equal(adjusted.world.buildings.smithy.level,1);
+assert.ok(readWorld(adjusted));
+assert.deepEqual(reconcilePractice(adjusted,structuredClone(adjusted),at),adjusted,'saving twice does not double charge');
+const gained={...adjusted,wallet:{gold:18,diamonds:2},houseResources:{work:4},
+  practiceLogs:[{id:'new-earning',rewardGoldGranted:18}],
+  houseResourceLedger:[{sourceLogId:'new-earning',granted:{work:4}}]};
+const paid=reconcilePractice(adjusted,gained,at);
+assert.deepEqual(paid.world.corrections,{gold:22});
+assert.deepEqual(paid.wallet,{gold:0,diamonds:2});
+assert.equal(paid.houseResources.work,1);
+assert.equal(paid.world.buildings.smithy.level,1);
+assert.ok(readWorld(paid));
+assert.equal(readWorld({...paid,currencyLedger:[]}),null,'no building without its receipt');
+assert.equal(readWorld({...paid,currencyLedger:[...paid.currencyLedger,...paid.currencyLedger]}),null,'reject duplicate receipts');
+assert.equal(readWorld({...paid,world:{...paid.world,corrections:{gold:23}}}),null,'validate entries against the current adjustment total');
+assert.equal(readWorld({...paid,world:{...paid.world,buildings:{smithy:{level:2,at}}}}),null);
+const oldWithNoWorld={...seeded,practiceLogs:[],wallet:{gold:0,diamonds:2}};
+assert.equal(reconcilePractice(seeded,oldWithNoWorld,at),oldWithNoWorld,'old personal saves unchanged');
+console.log('PASS: removing a practice does not demolish buildings or overdraw; later awards pay down only that resource; tampered world rejected.');

@@ -37,7 +37,34 @@ function fresh(){return {
 }}
 let state=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||fresh()}catch{return fresh()}})();
 let view='today',selectedDate=today();
-const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
+let persistedRpgRaw=localStorage.getItem(KEY);
+let rpgWriteBlocked=false;
+function rpgSnapshotConflict(){
+  rpgWriteBlocked=true;
+  const message='Данные изменились в другой вкладке. Чтобы не потерять прогресс, обновите эту страницу.';
+  toast(message);
+  throw new Error(message);
+}
+function writeRpgSnapshot(snapshot,expected=persistedRpgRaw,write=raw=>localStorage.setItem(KEY,raw),reconcile=false){
+  if(rpgWriteBlocked||localStorage.getItem(KEY)!==expected)rpgSnapshotConflict();
+  // Until all clients acquire a lock, this detects already-visible changes, not a simultaneous cross-tab CAS.
+  const economy=globalThis.RPGWorldEconomy;
+  let previous;
+  if(reconcile&&economy&&Object.hasOwn(snapshot,'world')){
+    try{previous=JSON.parse(expected);}catch{}
+  }
+  const next=previous?economy.reconcilePractice(previous,snapshot,new Date().toISOString()):snapshot;
+  if(economy&&Object.hasOwn(next,'world')&&!economy.readWorld(next))throw new Error('Состояние игрового мира не сохранено: неверный формат.');
+  const raw=JSON.stringify(next);
+  if(localStorage.getItem(KEY)!==expected)rpgSnapshotConflict();
+  try{write(raw);}catch(err){
+    // If the main snapshot reached disk but nonessential dirty metadata failed, retain the actual written revision.
+    if(localStorage.getItem(KEY)!==raw)throw err;
+  }
+  persistedRpgRaw=raw;
+  state=next;
+}
+const save=()=>writeRpgSnapshot(state,persistedRpgRaw,undefined,true);
 let toastTimer;
 function toast(message){
   const region=document.getElementById('toast');

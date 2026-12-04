@@ -225,10 +225,10 @@
     }catch(err){console.warn('Cloud backup failed',err)}
   }
 
-  function writeRemoteLocal(snapshot,stamp){
+  function writeRemoteLocal(snapshot,stamp,expected){
     internalWrite=true;
     try{
-      nativeSetItem.call(localStorage,STATE_KEY,JSON.stringify(snapshot));
+      writeRpgSnapshot(snapshot,expected,raw=>nativeSetItem.call(localStorage,STATE_KEY,raw));
       nativeSetItem.call(localStorage,CLOUD_STAMP,stamp||isoNow());
       nativeRemoveItem.call(localStorage,DIRTY_KEY);
       nativeRemoveItem.call(localStorage,DIRTY_AT_KEY);
@@ -245,9 +245,12 @@
 
   async function applyRemote(row){
     if(!row?.state)return false;
+    const expected=localStorage.getItem(STATE_KEY);
+    if(Object.hasOwn(row.state,'world')&&!globalThis.RPGWorldEconomy?.readWorld(row.state))
+      throw new Error('Облачная копия содержит неподдерживаемый формат игрового мира.');
     backupLocal();
     const hydrated=await hydrateSnapshotAssets(row.state);
-    writeRemoteLocal(hydrated,row.updated_at||isoNow());
+    writeRemoteLocal(hydrated,row.updated_at||isoNow(),expected);
     return true;
   }
 

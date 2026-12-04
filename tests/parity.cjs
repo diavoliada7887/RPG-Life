@@ -187,6 +187,38 @@ async function simulate(ref, legacy) {
   return out;
 }
 
+async function verifyWorldPersistence(fixture){
+  const at='2026-12-04T10:00:00Z', clone=clean(fixture);
+  const oldLog='economy-revoke-fixture';
+  clone.wallet={gold:25,diamonds:1};
+  clone.houseResources={health:2};
+  clone.currencyLedger=[{id:'earned-gold',ledgerKey:'practice:'+oldLog,sourceLogId:oldLog,kind:'practice',gold:25,date:'2026-12-03',at}];
+  clone.houseResourceLedger=[{id:'earned-material',sourceLogId:oldLog,practiceId:'train',date:'2026-12-03',at,granted:{health:2}}];
+  clone.practiceLogs=[{id:oldLog,practiceId:'train',date:'2026-12-03',metrics:{'Минут':20},options:[],rewardGoldGranted:25}];
+  const {planBuild}=require('../game/economy.js');
+  const prepared=planBuild(clone,{id:'courtyard',at});
+  assert.equal(prepared.ok,true);
+  const scenario=await start(null,prepared.next);
+  const {w,state,errors}=scenario;
+  try{
+    w.eval('deleteLog("economy-revoke-fixture")');
+    await pause();
+    const adjusted=state();
+    assert.deepEqual(adjusted.world.corrections,{gold:25,health:2});
+    assert.equal(adjusted.world.buildings.courtyard.level,1);
+    assert.equal(adjusted.wallet.gold,0);
+    assert.equal(adjusted.houseResources.health,0);
+    w.eval('save()');
+    assert.deepEqual(state().world.corrections,{gold:25,health:2});
+    // A second tab has already persisted another revision: do not overwrite it.
+    const expected=JSON.stringify({...state(),dayMemories:{'2026-12-03':'other-tab'}});
+    Reflect.set(w.localStorage,key,expected);
+    assert.throws(()=>w.eval('save()'),/другой вкладке/);
+    assert.equal(w.localStorage.getItem(key),expected);
+    assert.deepEqual(errors,[]);
+  }finally{scenario.close();}
+}
+
 (async()=>{
   process.chdir(path.join(__dirname,'..'));
   const empty=await start(map.baseline);
@@ -197,5 +229,7 @@ async function simulate(ref, legacy) {
   delete fixture.houseResourceLedger;delete fixture.houseResources;
   const a=await simulate(map.baseline,fixture), b=await simulate(null,fixture);
   assert.deepEqual(b,a,'Application, state and CSS must match the pinned main');
+  await verifyWorldPersistence(fixture);
+  console.log('PASS: real app practice deletion preserves the building, saves the correction once and declines a stale write.');
   console.log('PASS: 6 screens, '+b.css.length+' CSS rules, practice CRUD and exactly-once grants, arena hit, buff CRUD, reward purchase, calorie bank, JSON download/reopen, mock login/restore/explicit save/network failure/daily backup.');
 })().catch(err=>{console.error(err);process.exitCode=1;});

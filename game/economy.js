@@ -8,13 +8,117 @@
   const nonnegative=value=>Number.isSafeInteger(value) && value>=0;
   const amount=value=>typeof value==='string' && /^\d+$/.test(value) ? Number(value) : value;
   const blank=()=>({version:1,buildings:{},territories:[],sites:[],inventory:{},characters:[],trophies:[],operations:[],corrections:{}});
+  const buckets=['gold',...Object.keys(catalog.houses)];
+  const isAmountMap=value=>object(value)&&Object.entries(value).every(([key,v])=>buckets.includes(key)&&nonnegative(v));
+  const exact=(value,keys)=>object(value)&&Object.keys(value).length===keys.length&&keys.every(k=>own(value,k));
+  const isTime=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value)&&
+    Number.isFinite(Date.parse(value))&&new Date(value).toISOString().replace('.000Z','Z')===value.replace('.000Z','Z');
+  const buildKey=id=>'world:build:'+id+':1';
   function readWorld(snapshot) {
+    if (!object(snapshot)) return null;
     if (!own(snapshot,'world')) return blank();
-    const world=snapshot.world;
-    if (!object(world) || world.version!==1 ||
-        !['buildings','inventory','corrections'].every(k=>object(world[k])) ||
-        !['territories','sites','characters','trophies','operations'].every(k=>Array.isArray(world[k]))) return null;
-    return world;
+    const w=snapshot.world;
+    if (!exact(w,Object.keys(blank()))||w.version!==1||!object(w.buildings)||!isAmountMap(w.corrections)||
+        !Array.isArray(w.operations)||w.operations.length>50000) return null;
+    // The following subsystems are reserved, not implemented in world schema v1 yet.
+    if (!object(w.inventory)||Object.keys(w.inventory).length||
+        !['territories','sites','characters','trophies'].every(k=>Array.isArray(w[k])&&!w[k].length)) return null;
+    const built=new Map();
+    const ids=new Set();
+    const worldRows=(Array.isArray(snapshot.currencyLedger)?snapshot.currencyLedger:[]).filter(r=>r?.kind==='world-build');
+    const ledger=new Map(worldRows.map(r=>[r.ledgerKey,r]));
+    if(ledger.size!==worldRows.length)return null;
+    const running={};
+    for (const op of w.operations) {
+      if (!object(op)||typeof op.id!=='string'||ids.has(op.id)||!isTime(op.at)) return null;
+      ids.add(op.id);
+      if (op.type==='build') {
+        if (!exact(op,['type','id','building','house','level','at','cost'])||!own(catalog.buildings,op.building)||op.id!==buildKey(op.building)||
+            !exact(op.cost,['gold','material'])||!nonnegative(op.cost.gold)||!nonnegative(op.cost.material)||op.level!==1) return null;
+        const spec=catalog.buildings[op.building], receipt=ledger.get(op.id);
+        if (op.house!==spec.house||(spec.requires&&!built.has(spec.requires))||
+            !receipt||receipt.id!==op.id||receipt.sourceId!==op.building||receipt.gold!==-op.cost.gold||receipt.at!==op.at) return null;
+        built.set(op.building,op);
+      } else if (op.type==='practice-adjustment') {
+        if (!exact(op,['type','id','at','opened','paid','sources'])||!/^world:practice:[1-9]\d{0,6}$/.test(op.id)||
+            !isAmountMap(op.opened)||!isAmountMap(op.paid)||!Array.isArray(op.sources)||op.sources.length>5000||
+            !op.sources.every(id=>typeof id==='string'&&/^[-a-zA-Z0-9_:]{1,256}$/.test(id))) return null;
+        for (const k of buckets) {
+          const value=(running[k]||0)+(op.opened[k]||0)-(op.paid[k]||0);
+          if (!Number.isSafeInteger(value)||value<0) return null;
+          if(value)running[k]=value;else delete running[k];
+        }
+      } else return null;
+    }
+    if (ledger.size!==built.size||Object.keys(w.buildings).length!==built.size||
+        !Object.entries(w.buildings).every(([id,b])=>built.has(id)&&exact(b,['level','at'])&&b.level===1&&b.at===built.get(id).at)||
+        !buckets.every(k=>(w.corrections[k]||0)===(running[k]||0))) return null;
+    return w;
+  }
+
+  function grants(snapshot) {
+    const rows=new Map();
+    const add=(id,k,q)=>{
+      if(typeof id!=='string'||!/^[-a-zA-Z0-9_:]{1,256}$/.test(id)||!buckets.includes(k)||!nonnegative(q)||!q)return;
+      if(!rows.has(id)) rows.set(id,{});
+      const chunk=rows.get(id);
+      // One recorded award per practice and bucket; stale duplicate ledger rows do not mint debt.
+      chunk[k]=Math.max(chunk[k]||0,q);
+    };
+    const ids=new Set();
+    for(const log of snapshot.practiceLogs||[]) {
+      ids.add(log.id); add(log.id,'gold',amount(log.rewardGoldGranted));
+    }
+    for(const row of snapshot.houseResourceLedger||[]) if(ids.has(row.sourceLogId)) {
+      for(const [k,q] of Object.entries(row.granted||{})) if(k!=='gold') add(row.sourceLogId,k,amount(q));
+    }
+    return rows;
+  }
+
+  // Reconciles legacy grant writes by comparing acknowledged saved snapshots.
+  function reconcilePractice(before,next,at) {
+    if(!object(before)||!object(next)||!own(before,'world')||!own(next,'world')||!isTime(at))return next;
+    const world=readWorld(before);
+    if(!world||!readWorld(next)||JSON.stringify(before.world)!==JSON.stringify(next.world))return next;
+    const old=grants(before), now=grants(next), removed={}, gained={}, sources=new Set();
+    const present=new Set((next.practiceLogs||[]).map(row=>row.id));
+    const revokedMaterialSources=new Set();
+    for(const id of new Set([...old.keys(),...now.keys()])) for(const k of buckets) {
+      const d=(now.get(id)?.[k]||0)-(old.get(id)?.[k]||0);
+      if(d<0){removed[k]=(removed[k]||0)-d;sources.add(id);if(k!=='gold'&&!present.has(id))revokedMaterialSources.add(id);}
+      if(d>0){gained[k]=(gained[k]||0)+d;sources.add(id);}
+    }
+    const spent={};
+    for(const op of world.operations) if(op.type==='build') {
+      spent.gold=(spent.gold||0)+op.cost.gold;
+      spent[op.house]=(spent[op.house]||0)+op.cost.material;
+    } else for(const [k,q] of Object.entries(op.opened))spent[k]=Math.max(0,(spent[k]||0)-q);
+    const wallet={...next.wallet}, houseResources={...next.houseResources}, corrections={...world.corrections}, opened={}, paid={};
+    for(const k of buckets) {
+      const a=amount(k==='gold'?before.wallet?.gold:before.houseResources?.[k]??0);
+      const b=amount(k==='gold'?wallet.gold:houseResources[k]??0);
+      if(!nonnegative(a)||!nonnegative(b))continue;
+      const take=removed[k]||0, gain=gained[k]||0;
+      // Some checklist paths leave old materials in their ledger and balance.
+      // Deduct only the part legacy did not already reverse.
+      const legacyBalance=Math.min(take,Math.max(0,a+gain-b));
+      const extra=Math.min(b,take-legacyBalance);
+      const debt=Math.min(Math.max(0,take-a-gain),spent[k]||0);
+      const payment=Math.min(corrections[k]||0,gain,Math.max(0,b-extra));
+      if(debt)opened[k]=debt;
+      if(payment)paid[k]=payment;
+      const remaining=(corrections[k]||0)+debt-payment;
+      if(remaining)corrections[k]=remaining;else delete corrections[k];
+      if(extra||payment) {
+        if(k==='gold')wallet.gold=b-extra-payment;
+        else houseResources[k]=b-extra-payment;
+        if(!debt&&!payment)opened[k]=0; // Record an under-revoked checklist mutation even with no debt.
+      }
+    }
+    if(!Object.keys(opened).length&&!Object.keys(paid).length&&!revokedMaterialSources.size)return next;
+    const operation={id:'world:practice:'+(world.operations.length+1),type:'practice-adjustment',at,opened,paid,sources:[...sources]};
+    const houseResourceLedger=(next.houseResourceLedger||[]).filter(row=>!revokedMaterialSources.has(row.sourceLogId));
+    return {...next,wallet,houseResources,houseResourceLedger,world:{...world,corrections,operations:[...world.operations,operation]}};
   }
   const rejected=reason=>({ok:false,reason});
 
@@ -24,11 +128,10 @@
         !object(snapshot.houseResources) || !Array.isArray(snapshot.currencyLedger)) return rejected('invalid-save');
     const {id,at,experience=0}=command;
     if (typeof id!=='string' || !own(catalog.buildings,id) ||
-        typeof at!=='string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(at) ||
-        !Number.isFinite(Date.parse(at)) || !nonnegative(experience)) return rejected('invalid-command');
+        !isTime(at) || !nonnegative(experience)) return rejected('invalid-command');
     const world=readWorld(snapshot);
     if (!world) return rejected('unknown-world-save');
-    const transactionId='world:build:'+id+':1';
+    const transactionId=buildKey(id);
     if (own(world.buildings,id) || world.operations.some(x=>x?.id===transactionId) ||
         snapshot.currencyLedger.some(x=>x?.ledgerKey===transactionId)) return rejected('already-built');
     const spec=catalog.buildings[id], {gold,material}=spec.cost;
@@ -68,5 +171,5 @@
     catch {return rejected('storage-error');}
     return result;
   }
-  return Object.freeze({planBuild,commitBuild,readWorld});
+  return Object.freeze({planBuild,commitBuild,readWorld,reconcilePractice});
 });

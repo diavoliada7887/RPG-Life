@@ -45,6 +45,13 @@ assert.equal(decode(json({...sample,bosses:[{...sample.bosses[0],imageData:'data
 const signed=origin+'/storage/v1/object/sign/rpg-assets/test-user/bosses/fixture.png?token=abc.xyz';
 assert.equal(decode(json({...sample,bosses:[{...sample.bosses[0],imageData:signed}]}),[origin]).snapshot.bosses[0].imageData,signed);
 
+const {planBuild}=require('../game/economy.js');
+const persistent=planBuild({...sample,houseResources:{health:5,work:3},currencyLedger:[]},
+  {id:'smithy',at:'2026-12-03T08:01:00Z'}).next;
+assert.deepEqual(decode(json(wrap(persistent))).snapshot,persistent);
+assert.throws(()=>decode(json(wrap({...persistent,world:{...persistent.world,version:2}}))),/игрового мира/);
+assert.throws(()=>decode(json(wrap({...persistent,currencyLedger:[]}))),/игрового мира/);
+
 function storage(before, rejectKey, mutateAfterSafety) {
   const values = new Map(Object.entries(before)), writes = [];
   return {values,writes,instance:new Proxy({

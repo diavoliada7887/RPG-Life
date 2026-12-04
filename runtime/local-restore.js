@@ -136,6 +136,8 @@
     for(const b of snapshot.bosses){
       if(typeof b.title!=='string'||(b.stages!=null&&(!Array.isArray(b.stages)||b.stages.some(x=>!object(x)))))bad('Неверная структура одного из боссов.');
     }
+    const economy=typeof module==='object'&&module.exports?require('../game/economy.js'):root.RPGWorldEconomy;
+    if(own(snapshot,'world')&&!economy?.readWorld(snapshot))bad('Неверная или неподдерживаемая структура игрового мира.');
     scan(snapshot,allowedOrigins);
     return {snapshot,label,exportedAt:typeof exportedAt==='string'&&validDate(exportedAt)?exportedAt:''};
   }
