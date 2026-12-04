@@ -1,5 +1,5 @@
 // Keep each activated application shell internally coherent during partial deploys.
-const CACHE='rpg-life-shell-0c7e8a8ef1';
+const CACHE='rpg-life-shell-9ba49d6a64';
 const LEGACY='rpg-life-v71-pwa-runtime';
 const SHELL=[
   './','recovery.html','manifest.webmanifest?v=71',
@@ -11,16 +11,25 @@ const SHELL=[
   "assets/world/glass-v1.webp",
   "assets/world/manor-v1.webp",
   "assets/world/pond-v1.webp",
+  "assets/world/portrait-cartographer-v1.webp",
+  "assets/world/portrait-gardener-v1.webp",
+  "assets/world/portrait-keeper-v1.webp",
+  "assets/world/region-creative-v1.webp",
+  "assets/world/region-health-v1.webp",
+  "assets/world/region-presence-v1.webp",
+  "assets/world/region-publicity-v1.webp",
+  "assets/world/region-study-v1.webp",
+  "assets/world/region-work-v1.webp",
   "assets/world/smith-v1.webp",
   "assets/world/tower-v1.webp",
   "theme.css?v=8b8727adae",
   "screens.css?v=400a0debe3",
   "screens-and-responsive.css?v=80de4e7610",
-  "game/world.css?v=e581784d46",
+  "game/world.css?v=38e0d8f27f",
   "runtime/save-lease.js?v=35f189ec5d",
   "runtime/pwa-install.js?v=5fa7747b9d",
   "game/catalog.js?v=61be5b1bab",
-  "game/economy.js?v=7969995427",
+  "game/economy.js?v=79d8d57907",
   "app.js?v=586b139bab",
   "calorie-bank.js?v=a63e9287f1",
   "rpg-simple-bank.js?v=554f6c5606",
@@ -39,12 +48,12 @@ const SHELL=[
   "runtime/daily-backup.js?v=9cbb16e2ee",
   "runtime/local-backup.js?v=8324510384",
   "runtime/local-restore.js?v=3e4d36e6c5",
-  "game/world-ui.js?v=d6fa7b8c67",
+  "game/world-ui.js?v=3614c50073",
 // END GENERATED SHELL
 ];
 const SHELL_HASHES={
 // BEGIN GENERATED HASHES
-  "./": "f21e32b14fcb9237fbef2b21200bb558eaa475e9670bfc615b5986a64f8aea86",
+  "./": "0c0a9174f90fe45d23622fec1243dd0095fed9e8ec81af866e46d881fed0cb58",
   "recovery.html": "f8359c6233397fe81d29d7c4e530502015d371d2c355994125e888c5faaed88c",
   "manifest.webmanifest?v=71": "091ef9a68b2effc718f747de1aa0502cb3efd0fb60cf24eaf79ce8eb42f14588",
   "assets/app-icon-192.png?v=71": "d7160c913f5d70851a9ae286852efce9b4bfd1979748fd52328812a53fe25dcb",
@@ -55,16 +64,25 @@ const SHELL_HASHES={
   "assets/world/glass-v1.webp": "09055e23e05495e8c6d07c57fc76e8066633a5122c44bcbdd54c066d5ff07f78",
   "assets/world/manor-v1.webp": "0cf9fe723b22e82574ba3abf30c63e54bd1178e795005447537869d91f4a1ea7",
   "assets/world/pond-v1.webp": "29bf1c411acfd7e8fae88bdf2edd533d66a84919e582cfab8f6f0287fe9badc7",
+  "assets/world/portrait-cartographer-v1.webp": "358250c003f2d23e8b37e93ebe135e57a5cdf58a1cc63e5074c74c80402ce596",
+  "assets/world/portrait-gardener-v1.webp": "6057ebfe54fc198345ba4c3b8dce0536aa52215ad485a9bbd56767466fd663d9",
+  "assets/world/portrait-keeper-v1.webp": "3b3f94115c8a3b16bea6a49db8171a7be18f66bcb93de057c125b4efc33bb25b",
+  "assets/world/region-creative-v1.webp": "be15dcf6e56f11e26b3108b5c1e8283717275c4dbb1b86aa93805af49323919a",
+  "assets/world/region-health-v1.webp": "02c20d484ba6dcf5dea518ac8eae6d5923e4bb96fbc13978f9ab846f3bac03c2",
+  "assets/world/region-presence-v1.webp": "01548a76f0b2b6aede614e1f2ad2fcec2f15338fbb21f69612f2ef8d7a8d14fc",
+  "assets/world/region-publicity-v1.webp": "fd15e658b9e04186c317a5484f71ae357792e70173a9903bd8dfa5c4064539da",
+  "assets/world/region-study-v1.webp": "72429afaaac5d0b5857f0fe7e452281565041c9ddc96bc5753a238d2a50643d8",
+  "assets/world/region-work-v1.webp": "c448f376a5447a5134d49a39d216beb604be6daf7ee00755570b24ac3d1dae00",
   "assets/world/smith-v1.webp": "0a25f85a00a898b0e17f6657574eb8d08990bb21a0472437059e8be7176280c9",
   "assets/world/tower-v1.webp": "1fa7434ae77786e3785680eeafaccf4215768ad47f90bcb48dcf68990a89f482",
   "theme.css?v=8b8727adae": "8b8727adaef9cca864c25f7a711cd0441f5c652c54ee9d0fc7dbdfaaa3b412d9",
   "screens.css?v=400a0debe3": "400a0debe3504f65cc8973162a5545aa07cd7d67b86b33212c48adcb65fccb27",
   "screens-and-responsive.css?v=80de4e7610": "80de4e7610f59011bd2429c4551667eb1b71de06dcc286e4dced56a664e20507",
-  "game/world.css?v=e581784d46": "e581784d4689c1e7747c32191232755b4da9cc2944ab601b96dde2c7ef671b77",
+  "game/world.css?v=38e0d8f27f": "38e0d8f27f137946017ba2a877f65faa9fab8041ef112d9604b32d9a4a644eb0",
   "runtime/save-lease.js?v=35f189ec5d": "35f189ec5db89e673d6d26e1d13c170a971d300e0af3d46e645183bb1912db7c",
   "runtime/pwa-install.js?v=5fa7747b9d": "5fa7747b9d1280b1d804e05101f68309eba76415e58efe06844d7207afdf6d23",
   "game/catalog.js?v=61be5b1bab": "61be5b1bab590fca1fbf5bdca622373fc264a1346fd5e0ec5fb9333e4b135cd7",
-  "game/economy.js?v=7969995427": "7969995427eb807b5a7ac87903f68edec8f8816e67fbae3b4980494e31c0a287",
+  "game/economy.js?v=79d8d57907": "79d8d5790758464a9a27716aa8017361a997d9ef8cb52ab6e3844397ea4fe01a",
   "app.js?v=586b139bab": "586b139bab0cbfef77d304e897c62a903bbd6e2555dca354f2b4cadb4e2b5ab2",
   "calorie-bank.js?v=a63e9287f1": "a63e9287f148abc1da4c6ed6b494e707fc36a7094177939b25efdc24261acf2a",
   "rpg-simple-bank.js?v=554f6c5606": "554f6c5606f2bff7bf1ce4a33f5c54b92ea7e38503669a8205af15edcf44f639",
@@ -83,7 +101,7 @@ const SHELL_HASHES={
   "runtime/daily-backup.js?v=9cbb16e2ee": "9cbb16e2eea9aa325905733a95b2c7e93effc7e689f049a703eac16536ad7097",
   "runtime/local-backup.js?v=8324510384": "8324510384b55d9494c0ab0a427aea83d2882bae40f5f1289ff0d54ab829828c",
   "runtime/local-restore.js?v=3e4d36e6c5": "3e4d36e6c54ad619b47e869b9f12d658d083fc3d9ca7bf8d8c84dfd318372d83",
-  "game/world-ui.js?v=d6fa7b8c67": "d6fa7b8c6709b370dbbf94b55b1bb10457e7388804548db13e5c6ea53b641752",
+  "game/world-ui.js?v=3614c50073": "3614c5007378b82f23a6659896c21e1250d529aef1ec13009ec13d062240344d",
 // END GENERATED HASHES
 };
 const base=new URL('./',self.location.href);

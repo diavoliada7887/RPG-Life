@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 'refactor/**'
+      - 'game/**'
     paths:
       - 'tests/supabase/**'
       - '.github/workflows/supabase-fixture.yml'

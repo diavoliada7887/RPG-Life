@@ -57,14 +57,17 @@
       const [x,y]=house==='infrastructure'?estateSpots[i]:[58,62],there=built(w,id);
       return '<button class="w-pin w-building '+(there?'w-built':'w-slot')+'" data-world-building="'+id+'" style="--x:'+x+'%;--y:'+y+'%" aria-label="'+(there?'Построено: ':'Участок: ')+C.buildings[id].title+'" aria-pressed="'+(selected===id)+'">'+(there?photo(sprites[id]):'<i aria-hidden="true">＋</i>')+'<span>'+C.buildings[id].title+'</span></button>';
     }).join('');
-    const background=house==='infrastructure'?photo('estate','w-land'):'<div class="w-land w-region-'+house+'"></div>';
-    return '<div class="w-scroll w-town-scroll"><div class="w-canvas w-town">'+background+pins+'</div></div>';
+    const background=house==='infrastructure'?photo('estate','w-land'):photo('region-'+house,'w-land w-region-scene');
+    const exhibit=house==='infrastructure'&&w.trophies.length?'<div class="w-exhibit" title="'+C.sites[w.trophies[0]].artifact+'" aria-label="На витрине: '+C.sites[w.trophies[0]].artifact+'">'+C.sites[w.trophies[0]].icon+'</div>':'';
+    return '<div class="w-scroll w-town-scroll"><div class="w-canvas w-town">'+background+pins+exhibit+'</div></div>';
   }
   function sitePanel(w,id){
     const site=C.sites[id];
     if(!site)return '';
     let options='';
     if(!w.sites.includes(id)){
+      if(id==='junction'&&!Object.hasOwn(w.inventory,'workshop-tool'))
+        return '<div class="w-kicker">Запертый разъезд</div><h2>'+site.title+'</h2><p>Чтобы открыть старый замок, сначала собери инструмент в мастерской.</p>';
       const possible=site.buildings.filter(k=>built(w,k));
       options=possible.length?possible.map(k=>'<button class="w-action" data-world-explore="'+id+'" data-world-path="'+k+'">'+(id==='old-road'?'Идти: '+(k==='smithy'?'по мосту':'по тропе'):'Исследовать')+'</button>').join(''):'<p class="w-note">'+site.hint+'</p>';
     }
@@ -82,8 +85,14 @@
     const noGold=Number(state.wallet?.gold||0)<spec.cost.gold;
     const noMaterial=Number(state.houseResources?.[house]||0)<spec.cost.material;
     const actions=Object.entries(C.sites).filter(([,site])=>site.buildings.includes(id));
+    const extra=id==='pantry'?(w.sites.length?'<div class="w-kicker">Витрина</div><p>Выбери находку, которая будет стоять у кладовой:</p>'+
+      w.sites.map(item=>'<button class="w-action w-quiet" data-world-exhibit="'+item+'" '+(w.trophies.includes(item)?'disabled':'')+'>'+C.sites[item].artifact+'</button>').join(''):
+      '<p class="w-note">Когда найдёшь артефакт, сможешь поставить его у кладовой.</p>'):
+      id==='workshop'?(Object.hasOwn(w.inventory,'workshop-tool')?'<p class="w-note">Латунная отмычка готова и хранится в Сокровищнице.</p>':
+      '<button class="w-action" data-world-craft>Собрать латунную отмычку</button>'):'';
+
     return '<div class="w-kicker">'+(done?'Построено':'Участок')+'</div><h2>'+spec.title+'</h2><div class="w-blueprint">'+photo(sprites[id])+'</div><p>'+labels[id]+'</p>'+
-      (done?actions.map(([key])=>sitePanel(w,key)).join('')+(id==='pantry'?'<button class="w-action" data-world-page="collection">Открыть витрину</button>':''):
+      (done?extra+actions.map(([key])=>sitePanel(w,key)).join(''):
         '<p class="w-price">◈ '+spec.cost.gold+' золотых · ▤ '+spec.cost.material+' материалов</p>'+
         (purchase?.id===id?'<div class="w-purchase" role="group" aria-label="Подтверждение стройки"><p>Списать '+spec.cost.gold+' золотых и '+spec.cost.material+' материалов?</p><button class="w-action" data-world-confirm>Подтвердить стройку</button><button class="w-action w-quiet" data-world-cancel>Отмена</button></div>':
         '<button class="w-action" data-world-buy="'+id+'" '+(missing||noGold||noMaterial?'disabled':'')+'>Построить</button>')+
@@ -91,9 +100,11 @@
   }
   function finds(w){
     if(collection==='people'){
-      return '<div class="w-items">'+Object.entries(C.people).map(([id,p])=>'<article class="w-item"><span aria-hidden="true">'+p.icon+'</span><h2>'+p.name+'</h2><p>'+(w.characters.includes(id)?p.description:p.hint)+'</p><small>'+(w.characters.includes(id)?'Открыто':'Ещё не знакомы')+'</small></article>').join('')+'</div>';
+      const portraits={gardener:'portrait-gardener',cartographer:'portrait-cartographer',keeper:'portrait-keeper'};
+      return '<div class="w-items">'+Object.entries(C.people).map(([id,p])=>'<article class="w-item">'+(w.characters.includes(id)?photo(portraits[id],'w-portrait'):'<span aria-hidden="true">'+p.icon+'</span>')+'<h2>'+p.name+'</h2><p>'+(w.characters.includes(id)?p.description:p.hint)+'</p><small>'+(w.characters.includes(id)?'Открыто':'Ещё не знакомы')+'</small></article>').join('')+'</div>';
     }
-    return '<div class="w-items">'+Object.entries(C.sites).map(([id,p])=>'<article class="w-item"><span aria-hidden="true">'+(w.sites.includes(id)?p.icon:'◈')+'</span><h2>'+p.artifact+'</h2><p>'+(w.sites.includes(id)?p.title+' · '+fmt(w.inventory[id].at.slice(0,10)):p.hint)+'</p><small>'+(w.sites.includes(id)?p.rarity:'Не найдено')+'</small></article>').join('')+'</div>';
+    const tool=Object.hasOwn(w.inventory,'workshop-tool')?'<article class="w-item"><span aria-hidden="true">⚿</span><h2>Латунная отмычка</h2><p>Собрана в мастерской. Открывает замок на заброшенном разъезде.</p></article>':'';
+    return '<div class="w-items">'+tool+Object.entries(C.sites).map(([id,p])=>'<article class="w-item"><span aria-hidden="true">'+(w.sites.includes(id)?p.icon:'◈')+'</span><h2>'+p.artifact+'</h2><p>'+(w.sites.includes(id)?p.title+' · '+fmt(w.inventory[id].at.slice(0,10)):p.hint)+'</p><small>'+(w.sites.includes(id)?p.rarity:'Не найдено')+'</small></article>').join('')+'</div>';
   }
   function draw(){
     const w=current();
@@ -101,7 +112,7 @@
     const title=section==='town'?C.houses[house]:section==='collection'?'Сокровищница':section==='journal'?'Журнал мира':'Земли семи Домов';
     const nav='<div class="w-nav"><button data-world-page="map">Карта</button><button data-world-page="collection">Сокровищница</button><button data-world-page="journal">Журнал</button></div>';
     const log=w.operations.slice().reverse().slice(0,50).map(op=>'<li>'+
-      (op.type==='build'?'Построено: '+C.buildings[op.building].title:op.type==='explore'?'Исследовано: '+C.sites[op.site].title:'Исправлено начисление за практику')+
+      (op.type==='build'?'Построено: '+C.buildings[op.building].title:op.type==='explore'?'Исследовано: '+C.sites[op.site].title:op.type==='craft'?'Собрана латунная отмычка':op.type==='exhibit'?'На витрине: '+C.sites[op.item].artifact:'Исправлено начисление за практику')+
       ' <small>'+fmt(op.at.slice(0,10))+'</small></li>').join('');
     page().innerHTML='<section class="world"><header class="w-header"><div><div class="w-kicker">RPG LIFE · постоянный мир</div><h1>'+title+'</h1></div>'+wallet()+'</header>'+nav+
       '<p class="w-status" role="status">'+esc(message)+'</p>'+
@@ -144,6 +155,13 @@
       const {id,raw}=purchase;purchase=null;
       doAction(()=>commitRpgConstruction({id,at:new Date().toISOString()},raw),'Построено: '+C.buildings[id].title+'.');
     };
+    page().querySelectorAll('[data-world-craft]').forEach(button=>button.onclick=()=>{
+      doAction(()=>applyWorldPlan((snapshot,at)=>E.planCraft(snapshot,at)),'Собрана латунная отмычка.');
+    });
+    page().querySelectorAll('[data-world-exhibit]').forEach(button=>button.onclick=()=>{
+      const id=button.dataset.worldExhibit;
+      doAction(()=>applyWorldPlan((snapshot,at)=>E.planExhibit(snapshot,id,at)),'На витрине: '+C.sites[id].artifact+'.');
+    });
     page().querySelectorAll('[data-world-explore]').forEach(button=>button.onclick=()=>{
       const id=button.dataset.worldExplore,path=button.dataset.worldPath;
       doAction(()=>{
@@ -153,6 +171,12 @@
         return result;
       },'Найдена реликвия: '+C.sites[id].artifact+'.');
     });
+  }
+  function applyWorldPlan(plan){
+    const raw=localStorage.getItem(KEY);
+    const result=plan(JSON.parse(raw),new Date().toISOString());
+    if(result.ok)writeRpgSnapshot(result.next,raw);
+    return result;
   }
   function doAction(action,success){
     try{

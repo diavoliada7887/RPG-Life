@@ -77,3 +77,19 @@ assert.equal(planExplore(travelled.next,{id:'old-road',path:'smithy',at}).reason
 assert.ok(readWorld(JSON.parse(JSON.stringify(travelled.next))));
 assert.equal(readWorld({...travelled.next,world:{...travelled.next.world,characters:[]}}),null);
 console.log('PASS: both routes can coexist, research yields one persistent find with no currency grant.');
+const {planCraft,planExhibit}=require('../game/economy.js');
+const museumSeed={...old,wallet:{gold:120,diamonds:4},houseResources:{infrastructure:12}};
+let candidate=museumSeed;
+for(const id of ['homestead','pantry','workshop','pond']){const c=planBuild(candidate,{id,at});assert.equal(c.ok,true);candidate=c.next;}
+assert.equal(planExplore(candidate,{id:'junction',path:'workshop',at}).reason,'missing-tool');
+const crafted=planCraft(candidate,at);assert.equal(crafted.ok,true);
+assert.equal(planCraft(crafted.next,at).reason,'already-crafted');assert.deepEqual(crafted.next.wallet,candidate.wallet);
+const trip=planExplore(crafted.next,{id:'junction',path:'workshop',at});assert.equal(trip.ok,true);
+const firstExhibit=planExhibit(trip.next,'junction',at);assert.equal(firstExhibit.ok,true);
+const pondTrip=planExplore(firstExhibit.next,{id:'pond-shore',path:'pond',at});
+const secondExhibit=planExhibit(pondTrip.next,'pond-shore',at);
+assert.deepEqual(secondExhibit.next.world.trophies,['pond-shore']);
+assert.deepEqual(secondExhibit.next.world.sites,['junction','pond-shore']);
+assert.ok(readWorld(JSON.parse(JSON.stringify(secondExhibit.next))));
+assert.equal(readWorld({...secondExhibit.next,world:{...secondExhibit.next.world,trophies:['wrong-id']}}),null);
+console.log('PASS: workshop crafts one useful tool; pantry displays and swaps finds without spending or duplicating them.');

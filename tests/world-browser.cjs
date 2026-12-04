@@ -50,6 +50,17 @@ async function run(){
       await world();
       await page.waitForFunction(()=>document.querySelector('.w-atlas .w-land').naturalWidth>0);
       assert.equal(await page.locator('.w-atlas .w-pin[data-world-house]').count(),7);
+      const lands=new Set();
+      for(const house of ['health','presence','work','creative','study','publicity']){
+        await page.locator('.w-pin[data-world-house='+house+']').click();
+        const scene=page.locator('.w-town .w-region-scene');
+        await scene.waitFor();
+        await page.waitForFunction(()=>document.querySelector('.w-town .w-region-scene').naturalWidth>0);
+        lands.add(await scene.getAttribute('src'));
+        assert.equal(await page.locator('.w-town .w-slot').count(),1);
+        await page.locator('[data-world-page=map]').click();
+      }
+      assert.equal(lands.size,6);
       await capture('map');
       await estate();
       await page.waitForFunction(()=>document.querySelector('.w-town .w-land').naturalWidth>0);
@@ -81,17 +92,61 @@ async function run(){
       await page.getByText('Серебряная кувшинка',{exact:true}).waitFor();
       await page.locator('[data-world-collection=people]').click();
       await page.getByText('Лида, садовник',{exact:true}).waitFor();
+      await page.waitForFunction(()=>document.querySelector('.w-portrait')?.naturalWidth>0);
+      await page.locator('[data-world-page=map]').click();
+      await estate();await site('pantry');await buy('pantry');
+      await page.locator('[data-world-exhibit=pond-shore]').click();
+      await page.getByLabel('На витрине: Серебряная кувшинка').waitFor();
+      await page.locator('.top-tabs [data-nav=today]').click();
+      await practice.evaluate(el=>{for(let node=el.parentElement;node;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;});
+      await practice.click();
+      await form.locator('button[type=submit],button.primary').last().click();
+      await page.waitForFunction(()=>JSON.parse(localStorage.getItem('rpg-life-v4')).houseResources.infrastructure>=5);
+      await world();
+      if(await page.locator('.w-atlas').count())await estate();
+      await site('workshop');await buy('workshop');
+      const walletBeforeCraft=(await current()).wallet.gold;
+      await page.locator('[data-world-craft]').click();
+      assert.equal((await current()).wallet.gold,walletBeforeCraft);
+      await page.locator('[data-world-explore=junction]').click();
+      assert.ok((await current()).world.sites.includes('junction'));
       await ctx.setOffline(true);
       await page.reload();await world();await estate();
-      assert.equal(await page.locator('.w-town .w-built').count(),2);
+      assert.equal(await page.locator('.w-town .w-built').count(),4);
       const persisted=await current();
-      assert.equal(persisted.world.operations.length,3);
+      assert.equal(persisted.world.operations.length,8);
+      assert.deepEqual(persisted.world.trophies,['pond-shore']);
+      assert.ok(persisted.world.inventory['workshop-tool']);
       assert.equal(persisted.world.characters[0],'gardener');
       assert.equal(persisted.wallet.gold,openingGold+15);
+      if(viewport.width===1280){
+        await page.locator('.top-tabs [data-nav=today]').click();
+        const downloadPromise=page.waitForEvent('download');
+        await page.locator('#downloadLocalBackupV1').click();
+        const download=await downloadPromise;
+        const exported=await fs.readFile(await download.path());
+        assert.deepEqual(JSON.parse(exported).state.world,persisted.world);
+        const clean=await browser.newContext();
+        await clean.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
+        const fresh=await clean.newPage();fresh.on('pageerror',e=>errors.push(e.stack));
+        await fresh.goto(origin+'/RPG-Life/');
+        await fresh.locator('#localRestoreBtn').click();
+        const dialog=fresh.getByRole('dialog',{name:'Восстановление из JSON'});
+        await dialog.locator('input[type=file]').setInputFiles({name:'world.json',mimeType:'application/json',buffer:exported});
+        await dialog.getByText('Проверка пройдена. Текущий прогресс ещё не изменён.').waitFor();
+        await dialog.getByRole('checkbox').check();
+        await dialog.getByRole('button',{name:'Заменить локальный прогресс'}).click();
+        await fresh.waitForFunction(()=>JSON.parse(localStorage.getItem('rpg-life-v4'))?.world?.trophies?.includes('pond-shore'));
+        const restored=await fresh.evaluate(()=>JSON.parse(localStorage.getItem('rpg-life-v4')));
+        assert.deepEqual(restored.world,persisted.world);
+        assert.equal(restored.wallet.gold,persisted.wallet.gold);
+        await clean.close();
+        console.log('PASS export and actual JSON UI restore into independent browser profile');
+      }
       assert.deepEqual(errors,[]);
       assert.deepEqual(forbidden,[]);
       await ctx.close();
-      console.log('PASS',viewport.width,'practice, real common balance, two visible buildings, expedition, artefact, keeper, isolated offline reload');
+      console.log('PASS',viewport.width,'practice, real common balance, four visible buildings, six distinct regions, workshop tool, exhibit, portrait, and offline reload');
     }
   }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 }

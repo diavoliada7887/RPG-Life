@@ -66,7 +66,17 @@ async function main(){
   const state=(wallet)=>({wallet:{gold:wallet,diamonds:1},practiceLogs:[],currencyLedger:[]});
   const save=(actor,target,value)=>api(rowPath+'?on_conflict=user_id',{method:'POST',session:actor.session,headers:{Prefer:'resolution=merge-duplicates,return=minimal'}, body:{user_id:target.id,state:state(value),updated_at:'2026-01-02T03:04:05.000Z'}});
   const read=(actor,target)=>api(restQuery(target),{session:actor?.session});
+  const {planBuild,planExplore,readWorld}=require('../../game/economy.js');
+  const persistedWorld=value=>{
+    const command={at:'2026-01-02T03:04:05.000Z'};
+    const home=planBuild({...state(value+45),houseResources:{infrastructure:3}},{...command,id:'homestead'}).next;
+    const pond=planBuild(home,{...command,id:'pond'}).next;
+    const w=planExplore(pond,{...command,id:'pond-shore',path:'pond'}).next;
+    assert.ok(readWorld(w));
+    return w;
+  };
   async function saveFromApp(actor, value, priorValue) {
+    const expected=persistedWorld(value);
     // Execute the deployed application's save-button handler as-is.
     // The test SDK adapter routes its exact call to the disposable PostgREST instance.
     // No original URL/API key supplied by the code can open a network request.
@@ -83,7 +93,7 @@ async function main(){
       const endpoint=async (data,options)=>{
         assert.equal(options?.onConflict,'user_id');
         assert.equal(data.user_id,actor.id);
-        assert.equal(data.state.wallet.gold,value);
+        assert.deepEqual(JSON.parse(JSON.stringify(data.state)),expected);
         requests++;
         const result=await api(rowPath+'?on_conflict=user_id',{
           method:'POST',session:actor.session,
@@ -97,7 +107,7 @@ async function main(){
       })};
       const app=readFileSync(join(__dirname,'../../runtime/cloud-save.js'),'utf8');
       w.eval(app);
-      w.localStorage.setItem('rpg-life-v4',JSON.stringify(state(value)));
+      w.localStorage.setItem('rpg-life-v4',JSON.stringify(expected));
       w.localStorage.setItem('rpg-life-unsynced','1');
       const before=await read(actor,actor);ok(before,'inspect cloud before save button');
       assert.deepEqual(before.data.map(x=>x.state),[state(priorValue)]);
@@ -109,7 +119,7 @@ async function main(){
       assert.equal(w.localStorage.getItem('rpg-life-unsynced'),null,'app did not acknowledge successful cloud save');
       assert.equal(requests,1);
       const after=await read(actor,actor);ok(after,'read after actual app save button');
-      assert.deepEqual(after.data.map(x=>x.state),[state(value)]);
+      assert.deepEqual(after.data.map(x=>x.state),[expected]);
     }finally{
       dom.window.close();
     }
@@ -149,7 +159,7 @@ async function main(){
       if(patch.ok)assert.deepEqual(patch.data,[]);else denied(patch,'other row patch');
       const move=await api(rowPath+'?user_id=eq.'+attacker.id,{method:'PATCH',session:attacker.session,headers:{Prefer:'return=representation'},body:{user_id:owner.id}});
       denied(move,'own row may not be reassigned to another owner');
-      const unchanged=await read(owner,owner);ok(unchanged,'owner row remains accessible');assert.deepEqual(unchanged.data.map(x=>x.state),[state(original)]);
+      const unchanged=await read(owner,owner);ok(unchanged,'owner row remains accessible');assert.deepEqual(unchanged.data.map(x=>x.state),[persistedWorld(original)]);
       denied(await download(attacker,owner),'other object download');
       denied(await upload(attacker,owner,999),'other object upsert');
       denied(await api(prefix+'/rpg-assets/'+owner.id+'/backups/new-'+suite+'.json',{method:'POST',session:attacker.session,body:state(999)}),'other object insert');

@@ -20,8 +20,9 @@
     const w=snapshot.world;
     if (!exact(w,Object.keys(blank()))||w.version!==1||!object(w.buildings)||!isAmountMap(w.corrections)||
         !Array.isArray(w.operations)||w.operations.length>50000) return null;
-    if (!object(w.inventory)||!['territories','sites','characters','trophies'].every(k=>Array.isArray(w[k]))||w.trophies.length)return null;
+    if (!object(w.inventory)||!['territories','sites','characters','trophies'].every(k=>Array.isArray(w[k]))||w.trophies.length>1)return null;
     const discovered=new Map(), people=new Set();
+    let exhibit=null, workshopTool=null;
     function sameSet(values,expected){return values.length===expected.size&&new Set(values).size===values.length&&values.every(x=>expected.has(x));}
     const built=new Map();
     const ids=new Set();
@@ -44,6 +45,12 @@
            !catalog.sites[op.site].buildings.includes(op.path)||!built.has(op.path)||discovered.has(op.site))return null;
         discovered.set(op.site,op);
         if(catalog.sites[op.site].person)people.add(catalog.sites[op.site].person);
+      } else if(op.type==='craft'){
+        if(!exact(op,['id','type','item','at'])||op.id!=='world:craft:workshop-tool'||op.item!=='workshop-tool'||!built.has('workshop')||workshopTool)return null;
+        workshopTool=op;
+      } else if(op.type==='exhibit'){
+        if(!exact(op,['id','type','item','at'])||!/^world:exhibit:[1-9]\d{0,6}$/.test(op.id)||!built.has('pantry')||!discovered.has(op.item))return null;
+        exhibit=op.item;
       } else if (op.type==='practice-adjustment') {
         if (!exact(op,['type','id','at','opened','paid','sources'])||!/^world:practice:[1-9]\d{0,6}$/.test(op.id)||
             !isAmountMap(op.opened)||!isAmountMap(op.paid)||!Array.isArray(op.sources)||op.sources.length>5000||
@@ -59,8 +66,9 @@
         !Object.entries(w.buildings).every(([id,b])=>built.has(id)&&exact(b,['level','at'])&&b.level===1&&b.at===built.get(id).at)||
         !buckets.every(k=>(w.corrections[k]||0)===(running[k]||0))) return null;
     if(!sameSet(w.sites,discovered)||!sameSet(w.territories,discovered)||!sameSet(w.characters,people)||
-       Object.keys(w.inventory).length!==discovered.size||!Object.entries(w.inventory).every(([id,item])=>
-        discovered.has(id)&&exact(item,['at'])&&item.at===discovered.get(id).at))return null;
+       !(exhibit?w.trophies.length===1&&w.trophies[0]===exhibit:!w.trophies.length)||Object.keys(w.inventory).length!==discovered.size+Number(!!workshopTool)||
+       !Object.entries(w.inventory).every(([id,item])=>exact(item,['at'])&&isTime(item.at)&&
+        item.at===(id==='workshop-tool'?workshopTool?.at:discovered.get(id)?.at)))return null;
     return w;
   }
 
@@ -172,10 +180,27 @@
     if(!w)return rejected('unknown-world-save');
     if(w.sites.includes(id))return rejected('already-explored');
     if(!spec.buildings.includes(path)||!own(w.buildings,path))return rejected('prerequisite');
+    if(id==='junction'&&!own(w.inventory,'workshop-tool'))return rejected('missing-tool');
     const operation={id:'world:explore:'+id,type:'explore',site:id,path,at};
     const characters=spec.person&&!w.characters.includes(spec.person)?[...w.characters,spec.person]:w.characters;
     return {ok:true,operation,next:{...snapshot,world:{...w,characters,sites:[...w.sites,id],territories:[...w.territories,id],
       inventory:{...w.inventory,[id]:{at}},operations:[...w.operations,operation]}}};
+  }
+  function planCraft(snapshot,at){
+    const w=readWorld(snapshot);
+    if(!w||!isTime(at))return rejected('invalid-command');
+    if(!own(w.buildings,'workshop'))return rejected('prerequisite');
+    if(own(w.inventory,'workshop-tool'))return rejected('already-crafted');
+    const operation={id:'world:craft:workshop-tool',type:'craft',item:'workshop-tool',at};
+    return {ok:true,operation,next:{...snapshot,world:{...w,inventory:{...w.inventory,'workshop-tool':{at}},operations:[...w.operations,operation]}}};
+  }
+  function planExhibit(snapshot,id,at){
+    const w=readWorld(snapshot);
+    if(!w||!isTime(at)||!own(catalog.sites,id))return rejected('invalid-command');
+    if(!own(w.buildings,'pantry')||!w.sites.includes(id))return rejected('prerequisite');
+    if(w.trophies.includes(id))return rejected('already-exhibited');
+    const operation={id:'world:exhibit:'+(w.operations.length+1),type:'exhibit',item:id,at};
+    return {ok:true,operation,next:{...snapshot,world:{...w,trophies:[id],operations:[...w.operations,operation]}}};
   }
   function commitBuild(storage,key,expectedRaw,command) {
     // Caller must hold a shared writer lock; getItem + setItem alone is not cross-tab CAS.
@@ -190,5 +215,5 @@
     catch {return rejected('storage-error');}
     return result;
   }
-  return Object.freeze({planBuild,planExplore,commitBuild,readWorld,reconcilePractice});
+  return Object.freeze({planBuild,planExplore,planCraft,planExhibit,commitBuild,readWorld,reconcilePractice});
 });

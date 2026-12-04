@@ -13,10 +13,7 @@
 .w-scroll{overflow:auto;overscroll-behavior:contain;border:2px solid #9a7948;border-radius:4px;background:#223630;max-height:680px}
 .w-canvas{position:relative;min-width:355px;isolation:isolate;aspect-ratio:3/2;overflow:hidden}
 .w-atlas{width:var(--zoom,100%)}.w-town{width:100%}.w-land{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
-.w-town .w-land{object-fit:cover}.w-land[class*="w-region-"]{background-image:url("../assets/world/atlas-v1.webp");background-size:230%}
-.w-region-health{background-position:0 9%;filter:saturate(.6)}.w-region-presence{background-position:44% 0}
-.w-region-work{background-position:35% 54%;filter:sepia(.26)}.w-region-creative{background-position:100% 100%}
-.w-region-study{background-position:87% 1%;filter:saturate(.75)}.w-region-publicity{background-position:100% 55%}
+.w-town .w-land{object-fit:cover}.w-town .w-region-scene{object-position:center 62%}
 .w-routes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.w-routes path{fill:none;stroke-width:1.15;stroke-linecap:round;filter:drop-shadow(0 1px 2px #40271a);stroke-dasharray:1.4 2.4}
 .w-routes .bridge{stroke:#ffe19b}.w-routes .trail{stroke:#9dd7ff}
 .w-pin{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-68%);display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#ffe4a3;padding:3px;white-space:nowrap;min-width:44px;min-height:44px;justify-content:center;cursor:pointer}
@@ -36,3 +33,5 @@
 @media(max-width:680px){.w-layout{grid-template-columns:1fr}.w-canvas{min-width:335px}.w-side{min-height:auto}.w-town .w-pin>span{max-width:82px;white-space:normal;text-align:center}.w-site>span{display:none}.w-site:focus-visible>span{display:block}.w-atlas .w-pin>span{font-size:9px}.w-atlas .w-pin>img{width:31px}.w-scroll{max-height:55vh}}
 
 .w-purchase{border:1px solid #a48a56;padding:7px 10px 10px;margin-top:8px;background:#282c22;border-radius:4px}
+.w-exhibit{position:absolute;left:71%;top:43%;width:26px;height:29px;display:grid;place-items:center;pointer-events:none;border:1px solid #d5bd79;border-radius:4px 4px 7px 7px;background:#4d361cea;color:#fff4b1;font-size:19px;box-shadow:0 2px 6px #231909}
+.w-portrait{display:block;width:100%;height:auto;max-height:160px;aspect-ratio:1;object-fit:contain;object-position:center;background:#201e1a;border:1px solid #7e693f;border-radius:5px;margin-bottom:8px}
