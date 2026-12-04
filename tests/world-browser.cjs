@@ -27,13 +27,22 @@ async function run(){
       await ctx.route('**/*',r=>{if(r.request().url().startsWith(origin+'/'))return r.continue();forbidden.push(r.request().url());return r.abort();});
       const page=await ctx.newPage();
       page.on('pageerror',e=>errors.push(e.stack));
-      page.on('dialog',d=>d.accept());
+      await page.addInitScript(()=>{window.confirm=()=>{throw new Error('Native confirm is blocked here');};});
       const capture=async name=>{if(screen)await page.screenshot({path:join(screen,viewport.width+'-'+name+'.png'),fullPage:true});};
       const current=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('rpg-life-v4')));
       const world=()=>page.locator('.top-tabs [data-nav=world]').click();
       const estate=()=>page.locator('.w-pin[data-world-house=infrastructure]').click();
       const site=id=>page.locator('.w-pin[data-world-building='+id+']').click();
-      const buy=id=>page.locator('[data-world-buy='+id+']').click();
+      const buy=async id=>{
+        const balance=(await current()).wallet.gold;
+        await page.locator('[data-world-buy='+id+']').click();
+        const panel=page.getByRole('group',{name:'Подтверждение стройки'});
+        await panel.getByRole('button',{name:'Отмена',exact:true}).click();
+        assert.equal((await current()).wallet.gold,balance);
+        assert.equal((await current()).world?.buildings[id],undefined);
+        await page.locator('[data-world-buy='+id+']').click();
+        await panel.getByRole('button',{name:'Подтвердить стройку',exact:true}).click();
+      };
       await page.goto(origin+'/RPG-Life/');
       await page.locator('.app-shell').waitFor();
       await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);

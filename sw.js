@@ -1,5 +1,5 @@
 // Keep each activated application shell internally coherent during partial deploys.
-const CACHE='rpg-life-shell-2aa21729ca';
+const CACHE='rpg-life-shell-0c7e8a8ef1';
 const LEGACY='rpg-life-v71-pwa-runtime';
 const SHELL=[
   './','recovery.html','manifest.webmanifest?v=71',
@@ -16,7 +16,7 @@ const SHELL=[
   "theme.css?v=8b8727adae",
   "screens.css?v=400a0debe3",
   "screens-and-responsive.css?v=80de4e7610",
-  "game/world.css?v=27aa2f729f",
+  "game/world.css?v=e581784d46",
   "runtime/save-lease.js?v=35f189ec5d",
   "runtime/pwa-install.js?v=5fa7747b9d",
   "game/catalog.js?v=61be5b1bab",
@@ -39,12 +39,12 @@ const SHELL=[
   "runtime/daily-backup.js?v=9cbb16e2ee",
   "runtime/local-backup.js?v=8324510384",
   "runtime/local-restore.js?v=3e4d36e6c5",
-  "game/world-ui.js?v=3fe444ace0",
+  "game/world-ui.js?v=d6fa7b8c67",
 // END GENERATED SHELL
 ];
 const SHELL_HASHES={
 // BEGIN GENERATED HASHES
-  "./": "a9cfef8a5fd0c8af8526ee17dd8e157ebadaf97842693e8fb9f9225a764d602d",
+  "./": "f21e32b14fcb9237fbef2b21200bb558eaa475e9670bfc615b5986a64f8aea86",
   "recovery.html": "f8359c6233397fe81d29d7c4e530502015d371d2c355994125e888c5faaed88c",
   "manifest.webmanifest?v=71": "091ef9a68b2effc718f747de1aa0502cb3efd0fb60cf24eaf79ce8eb42f14588",
   "assets/app-icon-192.png?v=71": "d7160c913f5d70851a9ae286852efce9b4bfd1979748fd52328812a53fe25dcb",
@@ -60,7 +60,7 @@ const SHELL_HASHES={
   "theme.css?v=8b8727adae": "8b8727adaef9cca864c25f7a711cd0441f5c652c54ee9d0fc7dbdfaaa3b412d9",
   "screens.css?v=400a0debe3": "400a0debe3504f65cc8973162a5545aa07cd7d67b86b33212c48adcb65fccb27",
   "screens-and-responsive.css?v=80de4e7610": "80de4e7610f59011bd2429c4551667eb1b71de06dcc286e4dced56a664e20507",
-  "game/world.css?v=27aa2f729f": "27aa2f729f08633c62ca6e36563bd5bbf2354642c14a38c8ab16dbbc3906f193",
+  "game/world.css?v=e581784d46": "e581784d4689c1e7747c32191232755b4da9cc2944ab601b96dde2c7ef671b77",
   "runtime/save-lease.js?v=35f189ec5d": "35f189ec5db89e673d6d26e1d13c170a971d300e0af3d46e645183bb1912db7c",
   "runtime/pwa-install.js?v=5fa7747b9d": "5fa7747b9d1280b1d804e05101f68309eba76415e58efe06844d7207afdf6d23",
   "game/catalog.js?v=61be5b1bab": "61be5b1bab590fca1fbf5bdca622373fc264a1346fd5e0ec5fb9333e4b135cd7",
@@ -83,7 +83,7 @@ const SHELL_HASHES={
   "runtime/daily-backup.js?v=9cbb16e2ee": "9cbb16e2eea9aa325905733a95b2c7e93effc7e689f049a703eac16536ad7097",
   "runtime/local-backup.js?v=8324510384": "8324510384b55d9494c0ab0a427aea83d2882bae40f5f1289ff0d54ab829828c",
   "runtime/local-restore.js?v=3e4d36e6c5": "3e4d36e6c54ad619b47e869b9f12d658d083fc3d9ca7bf8d8c84dfd318372d83",
-  "game/world-ui.js?v=3fe444ace0": "3fe444ace06db65079213e191a57a02cce59a9d49cfd18c3572bd893d06860e8",
+  "game/world-ui.js?v=d6fa7b8c67": "d6fa7b8c6709b370dbbf94b55b1bb10457e7388804548db13e5c6ea53b641752",
 // END GENERATED HASHES
 };
 const base=new URL('./',self.location.href);

@@ -34,3 +34,5 @@
 .w-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.w-item,.w-log{border:1px solid #846a45;background:#333629;border-radius:4px;padding:12px}
 .w-item>span{font-size:31px;color:#f2ca78}.w-item h2{font-size:20px}.w-item p,.w-item small,.w-log small{color:var(--faint)}.w-log li{margin:8px 16px}
 @media(max-width:680px){.w-layout{grid-template-columns:1fr}.w-canvas{min-width:335px}.w-side{min-height:auto}.w-town .w-pin>span{max-width:82px;white-space:normal;text-align:center}.w-site>span{display:none}.w-site:focus-visible>span{display:block}.w-atlas .w-pin>span{font-size:9px}.w-atlas .w-pin>img{width:31px}.w-scroll{max-height:55vh}}
+
+.w-purchase{border:1px solid #a48a56;padding:7px 10px 10px;margin-top:8px;background:#282c22;border-radius:4px}

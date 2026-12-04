@@ -27,7 +27,7 @@
   const asset=name=>'assets/world/'+name+'-v1.webp';
   const photo=(name, cls='')=>'<img class="'+cls+'" src="'+asset(name)+'" alt="" draggable="false">';
   const estateSpots=[[42,40],[65,38],[77,55],[49,67],[70,77]];
-  let section='map',house=null,selected=null,zoom=100,message='',collection='artifacts';
+  let section='map',house=null,selected=null,zoom=100,message='',collection='artifacts',purchase=null;
   const page=()=>document.querySelector('#app');
   const current=()=>E.readWorld(state);
   const known=id=>Object.hasOwn(C.buildings,id);
@@ -85,7 +85,8 @@
     return '<div class="w-kicker">'+(done?'Построено':'Участок')+'</div><h2>'+spec.title+'</h2><div class="w-blueprint">'+photo(sprites[id])+'</div><p>'+labels[id]+'</p>'+
       (done?actions.map(([key])=>sitePanel(w,key)).join('')+(id==='pantry'?'<button class="w-action" data-world-page="collection">Открыть витрину</button>':''):
         '<p class="w-price">◈ '+spec.cost.gold+' золотых · ▤ '+spec.cost.material+' материалов</p>'+
-        '<button class="w-action" data-world-buy="'+id+'" '+(missing||noGold||noMaterial?'disabled':'')+'>Построить</button>'+
+        (purchase?.id===id?'<div class="w-purchase" role="group" aria-label="Подтверждение стройки"><p>Списать '+spec.cost.gold+' золотых и '+spec.cost.material+' материалов?</p><button class="w-action" data-world-confirm>Подтвердить стройку</button><button class="w-action w-quiet" data-world-cancel>Отмена</button></div>':
+        '<button class="w-action" data-world-buy="'+id+'" '+(missing||noGold||noMaterial?'disabled':'')+'>Построить</button>')+
         (missing?'<p class="w-note">Сначала: '+C.buildings[spec.requires].title+'.</p>':noGold||noMaterial?'<p class="w-note">Не хватает '+[noGold?'золота':'',noMaterial?'материалов':''].filter(Boolean).join(' и ')+'. Их приносят практики выбранного Владения.</p>':''));
   }
   function finds(w){
@@ -109,18 +110,18 @@
        '<div class="w-layout"><div class="w-visual">'+(section==='map'?globe(w)+'<div class="w-zoom"><button data-world-zoom="-25" aria-label="Уменьшить">−</button><output>'+zoom+'%</output><button data-world-zoom="25" aria-label="Увеличить">＋</button></div>':settlement(w))+'</div><aside class="w-side">'+sidebar(w)+'</aside></div>')+'</section>';
     bind();
     page().querySelectorAll('[data-world-house]').forEach(button=>button.onclick=()=>{
-      house=button.dataset.worldHouse;section='town';selected=null;message='';draw();
+      purchase=null;house=button.dataset.worldHouse;section='town';selected=null;message='';draw();
     });
     page().querySelectorAll('[data-world-building]').forEach(button=>button.onclick=()=>{
-      selected=button.dataset.worldBuilding;message='';draw();
+      purchase=null;selected=button.dataset.worldBuilding;message='';draw();
       if(innerWidth<680)page().querySelector('.w-side').scrollIntoView?.({block:'nearest'});
       else page().querySelector('[data-world-building="'+selected+'"]')?.focus();
     });
     page().querySelectorAll('[data-world-site]').forEach(button=>button.onclick=()=>{
-      selected=button.dataset.worldSite;message='';draw();
+      purchase=null;selected=button.dataset.worldSite;message='';draw();
       if(innerWidth<680)page().querySelector('.w-side').scrollIntoView?.({block:'nearest'});
     });
-    page().querySelectorAll('[data-world-page]').forEach(button=>button.onclick=()=>{section=button.dataset.worldPage;house=null;selected=null;message='';draw();});
+    page().querySelectorAll('[data-world-page]').forEach(button=>button.onclick=()=>{purchase=null;section=button.dataset.worldPage;house=null;selected=null;message='';draw();});
     page().querySelectorAll('[data-world-collection]').forEach(button=>button.onclick=()=>{collection=button.dataset.worldCollection;draw();});
     page().querySelectorAll('[data-world-zoom]').forEach(button=>button.onclick=()=>{
       zoom=Math.min(175,Math.max(100,zoom+Number(button.dataset.worldZoom)));
@@ -129,9 +130,20 @@
     });
     page().querySelectorAll('[data-world-buy]').forEach(button=>button.onclick=()=>{
       const id=button.dataset.worldBuy;
-      if(!confirm('Построить «'+C.buildings[id].title+'» за '+C.buildings[id].cost.gold+' золотых и '+C.buildings[id].cost.material+' материалов?'))return;
-      doAction(()=>commitRpgConstruction({id,at:new Date().toISOString()},localStorage.getItem(KEY)),'Построено: '+C.buildings[id].title+'.');
+      if(!known(id))return;
+      purchase={id,raw:localStorage.getItem(KEY)};message='';draw();
+      page().querySelector('[data-world-confirm]')?.focus();
     });
+    const cancel=page().querySelector('[data-world-cancel]');
+    if(cancel)cancel.onclick=()=>{
+      purchase=null;draw();page().querySelector('[data-world-buy]')?.focus();
+    };
+    const confirmButton=page().querySelector('[data-world-confirm]');
+    if(confirmButton)confirmButton.onclick=()=>{
+      if(!purchase)return;
+      const {id,raw}=purchase;purchase=null;
+      doAction(()=>commitRpgConstruction({id,at:new Date().toISOString()},raw),'Построено: '+C.buildings[id].title+'.');
+    };
     page().querySelectorAll('[data-world-explore]').forEach(button=>button.onclick=()=>{
       const id=button.dataset.worldExplore,path=button.dataset.worldPath;
       doAction(()=>{
@@ -151,7 +163,7 @@
   }
   const oldRender=render;
   render=function(){
-    if(view!=='world')return oldRender();
+    if(view!=='world'){purchase=null;return oldRender();}
     document.querySelectorAll('[data-nav]').forEach(x=>x.classList.toggle('active',x.dataset.nav==='world'));
     draw();
   };
