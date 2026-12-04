@@ -1,0 +1,165 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const { execFileSync } = require('node:child_process');
+const root = path.resolve(__dirname, '../..');
+const accounts = [{id:'qa-a', email:'tester-a@example.invalid'}, {id:'qa-b', email:'tester-b@example.invalid'}];
+const password = 'rpg-qa-only';
+const endpoint = 'https://rpg-qa.invalid';
+const key = 'qa-local-simulator';
+
+// Browser-local simulation only. This is not a security boundary or an RLS test.
+function mock(accounts, password, endpoint, key) {
+  'use strict';
+  const ns = 'rpg-life-qa:simulator:v1:';
+  const read = part => JSON.parse(localStorage.getItem(ns + part) || 'null');
+  const write = (part, value) => localStorage.setItem(ns + part, JSON.stringify(value));
+  const who = () => accounts.find(item => item.id === read('session')) || null;
+  const no = (message='Недоступно этому тестовому аккаунту') => ({ data:null, error:{ message } });
+  const ok = data => ({data,error:null});
+  const own = (bucket, item) => bucket === 'rpg-assets' && !!who() && typeof item === 'string' && item.startsWith(who().id + '/') && item.split('/').every(part => !!part && part !== '..' && part !== '.');
+  const tryLocal = async action => {
+    try { return await action(); } catch { return no('Не удалось записать или прочитать тестовое хранилище браузера.'); }
+  };
+  const session = user => user ? {user} : null;
+  const asDataUrl = blob => new Promise((resolve,reject) => {
+    const reader = new FileReader(); reader.onerror = reject; reader.onload = () => resolve(reader.result); reader.readAsDataURL(blob);
+  });
+  window.supabase = { createClient(url, suppliedKey) {
+    if (url !== endpoint || suppliedKey !== key) throw Error('Запрещено подключение к стороннему Supabase');
+    return {
+      auth:{
+        getSession: () => tryLocal(async () => ok({session:session(who())})),
+        signInWithPassword: ({email,password:input}) => tryLocal(async () => {
+          const user = accounts.find(item => item.email === String(email).trim().toLowerCase());
+          if (!user || input !== password) return no('Для входа подходят только вымышленные данные с тестовой страницы.');
+          write('session',user.id);
+          return ok({user,session:session(user)});
+        }),
+        signOut: () => tryLocal(async () => { localStorage.removeItem(ns+'session'); return ok(null); }),
+      },
+      from(table) { return {
+        select() { return { eq(field,id) { return { maybeSingle: () => tryLocal(async () =>
+          table === 'rpg_state' && field === 'user_id' && who() && who().id === id ? ok(read('save:'+id)) : no()
+        ) }; } }; },
+        upsert: row => tryLocal(async () => {
+          if (table !== 'rpg_state' || !who() || !row || row.user_id !== who().id) return no();
+          if (!row.state || typeof row.state !== 'object' || Array.isArray(row.state)) return no('Отсутствует состояние для сохранения.');
+          write('save:'+row.user_id,{state:row.state,updated_at:row.updated_at});
+          return ok(null);
+        }),
+      }; },
+      storage:{ from(bucket) { return {
+        upload: (item,blob) => tryLocal(async () => {
+          const owner = who()?.id;
+          if (!own(bucket,item)) return no();
+          const encoded = await asDataUrl(blob);
+          if (who()?.id !== owner || !own(bucket,item)) return no();
+          write('asset:'+item,encoded); return ok({path:item});
+        }),
+        remove: items => tryLocal(async () => {
+          if (!items.every(item => own(bucket,item))) return no();
+          for (const item of items) localStorage.removeItem(ns+'asset:'+item);
+          return ok([]);
+        }),
+        createSignedUrls: items => tryLocal(async () => {
+          if (!items.every(item => own(bucket,item))) return no();
+          return ok(items.flatMap(item => { const url=read('asset:'+item);return url?[{path:item,signedUrl:url}]:[]; }));
+        }),
+      }; } },
+    };
+  } };
+}
+const mockCode = '('+mock.toString()+')('+[accounts,password,endpoint,key].map(value=>JSON.stringify(value)).join(',')+');\n';
+const fixedCsp = "default-src 'self'; connect-src data: blob:; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'";
+const meta = (extra='') => '<meta http-equiv="Content-Security-Policy" content="'+fixedCsp+extra+'">';
+const banner = '<aside style="background:#152c37;color:#fff;padding:.85rem 1rem;font:600 .92rem/1.4 system-ui;text-align:center"><strong>ТЕСТОВАЯ КОПИЯ</strong> · только вымышленные данные · имитация облака · <a style="color:#d4eef9" href="/">инструкция</a></aside>';
+const landing = [
+'<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'+meta()+'<title>RPG Life · тест перед слиянием</title><style>',
+':root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#f1f3eb;color:#172c31;font:16px/1.55 system-ui}main{max-width:740px;margin:auto;padding:2rem max(1.2rem,4vw) 3rem}h1{font-size:clamp(2rem,8vw,3.8rem);letter-spacing:-.05em;line-height:1.04;margin:.25rem 0 1rem}h2{font-size:1.25rem}.tag{color:#36624e;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:.82rem}.go{display:inline-block;color:white;background:#235641;border-radius:.65rem;padding:.75rem 1rem;text-decoration:none;font-weight:800;margin:.35rem 0 1.15rem}.card{background:white;border:1px solid #d2dacf;padding:1rem 1.2rem;border-radius:.8rem;margin:1rem 0}code{overflow-wrap:anywhere;color:#22503a}li{margin:.5rem 0}a:focus-visible{outline:3px solid #174b6d;outline-offset:4px}</style></head>',
+'<body><main><p class="tag">Изолированный стенд · только вымышленные данные</p><h1>RPG Life: тест перед слиянием</h1><p>Этот экземпляр не связан с рабочей RPG Life. Здесь «облако» только имитируется в хранилище браузера: оно не синхронизируется между устройствами. Не вводи рабочий пароль и не загружай личный бэкап.</p><a class="go" href="./RPG-Life/">Открыть тестовую RPG Life</a>',
+'<section class="card"><h2>Проверить JSON на телефоне</h2><ol><li>Создай вымышленную запись. Нажми «Скачать копию».</li><li>Измени запись. Выбери «Восстановить из JSON», прочитай предварительный просмотр и попробуй отменить.</li><li>Повтори и подтверди замену. Проверь, что вернулась версия из файла и сохранилась страховочная копия.</li></ol></section>',
+'<section class="card"><h2>Два вымышленных аккаунта</h2><p><strong>A:</strong> <code>'+accounts[0].email+'</code><br><strong>B:</strong> <code>'+accounts[1].email+'</code><br>Пароль для обоих: <code>'+password+'</code></p><p>Войди через «Хранилище» как A, сохрани вымышленную запись и выйди. Как B проверь, что облачной копии A нет. Сохрани другую запись как B, вернись в A и восстанови именно копию A. Локальная текущая запись у этого браузера одна; авторизация сама её не подменяет.</p></section>',
+'<section class="card"><h2>Офлайн</h2><p>Один раз открой тестовую RPG Life при включённом интернете. Перейди в авиарежим и перезапусти уже открытую игру: локальная запись должна остаться доступной. Смена версии установленного приложения зависит от ОС и браузера.</p></section></main></body></html>'
+].join('\n');
+
+async function checkMock() {
+  const store = new Map(), window = {};
+  vm.runInNewContext(mockCode,{window,localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},FileReader:class{readAsDataURL(){this.result='data:application/json;base64,e30=';this.onload();}}});
+  const c=window.supabase.createClient(endpoint,key);
+  const row=async account => c.from('rpg_state').select().eq('user_id',account.id).maybeSingle();
+  const save=(account,label)=>c.from('rpg_state').upsert({user_id:account.id,state:{label},updated_at:'2026-01-01T00:00:00Z'});
+  assert.ok((await c.auth.signInWithPassword({email:'live@example.com',password})).error);
+  assert.ok((await row(accounts[0])).error);
+  assert.equal((await c.auth.signInWithPassword({email:accounts[0].email,password})).error,null);
+  assert.equal((await save(accounts[0],'a')).error,null);
+  assert.equal((await c.storage.from('rpg-assets').upload('qa-a/backups/test.json',{})).error,null);
+  assert.ok((await c.storage.from('rpg-assets').upload('qa-a/../qa-b/escape.json',{})).error);
+  await c.auth.signOut();
+  assert.equal((await c.auth.signInWithPassword({email:accounts[1].email,password})).error,null);
+  assert.ok((await row(accounts[0])).error);
+  assert.ok((await save(accounts[0],'overwritten')).error);
+  assert.ok((await c.storage.from('rpg-assets').createSignedUrls(['qa-a/backups/test.json'])).error);
+  assert.equal((await row(accounts[1])).data,null);
+  assert.equal((await save(accounts[1],'b')).error,null);
+  assert.equal((await row(accounts[1])).data.state.label,'b');
+  await c.auth.signOut();
+  await c.auth.signInWithPassword({email:accounts[0].email,password});
+  assert.equal((await row(accounts[0])).data.state.label,'a');
+}
+async function main(){
+  assert.ok(process.argv[2] && process.argv.length===3,'Run node tests/qa-site/build.cjs /absolute/path/dist');
+  const out=path.resolve(process.argv[2]);
+  assert.ok(!fs.existsSync(out) || fs.readdirSync(out).length===0,'Output must be absent or empty');
+  await checkMock();
+  const app=path.join(out,'RPG-Life');fs.mkdirSync(app,{recursive:true});
+  const copy=(file)=>{
+    const from=path.join(root,file),to=path.join(app,file);
+    assert.ok(path.resolve(from).startsWith(root+path.sep) && path.resolve(to).startsWith(app+path.sep));
+    assert.ok(fs.lstatSync(from).isFile());fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to);
+  };
+  const load=(file)=>fs.readFileSync(path.join(app,file),'utf8');
+  const put=(file,text)=>fs.writeFileSync(path.join(app,file),text);
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const direct=[...html.matchAll(/<(?:script src|link rel="stylesheet" href)="([^"?]+)[^"]*"/g)].map(m=>m[1]);
+  assert.ok(direct.length>=1);
+  for(const file of new Set([...direct,'index.html','manifest.webmanifest','recovery.html','sw.js','scripts/refresh-shell.cjs'])) copy(file);
+  const copyAssets=(dir)=>{
+    for(const entry of fs.readdirSync(path.join(root,dir),{withFileTypes:true})){
+      const p=path.join(dir,entry.name);
+      if(entry.isDirectory()) copyAssets(p);
+      else if(entry.isFile() && /\.(?:png|webp|gif|jpe?g|svg|ico)$/i.test(p)) copy(p);
+    }
+  };
+  copyAssets('assets');
+  for(const name of fs.readdirSync(root)) if(/^icon(?:-[\d]+)?\.svg$/.test(name)) copy(name);
+  for(const file of direct.filter(p=>/^runtime\/(?:cloud-session|cloud-save|daily-backup)\.js$/.test(p))){
+    const source=load(file);
+    const isolated=source.replace(/https:\/\/[a-z\d-]+\.supabase\.co/gi,endpoint).replace(/sb_publishable_[a-z\d_-]+/gi,key).replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2/g,'./qa-mock.js');
+    assert.notEqual(source,isolated,file+' must be rewritten');put(file,isolated);
+  }
+  if(direct.includes('runtime/local-restore.js')){
+    const path='runtime/local-restore.js';
+    put(path,load(path).replace(/https:\/\/[a-z\d-]+\.supabase\.co/gi,endpoint));
+  }
+  put('qa-mock.js',mockCode);
+  put('index.html',html.replace(/<head\b[^>]*>/i,m=>m+'\n  '+meta()).replace(/<body\b[^>]*>/i,m=>m+'\n  '+banner).replace(/^(\s*)<script src=/m,'$1<script src="qa-mock.js" defer></script>\n  <script src='));
+  assert.ok(load('index.html').includes('qa-mock.js" defer'));
+  const recovery=load('recovery.html');
+  const hashes=[...recovery.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(m=> " 'sha256-"+createHash('sha256').update(m[1]).digest('base64')+"'").join('');
+  put('recovery.html',recovery.replace(/<head\b[^>]*>/i,m=>m+'\n'+meta(hashes)).replace(/<body\b[^>]*>/i,m=>m+'\n'+banner));
+  execFileSync(process.execPath,[path.join(app,'scripts/refresh-shell.cjs')]);
+  execFileSync(process.execPath,[path.join(app,'scripts/refresh-shell.cjs'),'--check']);
+  fs.unlinkSync(path.join(app,'scripts/refresh-shell.cjs'));fs.rmdirSync(path.join(app,'scripts'));
+  for(const file of [...direct.filter(p=>p.endsWith('.js')),'index.html','recovery.html','sw.js','qa-mock.js']){
+    assert.doesNotMatch(load(file),/\.supabase\.co\b|sb_publishable_|cdn\.jsdelivr\.net\/npm\/@supabase/i,file+' contains a production access path');
+  }
+  assert.match(load('index.html'),/connect-src data: blob:/);
+  assert.match(load('sw.js'),/qa-mock\.js\?v=/);
+  fs.writeFileSync(path.join(out,'index.html'),landing);
+  console.log('QA isolation checks passed: two synthetic accounts and no production connection. Output: '+out);
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});

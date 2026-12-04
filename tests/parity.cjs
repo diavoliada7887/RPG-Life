@@ -77,7 +77,11 @@ async function simulate(ref, legacy) {
     out.css=[...d.styleSheets].flatMap(sheet=>[...sheet.cssRules].map(r=>r.cssText));
     for(const screen of ['today','branches','battles','buffs','rewards','year']){
       nav(screen);await pause(); const app=el('#app');
-      out.views[screen]={heading:app.querySelector('h1,h2')?.textContent,html:app.innerHTML};
+      const comparison=app.cloneNode(true);
+      const restoreButton=comparison.querySelector('#localRestoreBtn');
+      if(!ref&&screen==='today')assert.ok(restoreButton,'Local JSON entry is available on Today');
+      restoreButton?.remove(); // New safety action is covered separately; compare original screen unchanged.
+      out.views[screen]={heading:app.querySelector('h1,h2')?.textContent,html:comparison.innerHTML};
     }
     save('legacy initial');
     let p;
@@ -162,7 +166,17 @@ async function simulate(ref, legacy) {
     assert.equal(await w.rpgCloudSaveNow(),true);
     assert.equal(events.filter(k=>k.startsWith('write:')).length,2);
     out.exported=exported;out.events=events;
-    out.errors=errors;assert.ok(errors.every(message=>message.includes('TypeError: toast is not a function')),errors.join(' ⇢ '));
+    const legacyToastError='Uncaught [TypeError: toast is not a function]';
+    assert.deepEqual(ref===map.baseline?errors.filter(message=>message!==legacyToastError):errors,[], 'Unexpected runtime errors ('+(ref||'candidate')+')');
+    if(!ref){
+      const region=el('#toast');
+      w.toast('<b>literal toast</b>');
+      assert.equal(region.getAttribute('role'),'status');
+      assert.equal(region.getAttribute('aria-live'),'polite');
+      assert.equal(region.textContent,'<b>literal toast</b>');
+      assert.equal(region.childElementCount,0);
+      assert.ok(region.classList.contains('show'));
+    }
   } finally {x.close()}
   const reopened=await start(ref,out.exported.state);
   try{

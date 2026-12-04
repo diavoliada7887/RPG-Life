@@ -38,6 +38,19 @@ function fresh(){return {
 let state=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||fresh()}catch{return fresh()}})();
 let view='today',selectedDate=today();
 const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
+let toastTimer;
+function toast(message){
+  const region=document.getElementById('toast');
+  if(!region)return;
+  clearTimeout(toastTimer);
+  region.textContent=String(message??'');
+  region.classList.add('show');
+  toastTimer=setTimeout(()=>{
+    region.classList.remove('show');
+    region.textContent='';
+  },4000);
+}
+
 function rhythmLabel(r){if(!r)return'без ритма';if(r.type==='timesWeek')return`${r.value}× в неделю`;if(r.type==='weeklyAmount')return`${Number(r.value).toLocaleString('ru-RU')} ${r.unit||''}/нед`;if(r.type==='daily')return'ежедневно';if(r.type==='everyDays')return`раз в ${r.value} дней`;return'мягкий ритм'}
 function weekStart(date){const d=new Date(date+'T12:00:00'),day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d}
 function iso(d){return d.toISOString().slice(0,10)}

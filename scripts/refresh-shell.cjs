@@ -12,7 +12,13 @@ const entries = [...nextIndex.matchAll(assetPattern)].map(m=>m[2]+'?v='+hash(fs.
 const sw=read('sw.js');
 const shellPattern=/(\/\/ BEGIN GENERATED SHELL\n)[\s\S]*?(\/\/ END GENERATED SHELL)/;
 assert.match(sw,shellPattern);
+const hashesPattern=/(\/\/ BEGIN GENERATED HASHES\n)[\s\S]*?(\/\/ END GENERATED HASHES)/;
+assert.match(sw,hashesPattern);
+const precache=['./','recovery.html','manifest.webmanifest?v=71','assets/app-icon-192.png?v=71','assets/app-icon-512.png?v=71',...entries];
+const fullHash=data=>createHash('sha256').update(data).digest('hex');
+const digestFor=url=>fullHash(url==='./'?nextIndex:fs.readFileSync(url.split('?')[0]));
 const shell = sw.replace(shellPattern,(_,first,last)=>first+entries.map(url=>'  '+JSON.stringify(url)+',\n').join('')+last)
+ .replace(hashesPattern,(_,first,last)=>first+precache.map(url=>'  '+JSON.stringify(url)+': '+JSON.stringify(digestFor(url))+',\n').join('')+last)
  .replace(/rpg-life-shell-[a-f0-9]+/, 'rpg-life-shell-REVISION');
 const nextSW=shell.replace('rpg-life-shell-REVISION','rpg-life-shell-'+hash(nextIndex+shell));
 if(process.argv.includes('--check')){
