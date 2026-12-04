@@ -77,6 +77,17 @@ const mockCode = '('+mock.toString()+')('+[accounts,password,endpoint,key].map(v
 const fixedCsp = "default-src 'self'; connect-src data: blob:; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'";
 const meta = (extra='') => '<meta http-equiv="Content-Security-Policy" content="'+fixedCsp+extra+'">';
 const banner = '<aside style="background:#152c37;color:#fff;padding:.85rem 1rem;font:600 .92rem/1.4 system-ui;text-align:center"><strong>ТЕСТОВАЯ КОПИЯ</strong> · только вымышленные данные · имитация облака · <a style="color:#d4eef9" href="/">инструкция</a></aside>';
+const worldPreview = process.env.RPG_QA_WORLD==='1';
+const seedWorld = `(function(){
+  if(!state.practices.some(p=>p.id==='qa-estate-practice')){
+    state.practices.push({
+      id:'qa-estate-practice',name:'Забота об Усадьбе',practiceType:'standard',
+      branches:{infrastructure:10},housePrimary:'infrastructure',rewardGold:60,
+      houseResourceRewards:{infrastructure:5},rhythm:{type:'soft'},metrics:[],variants:[]
+    });
+    save();render();
+  }
+})();`;
 const landing = [
 '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'+meta()+'<title>RPG Life · тест перед слиянием</title><style>',
 ':root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#f1f3eb;color:#172c31;font:16px/1.55 system-ui}main{max-width:740px;margin:auto;padding:2rem max(1.2rem,4vw) 3rem}h1{font-size:clamp(2rem,8vw,3.8rem);letter-spacing:-.05em;line-height:1.04;margin:.25rem 0 1rem}h2{font-size:1.25rem}.tag{color:#36624e;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:.82rem}.go{display:inline-block;color:white;background:#235641;border-radius:.65rem;padding:.75rem 1rem;text-decoration:none;font-weight:800;margin:.35rem 0 1.15rem}.card{background:white;border:1px solid #d2dacf;padding:1rem 1.2rem;border-radius:.8rem;margin:1rem 0}code{overflow-wrap:anywhere;color:#22503a}li{margin:.5rem 0}a:focus-visible{outline:3px solid #174b6d;outline-offset:4px}</style></head>',
@@ -124,6 +135,7 @@ async function main(){
   const load=(file)=>fs.readFileSync(path.join(app,file),'utf8');
   const put=(file,text)=>fs.writeFileSync(path.join(app,file),text);
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  if(worldPreview)assert.match(html,/game\/world-ui\.js/);
   const direct=[...html.matchAll(/<(?:script src|link rel="stylesheet" href)="([^"?]+)[^"]*"/g)].map(m=>m[1]);
   assert.ok(direct.length>=1);
   for(const file of new Set([...direct,'index.html','manifest.webmanifest','recovery.html','sw.js','scripts/refresh-shell.cjs'])) copy(file);
@@ -148,6 +160,10 @@ async function main(){
   put('qa-mock.js',mockCode);
   put('index.html',html.replace(/<head\b[^>]*>/i,m=>m+'\n  '+meta()).replace(/<body\b[^>]*>/i,m=>m+'\n  '+banner).replace(/^(\s*)<script src=/m,'$1<script src="qa-mock.js" defer></script>\n  <script src='));
   assert.ok(load('index.html').includes('qa-mock.js" defer'));
+  if(worldPreview){
+    put('qa-world-seed.js',seedWorld);
+    put('index.html',load('index.html').replace('</body>','<script src="qa-world-seed.js" type="application/x-rpg-bootstrap" defer></script></body>'));
+  }
   const recovery=load('recovery.html');
   const hashes=[...recovery.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(m=> " 'sha256-"+createHash('sha256').update(m[1]).digest('base64')+"'").join('');
   put('recovery.html',recovery.replace(/<head\b[^>]*>/i,m=>m+'\n'+meta(hashes)).replace(/<body\b[^>]*>/i,m=>m+'\n'+banner));
@@ -159,7 +175,10 @@ async function main(){
   }
   assert.match(load('index.html'),/connect-src data: blob:/);
   assert.match(load('sw.js'),/qa-mock\.js\?v=/);
-  fs.writeFileSync(path.join(out,'index.html'),landing);
+  fs.writeFileSync(path.join(out,'index.html'),worldPreview?landing
+    .replaceAll('тест перед слиянием','Земли семи Домов')
+    .replace('<section class="card"><h2>Проверить JSON на телефоне','<section class="card"><h2>Как сыграть</h2><ol><li>В «Дне» открой «Инфраструктуру» и отметь вымышленную практику «Забота об Усадьбе».</li><li>Открой «Мир», выбери Усадьбу, участок «Жилой дом» и нажми «Построить».</li><li>Построй пруд и исследуй заводь. Кувшинка и Лида появятся в «Сокровищнице».</li></ol><p>Мир не выдаёт отдельного стартового кошелька. 60 золотых и 5 материалов за тестовую практику начисляются только после обычной записи.</p></section><section class="card"><h2>Проверить JSON на телефоне')
+    :landing);
   console.log('QA isolation checks passed: two synthetic accounts and no production connection. Output: '+out);
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

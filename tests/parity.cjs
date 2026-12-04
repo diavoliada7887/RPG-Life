@@ -75,13 +75,14 @@ async function simulate(ref, legacy) {
   const out={snapshots:[], views:{}, css:[]};
   const save = name => out.snapshots.push({name,state:state()});
   try {
-    out.css=[...d.styleSheets].flatMap(sheet=>[...sheet.cssRules].map(r=>r.cssText));
+    out.css=[...d.styleSheets].filter(sheet=>sheet!==d.querySelector('link[href^="game/world.css"]')?.sheet).flatMap(sheet=>[...sheet.cssRules].map(r=>r.cssText));
     for(const screen of ['today','branches','battles','buffs','rewards','year']){
       nav(screen);await pause(); const app=el('#app');
       const comparison=app.cloneNode(true);
       const restoreButton=comparison.querySelector('#localRestoreBtn');
       if(!ref&&screen==='today')assert.ok(restoreButton,'Local JSON entry is available on Today');
-      restoreButton?.remove(); // New safety action is covered separately; compare original screen unchanged.
+      restoreButton?.remove();
+      comparison.querySelector('#worldEntrance')?.remove(); // New safety action is covered separately; compare original screen unchanged.
       out.views[screen]={heading:app.querySelector('h1,h2')?.textContent,html:comparison.innerHTML};
     }
     save('legacy initial');

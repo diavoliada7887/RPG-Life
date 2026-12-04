@@ -1,0 +1,160 @@
+(function(){
+  'use strict';
+  const C=RPGWorldCatalog,E=RPGWorldEconomy;
+  const sprites={courtyard:'manor',quietTemple:'tower',smithy:'smith',atelier:'manor',cartography:'tower',signalTower:'tower',homestead:'manor',pantry:'barn',greenhouse:'glass',workshop:'smith',pond:'pond'};
+  const region={
+    health:[13,36,'Каменный пояс','Тропа в горы начинается среди сосен и каменных уступов.'],
+    presence:[42,19,'Тихие воды','Лес у мшистого озера хранит тишину.'],
+    work:[32,45,'Медный брод','У переправы пахнет дымом и мокрым железом.'],
+    creative:[73,77,'Лиловая роща','В сумерках ветви похожи на цветные витражи.'],
+    study:[67,25,'Край звёзд','С высокой гряды видны и река, и побережье.'],
+    publicity:[84,46,'Мыс фонарей','С моря доносится гул прибоя.'],
+    infrastructure:[19,75,'Яблочная долина','Вольная земля между речкой, садом и лесом. Начни с одного дома.']
+  };
+  const labels={
+    courtyard:'Открывает подъём к горному камню.',
+    quietTemple:'Открывает тропу к Тихой роще.',
+    smithy:'Открывает дорогу к старой переправе по мосту.',
+    atelier:'Открывает поиски цветной мозаики в Лиловой роще.',
+    cartography:'Открывает обходную тропу к старой переправе.',
+    signalTower:'Открывает плавание в бухту фонарей.',
+    homestead:'Открывает остальные четыре участка Усадьбы.',
+    pantry:'Открывает витрину находок в Усадьбе.',
+    greenhouse:'Открывает поиски семян у яблонь.',
+    workshop:'Открывает поиски старого ключа у разъезда.',
+    pond:'Открывает поиски у заводи и знакомство с садовником.'
+  };
+  const asset=name=>'assets/world/'+name+'-v1.webp';
+  const photo=(name, cls='')=>'<img class="'+cls+'" src="'+asset(name)+'" alt="" draggable="false">';
+  const estateSpots=[[42,40],[65,38],[77,55],[49,67],[70,77]];
+  let section='map',house=null,selected=null,zoom=100,message='',collection='artifacts';
+  const page=()=>document.querySelector('#app');
+  const current=()=>E.readWorld(state);
+  const known=id=>Object.hasOwn(C.buildings,id);
+  const built=(w,id)=>Object.hasOwn(w.buildings,id);
+  function wallet(){
+    return '<div class="w-wallet"><span>◈ <b>'+esc(state.wallet?.gold??0)+'</b> золота</span><span>◇ <b>'+esc(state.wallet?.diamonds??0)+'</b> алмазов</span>'+
+     (house?'<span>▤ <b>'+esc(state.houseResources?.[house]??0)+'</b> материалов</span>':'')+'</div>';
+  }
+  function globe(w){
+    const pins=Object.entries(region).map(([id,[x,y,,]])=>{
+      const first=Object.keys(C.buildings).find(key=>C.buildings[key].house===id);
+      return '<button class="w-pin" data-world-house="'+id+'" style="--x:'+x+'%;--y:'+y+'%">'+photo(sprites[first])+'<span>'+C.houses[id]+'</span></button>';
+    }).join('');
+    const sites=Object.entries(C.sites).filter(([,v])=>v.map).map(([id,v])=>{
+      const visited=w.sites.includes(id),visible=visited||v.buildings.some(k=>built(w,k));
+      return '<button class="w-pin w-site '+(visible?'w-known':'w-fog')+'" data-world-site="'+id+'" style="--x:'+v.map[0]+'%;--y:'+v.map[1]+'%" aria-label="'+(visible?v.title:'Неизведанная точка: '+v.hint)+'">'+(visited?'✦':visible?'◆':'?')+'<span>'+(visible?v.title:'Туман')+'</span></button>';
+    }).join('');
+    const bridge=built(w,'smithy'), trail=built(w,'cartography');
+    return '<div class="w-scroll" aria-label="Прокручиваемая карта" tabindex="0"><div class="w-canvas w-atlas" style="--zoom:'+zoom+'%">'+photo('atlas','w-land')+
+      '<svg class="w-routes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+
+      (bridge?'<path class="bridge" d="M32 46 Q42 58 51 51 T57 47"/>':'')+
+      (trail?'<path class="trail" d="M67 26 Q56 35 53 39 T57 47"/>':'')+'</svg>'+pins+sites+'</div></div>';
+  }
+  function settlement(w){
+    const list=Object.keys(C.buildings).filter(key=>C.buildings[key].house===house);
+    const pins=list.map((id,i)=>{
+      const [x,y]=house==='infrastructure'?estateSpots[i]:[58,62],there=built(w,id);
+      return '<button class="w-pin w-building '+(there?'w-built':'w-slot')+'" data-world-building="'+id+'" style="--x:'+x+'%;--y:'+y+'%" aria-label="'+(there?'Построено: ':'Участок: ')+C.buildings[id].title+'" aria-pressed="'+(selected===id)+'">'+(there?photo(sprites[id]):'<i aria-hidden="true">＋</i>')+'<span>'+C.buildings[id].title+'</span></button>';
+    }).join('');
+    const background=house==='infrastructure'?photo('estate','w-land'):'<div class="w-land w-region-'+house+'"></div>';
+    return '<div class="w-scroll w-town-scroll"><div class="w-canvas w-town">'+background+pins+'</div></div>';
+  }
+  function sitePanel(w,id){
+    const site=C.sites[id];
+    if(!site)return '';
+    let options='';
+    if(!w.sites.includes(id)){
+      const possible=site.buildings.filter(k=>built(w,k));
+      options=possible.length?possible.map(k=>'<button class="w-action" data-world-explore="'+id+'" data-world-path="'+k+'">'+(id==='old-road'?'Идти: '+(k==='smithy'?'по мосту':'по тропе'):'Исследовать')+'</button>').join(''):'<p class="w-note">'+site.hint+'</p>';
+    }
+    return '<div class="w-kicker">Исследование</div><h2>'+site.title+'</h2><p>'+site.description+'</p>'+options+
+      (w.sites.includes(id)?'<p class="w-note">Уже отмечено на карте. Находка: '+site.artifact+'.</p>':'');
+  }
+  function sidebar(w){
+    if(section==='map'){
+      if(selected&&Object.hasOwn(C.sites,selected))return sitePanel(w,selected);
+      return '<div class="w-kicker">Обзор мира</div><h2>Семь Владений</h2><p>Заработанное в «Дне» превращается в здания и новые дороги. Выбери поселение прямо на карте.</p><div class="w-buttons"><button class="w-action" data-world-house="infrastructure">В Усадьбу →</button><button class="w-action w-quiet" data-nav="today">К практикам</button></div><p class="w-note">Панорамируй прокруткой или свайпом. Знаки вопроса отмечают неизведанные места.</p>';
+    }
+    if(!known(selected))return '<div class="w-kicker">'+region[house][2]+'</div><h2>'+C.houses[house]+'</h2><p>'+region[house][3]+'</p><p class="w-note">Выбери участок на сцене. После покупки здание появится на его месте.</p>';
+    const id=selected,spec=C.buildings[id],done=built(w,id);
+    const missing=spec.requires&&!built(w,spec.requires);
+    const noGold=Number(state.wallet?.gold||0)<spec.cost.gold;
+    const noMaterial=Number(state.houseResources?.[house]||0)<spec.cost.material;
+    const actions=Object.entries(C.sites).filter(([,site])=>site.buildings.includes(id));
+    return '<div class="w-kicker">'+(done?'Построено':'Участок')+'</div><h2>'+spec.title+'</h2><div class="w-blueprint">'+photo(sprites[id])+'</div><p>'+labels[id]+'</p>'+
+      (done?actions.map(([key])=>sitePanel(w,key)).join('')+(id==='pantry'?'<button class="w-action" data-world-page="collection">Открыть витрину</button>':''):
+        '<p class="w-price">◈ '+spec.cost.gold+' золотых · ▤ '+spec.cost.material+' материалов</p>'+
+        '<button class="w-action" data-world-buy="'+id+'" '+(missing||noGold||noMaterial?'disabled':'')+'>Построить</button>'+
+        (missing?'<p class="w-note">Сначала: '+C.buildings[spec.requires].title+'.</p>':noGold||noMaterial?'<p class="w-note">Не хватает '+[noGold?'золота':'',noMaterial?'материалов':''].filter(Boolean).join(' и ')+'. Их приносят практики выбранного Владения.</p>':''));
+  }
+  function finds(w){
+    if(collection==='people'){
+      return '<div class="w-items">'+Object.entries(C.people).map(([id,p])=>'<article class="w-item"><span aria-hidden="true">'+p.icon+'</span><h2>'+p.name+'</h2><p>'+(w.characters.includes(id)?p.description:p.hint)+'</p><small>'+(w.characters.includes(id)?'Открыто':'Ещё не знакомы')+'</small></article>').join('')+'</div>';
+    }
+    return '<div class="w-items">'+Object.entries(C.sites).map(([id,p])=>'<article class="w-item"><span aria-hidden="true">'+(w.sites.includes(id)?p.icon:'◈')+'</span><h2>'+p.artifact+'</h2><p>'+(w.sites.includes(id)?p.title+' · '+fmt(w.inventory[id].at.slice(0,10)):p.hint)+'</p><small>'+(w.sites.includes(id)?p.rarity:'Не найдено')+'</small></article>').join('')+'</div>';
+  }
+  function draw(){
+    const w=current();
+    if(!w){page().textContent='Версия мира не поддерживается.';return;}
+    const title=section==='town'?C.houses[house]:section==='collection'?'Сокровищница':section==='journal'?'Журнал мира':'Земли семи Домов';
+    const nav='<div class="w-nav"><button data-world-page="map">Карта</button><button data-world-page="collection">Сокровищница</button><button data-world-page="journal">Журнал</button></div>';
+    const log=w.operations.slice().reverse().slice(0,50).map(op=>'<li>'+
+      (op.type==='build'?'Построено: '+C.buildings[op.building].title:op.type==='explore'?'Исследовано: '+C.sites[op.site].title:'Исправлено начисление за практику')+
+      ' <small>'+fmt(op.at.slice(0,10))+'</small></li>').join('');
+    page().innerHTML='<section class="world"><header class="w-header"><div><div class="w-kicker">RPG LIFE · постоянный мир</div><h1>'+title+'</h1></div>'+wallet()+'</header>'+nav+
+      '<p class="w-status" role="status">'+esc(message)+'</p>'+
+      (section==='collection'?'<div class="w-nav"><button data-world-collection="artifacts">Артефакты</button><button data-world-collection="people">Обитатели</button></div>'+finds(w):
+       section==='journal'?'<ol class="w-log">'+(log||'<li>Мир ещё не менялся.</li>')+'</ol>':
+       '<div class="w-layout"><div class="w-visual">'+(section==='map'?globe(w)+'<div class="w-zoom"><button data-world-zoom="-25" aria-label="Уменьшить">−</button><output>'+zoom+'%</output><button data-world-zoom="25" aria-label="Увеличить">＋</button></div>':settlement(w))+'</div><aside class="w-side">'+sidebar(w)+'</aside></div>')+'</section>';
+    bind();
+    page().querySelectorAll('[data-world-house]').forEach(button=>button.onclick=()=>{
+      house=button.dataset.worldHouse;section='town';selected=null;message='';draw();
+    });
+    page().querySelectorAll('[data-world-building]').forEach(button=>button.onclick=()=>{
+      selected=button.dataset.worldBuilding;message='';draw();
+      if(innerWidth<680)page().querySelector('.w-side').scrollIntoView?.({block:'nearest'});
+      else page().querySelector('[data-world-building="'+selected+'"]')?.focus();
+    });
+    page().querySelectorAll('[data-world-site]').forEach(button=>button.onclick=()=>{
+      selected=button.dataset.worldSite;message='';draw();
+      if(innerWidth<680)page().querySelector('.w-side').scrollIntoView?.({block:'nearest'});
+    });
+    page().querySelectorAll('[data-world-page]').forEach(button=>button.onclick=()=>{section=button.dataset.worldPage;house=null;selected=null;message='';draw();});
+    page().querySelectorAll('[data-world-collection]').forEach(button=>button.onclick=()=>{collection=button.dataset.worldCollection;draw();});
+    page().querySelectorAll('[data-world-zoom]').forEach(button=>button.onclick=()=>{
+      zoom=Math.min(175,Math.max(100,zoom+Number(button.dataset.worldZoom)));
+      page().querySelector('.w-atlas').style.setProperty('--zoom',zoom+'%');
+      page().querySelector('.w-zoom output').textContent=zoom+'%';
+    });
+    page().querySelectorAll('[data-world-buy]').forEach(button=>button.onclick=()=>{
+      const id=button.dataset.worldBuy;
+      if(!confirm('Построить «'+C.buildings[id].title+'» за '+C.buildings[id].cost.gold+' золотых и '+C.buildings[id].cost.material+' материалов?'))return;
+      doAction(()=>commitRpgConstruction({id,at:new Date().toISOString()},localStorage.getItem(KEY)),'Построено: '+C.buildings[id].title+'.');
+    });
+    page().querySelectorAll('[data-world-explore]').forEach(button=>button.onclick=()=>{
+      const id=button.dataset.worldExplore,path=button.dataset.worldPath;
+      doAction(()=>{
+        const raw=localStorage.getItem(KEY);
+        const result=E.planExplore(JSON.parse(raw),{id,path,at:new Date().toISOString()});
+        if(result.ok)writeRpgSnapshot(result.next,raw);
+        return result;
+      },'Найдена реликвия: '+C.sites[id].artifact+'.');
+    });
+  }
+  function doAction(action,success){
+    try{
+      const result=action();
+      message=result.ok?success:({['stale-snapshot']:'Сохранение изменилось. Повтори действие.', ['already-built']:'Постройка уже стоит.', ['already-explored']:'Место уже исследовано.'}[result.reason]||'Действие пока недоступно.');
+    }catch(error){message=error.message||'Не удалось сохранить действие.';}
+    draw();
+  }
+  const oldRender=render;
+  render=function(){
+    if(view!=='world')return oldRender();
+    document.querySelectorAll('[data-nav]').forEach(x=>x.classList.toggle('active',x.dataset.nav==='world'));
+    draw();
+  };
+  const oldBranches=branchesView;
+  branchesView=function(){return '<div id="worldEntrance" class="v2-card"><button class="soft" data-nav="world">На карту семи Владений →</button></div>'+oldBranches();};
+})();

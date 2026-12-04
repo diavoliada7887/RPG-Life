@@ -29,3 +29,5 @@ jobs:
         run: npx playwright install --with-deps chromium
       - if: startsWith(github.ref, 'refs/heads/game/') || startsWith(github.head_ref, 'game/')
         run: npm run test:browser
+      - if: startsWith(github.ref, 'refs/heads/game/') || startsWith(github.head_ref, 'game/')
+        run: RPG_QA_WORLD=1 node tests/qa-site/build.cjs /tmp/rpg-world-playable-dist && npm run test:world

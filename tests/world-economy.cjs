@@ -62,3 +62,18 @@ assert.equal(readWorld({...paid,world:{...paid.world,buildings:{smithy:{level:2,
 const oldWithNoWorld={...seeded,practiceLogs:[],wallet:{gold:0,diamonds:2}};
 assert.equal(reconcilePractice(seeded,oldWithNoWorld,at),oldWithNoWorld,'old personal saves unchanged');
 console.log('PASS: removing a practice does not demolish buildings or overdraw; later awards pay down only that resource; tampered world rejected.');
+
+const {planExplore}=require('../game/economy.js');
+const routeSeed={...old,wallet:{gold:80,diamonds:4},houseResources:{work:7,study:3}};
+const bridge=planBuild(routeSeed,{id:'smithy',at}).next;
+assert.equal(planExplore(bridge,{id:'old-road',path:'cartography',at}).reason,'prerequisite');
+const trail=planBuild(bridge,{id:'cartography',at});
+assert.equal(trail.ok,true);
+const travelled=planExplore(trail.next,{id:'old-road',path:'cartography',at});
+assert.equal(travelled.ok,true);
+assert.deepEqual(travelled.next.wallet,trail.next.wallet);
+assert.equal(travelled.next.world.characters[0],'cartographer');
+assert.equal(planExplore(travelled.next,{id:'old-road',path:'smithy',at}).reason,'already-explored');
+assert.ok(readWorld(JSON.parse(JSON.stringify(travelled.next))));
+assert.equal(readWorld({...travelled.next,world:{...travelled.next.world,characters:[]}}),null);
+console.log('PASS: both routes can coexist, research yields one persistent find with no currency grant.');

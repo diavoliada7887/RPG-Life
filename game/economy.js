@@ -20,9 +20,9 @@
     const w=snapshot.world;
     if (!exact(w,Object.keys(blank()))||w.version!==1||!object(w.buildings)||!isAmountMap(w.corrections)||
         !Array.isArray(w.operations)||w.operations.length>50000) return null;
-    // The following subsystems are reserved, not implemented in world schema v1 yet.
-    if (!object(w.inventory)||Object.keys(w.inventory).length||
-        !['territories','sites','characters','trophies'].every(k=>Array.isArray(w[k])&&!w[k].length)) return null;
+    if (!object(w.inventory)||!['territories','sites','characters','trophies'].every(k=>Array.isArray(w[k]))||w.trophies.length)return null;
+    const discovered=new Map(), people=new Set();
+    function sameSet(values,expected){return values.length===expected.size&&new Set(values).size===values.length&&values.every(x=>expected.has(x));}
     const built=new Map();
     const ids=new Set();
     const worldRows=(Array.isArray(snapshot.currencyLedger)?snapshot.currencyLedger:[]).filter(r=>r?.kind==='world-build');
@@ -39,6 +39,11 @@
         if (op.house!==spec.house||(spec.requires&&!built.has(spec.requires))||
             !receipt||receipt.id!==op.id||receipt.sourceId!==op.building||receipt.gold!==-op.cost.gold||receipt.at!==op.at) return null;
         built.set(op.building,op);
+      } else if(op.type==='explore'){
+        if(!exact(op,['id','type','site','path','at'])||!own(catalog.sites,op.site)||op.id!=='world:explore:'+op.site||
+           !catalog.sites[op.site].buildings.includes(op.path)||!built.has(op.path)||discovered.has(op.site))return null;
+        discovered.set(op.site,op);
+        if(catalog.sites[op.site].person)people.add(catalog.sites[op.site].person);
       } else if (op.type==='practice-adjustment') {
         if (!exact(op,['type','id','at','opened','paid','sources'])||!/^world:practice:[1-9]\d{0,6}$/.test(op.id)||
             !isAmountMap(op.opened)||!isAmountMap(op.paid)||!Array.isArray(op.sources)||op.sources.length>5000||
@@ -53,6 +58,9 @@
     if (ledger.size!==built.size||Object.keys(w.buildings).length!==built.size||
         !Object.entries(w.buildings).every(([id,b])=>built.has(id)&&exact(b,['level','at'])&&b.level===1&&b.at===built.get(id).at)||
         !buckets.every(k=>(w.corrections[k]||0)===(running[k]||0))) return null;
+    if(!sameSet(w.sites,discovered)||!sameSet(w.territories,discovered)||!sameSet(w.characters,people)||
+       Object.keys(w.inventory).length!==discovered.size||!Object.entries(w.inventory).every(([id,item])=>
+        discovered.has(id)&&exact(item,['at'])&&item.at===discovered.get(id).at))return null;
     return w;
   }
 
@@ -92,7 +100,7 @@
     for(const op of world.operations) if(op.type==='build') {
       spent.gold=(spent.gold||0)+op.cost.gold;
       spent[op.house]=(spent[op.house]||0)+op.cost.material;
-    } else for(const [k,q] of Object.entries(op.opened))spent[k]=Math.max(0,(spent[k]||0)-q);
+    } else if(op.type==='practice-adjustment')for(const [k,q] of Object.entries(op.opened))spent[k]=Math.max(0,(spent[k]||0)-q);
     const wallet={...next.wallet}, houseResources={...next.houseResources}, corrections={...world.corrections}, opened={}, paid={};
     for(const k of buckets) {
       const a=amount(k==='gold'?before.wallet?.gold:before.houseResources?.[k]??0);
@@ -158,6 +166,17 @@
     };
     return {ok:true,next,operation};
   }
+  function planExplore(snapshot,command){
+    if(!object(snapshot)||!object(command)||!own(catalog.sites,command.id)||!isTime(command.at))return rejected('invalid-command');
+    const {id,path,at}=command, spec=catalog.sites[id], w=readWorld(snapshot);
+    if(!w)return rejected('unknown-world-save');
+    if(w.sites.includes(id))return rejected('already-explored');
+    if(!spec.buildings.includes(path)||!own(w.buildings,path))return rejected('prerequisite');
+    const operation={id:'world:explore:'+id,type:'explore',site:id,path,at};
+    const characters=spec.person&&!w.characters.includes(spec.person)?[...w.characters,spec.person]:w.characters;
+    return {ok:true,operation,next:{...snapshot,world:{...w,characters,sites:[...w.sites,id],territories:[...w.territories,id],
+      inventory:{...w.inventory,[id]:{at}},operations:[...w.operations,operation]}}};
+  }
   function commitBuild(storage,key,expectedRaw,command) {
     // Caller must hold a shared writer lock; getItem + setItem alone is not cross-tab CAS.
     try {
@@ -171,5 +190,5 @@
     catch {return rejected('storage-error');}
     return result;
   }
-  return Object.freeze({planBuild,commitBuild,readWorld,reconcilePractice});
+  return Object.freeze({planBuild,planExplore,commitBuild,readWorld,reconcilePractice});
 });

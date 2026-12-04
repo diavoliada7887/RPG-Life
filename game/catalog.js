@@ -26,5 +26,23 @@
     workshop:building('infrastructure','Ремесленная мастерская','estate-crafting',{gold:35,material:3},0,'homestead'),
     pond:building('infrastructure','Пруд','pond-expedition',{gold:30,material:2},0,'homestead')
   });
-  return Object.freeze({houses,buildings});
+  const site=(title,artifact,icon,rarity,buildings,description,hint,map,person=null)=>Object.freeze({
+    title,artifact,icon,rarity,buildings:Object.freeze(buildings),description,hint,map:map&&Object.freeze(map),person
+  });
+  const sites=Object.freeze({
+    'pond-shore':site('Заводь Усадьбы','Серебряная кувшинка','✾','Редкая',['pond'],'Среди камышей блеснул белый цветок. У воды тебя ждёт садовник.','Построй пруд в Усадьбе.',null,'gardener'),
+    'glass-orchard':site('Старые яблони','Семена янтарной яблони','❋','Редкие',['greenhouse'],'У ограды найден старый свёрток с семенами.','Для поисков открой оранжерею.',[28,82]),
+    'junction':site('Заброшенный разъезд','Медный ключ','⚿','Обычный',['workshop'],'Ремесленные инструменты позволят разобрать заевший замок.','Нужна ремесленная мастерская Усадьбы.',null),
+    'old-road':site('Старая переправа','Карта речных дорог','▤','Редкая',['smithy','cartography'],'На противоположном берегу стоит путевой столб. К нему ведут два маршрута: мост или горная тропа.','Построй Кузницу или Картографическую мастерскую.',[57,47],'cartographer'),
+    'lantern-inlet':site('Бухта фонарей','Латунная подзорная труба','☼','Редкая',['signalTower'],'Со стороны бухты ответили на огни сигнальной башни.','На Маяке нужна сигнальная башня.',[91,62],'keeper'),
+    'silent-grove':site('Тихая роща','Зеркальный лист','❦','Обычный',['quietTemple'],'Тропа к святилищу скрыта пышным папоротником.','Начни с Храма тишины.',[51,29]),
+    'high-pass':site('Горный карниз','Синий кварц','◆','Редкий',['courtyard'],'Тренировочный двор позволяет подготовиться к подъёму к каменной гряде.','Нужен тренировочный двор.',[20,18]),
+    'mosaic-grove':site('Лиловая роща','Витражная мозаика','◈','Обычная',['atelier'],'Под ветвями скрыты осколки старого витража.','Нужна художественная мастерская.',[83,87])
+  });
+  const people=Object.freeze({
+    gardener:Object.freeze({name:'Лида, садовник',icon:'❀',hint:'Встречается у заводи Усадьбы.',description:'Умеет хранить редкие семена. Отметила заводь в летописи Усадьбы.'}),
+    cartographer:Object.freeze({name:'Мирон, картограф',icon:'✧',hint:'Ведёт записи у старой переправы.',description:'Подтверждает пути на обоих берегах. Его карту можно посмотреть в Сокровищнице.'}),
+    keeper:Object.freeze({name:'Лев, смотритель',icon:'☀',hint:'Выходит на сигнал башни в бухте.',description:'Хранит подзорную трубу и знает историю бухты.'})
+  });
+  return Object.freeze({houses,buildings,sites,people});
 });
