@@ -1,0 +1,11 @@
+{
+  "name": "rpg-life",
+  "private": true,
+  "scripts": {
+    "shell": "node scripts/refresh-shell.cjs",
+    "test": "node tests/pwa.cjs && node tests/parity.cjs && node tests/restore.cjs"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0"
+  }
+}

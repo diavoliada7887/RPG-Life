@@ -1,0 +1,223 @@
+{
+  "baseline": "64a5e2759c3fe38a99f51215d139c59c14a7f9f3",
+  "scripts_before": [
+    "pwa-shell-v2.js",
+    "app.js",
+    "calorie-bank.js",
+    "rpg-simple-bank.js",
+    "gameplay-v5.js",
+    "gameplay-v6.js",
+    "gameplay-v7.js",
+    "gameplay-v8.js",
+    "gameplay-v10.js",
+    "gameplay-v11.js",
+    "gameplay-v12.js",
+    "gameplay-v13.js",
+    "gameplay-v14.js",
+    "gameplay-v15.js",
+    "gameplay-v16.js",
+    "gameplay-v17.js",
+    "gameplay-v18.js",
+    "gameplay-v19.js",
+    "gameplay-v20.js",
+    "gameplay-v22.js",
+    "gameplay-v23.js",
+    "gameplay-v24.js",
+    "gameplay-v25.js",
+    "gameplay-v27.js",
+    "gameplay-v28.js",
+    "gameplay-v29.js",
+    "gameplay-v30.js",
+    "gameplay-v31.js",
+    "gameplay-v32.js",
+    "gameplay-v33.js",
+    "gameplay-v34.js",
+    "gameplay-v35.js",
+    "gameplay-v36.js",
+    "gameplay-v37.js",
+    "gameplay-v38.js",
+    "gameplay-v39.js",
+    "gameplay-v40.js",
+    "gameplay-v41.js",
+    "production-calendar-ru-2026.js",
+    "gameplay-v42.js",
+    "gameplay-v43.js",
+    "gameplay-v44.js",
+    "gameplay-v45.js",
+    "gameplay-v47.js",
+    "gameplay-v48.js",
+    "cloud-manual-v2.js",
+    "cloud-save-v3.js",
+    "daily-backup-v1.js",
+    "local-backup-v1.js"
+  ],
+  "styles_before": [
+    "styles.css",
+    "fantasy.css",
+    "rpg-v2.css",
+    "rpg-v4.css",
+    "rpg-v5.css",
+    "rpg-v6.css",
+    "rpg-v7.css",
+    "rpg-v8.css",
+    "rpg-v10.css",
+    "rpg-v11.css",
+    "rpg-v12.css",
+    "rpg-v13.css",
+    "rpg-v18.css",
+    "rpg-v19.css",
+    "rpg-v20.css",
+    "rpg-v22.css",
+    "rpg-v23.css",
+    "rpg-v24.css",
+    "rpg-v26.css",
+    "rpg-v27.css",
+    "rpg-v28.css",
+    "rpg-v29.css",
+    "rpg-v30.css",
+    "rpg-v31.css",
+    "rpg-v32.css",
+    "rpg-v33.css",
+    "rpg-v34.css",
+    "rpg-v35.css",
+    "rpg-v36.css",
+    "rpg-v37.css",
+    "rpg-v39.css"
+  ],
+  "scripts": {
+    "runtime/arena-foundation.js": [
+      "gameplay-v5.js",
+      "gameplay-v6.js",
+      "gameplay-v7.js",
+      "gameplay-v8.js",
+      "gameplay-v10.js",
+      "gameplay-v11.js",
+      "gameplay-v12.js"
+    ],
+    "runtime/practice-foundation.js": [
+      "gameplay-v13.js",
+      "gameplay-v14.js",
+      "gameplay-v15.js",
+      "gameplay-v16.js",
+      "gameplay-v17.js"
+    ],
+    "runtime/buff-and-calendar-foundation.js": [
+      "gameplay-v18.js",
+      "gameplay-v19.js",
+      "gameplay-v20.js",
+      "gameplay-v22.js",
+      "gameplay-v23.js"
+    ],
+    "runtime/creative-and-buff-rules.js": [
+      "gameplay-v24.js",
+      "gameplay-v25.js",
+      "gameplay-v27.js",
+      "gameplay-v28.js",
+      "gameplay-v29.js"
+    ],
+    "runtime/economy-and-journals.js": [
+      "gameplay-v30.js",
+      "gameplay-v31.js",
+      "gameplay-v32.js",
+      "gameplay-v33.js",
+      "gameplay-v34.js",
+      "gameplay-v35.js"
+    ],
+    "runtime/rewards-and-state-guards.js": [
+      "gameplay-v36.js",
+      "gameplay-v37.js",
+      "gameplay-v38.js",
+      "gameplay-v39.js",
+      "gameplay-v40.js"
+    ],
+    "runtime/buff-day-rules.js": [
+      "gameplay-v41.js"
+    ],
+    "runtime/production-calendar.js": [
+      "production-calendar-ru-2026.js"
+    ],
+    "runtime/arena-and-house-migration.js": [
+      "gameplay-v42.js",
+      "gameplay-v43.js"
+    ],
+    "runtime/houses-and-reports.js": [
+      "gameplay-v44.js",
+      "gameplay-v45.js",
+      "gameplay-v47.js",
+      "gameplay-v48.js"
+    ],
+    "runtime/cloud-session.js": [
+      "cloud-manual-v2.js"
+    ],
+    "runtime/cloud-save.js": [
+      "cloud-save-v3.js"
+    ],
+    "runtime/daily-backup.js": [
+      "daily-backup-v1.js"
+    ],
+    "runtime/local-backup.js": [
+      "local-backup-v1.js"
+    ],
+    "runtime/pwa-install.js": [
+      "pwa-shell-v2.js"
+    ]
+  },
+  "styles": {
+    "theme.css": [
+      "styles.css",
+      "fantasy.css"
+    ],
+    "screens.css": [
+      "rpg-v2.css",
+      "rpg-v4.css",
+      "rpg-v5.css",
+      "rpg-v6.css",
+      "rpg-v7.css",
+      "rpg-v8.css",
+      "rpg-v10.css",
+      "rpg-v11.css",
+      "rpg-v12.css",
+      "rpg-v13.css",
+      "rpg-v18.css",
+      "rpg-v19.css",
+      "rpg-v20.css",
+      "rpg-v22.css",
+      "rpg-v23.css"
+    ],
+    "screens-and-responsive.css": [
+      "rpg-v24.css",
+      "rpg-v26.css",
+      "rpg-v27.css",
+      "rpg-v28.css",
+      "rpg-v29.css",
+      "rpg-v30.css",
+      "rpg-v31.css",
+      "rpg-v32.css",
+      "rpg-v33.css",
+      "rpg-v34.css",
+      "rpg-v35.css",
+      "rpg-v36.css",
+      "rpg-v37.css",
+      "rpg-v39.css"
+    ]
+  },
+  "never_loaded": [
+    "cloud-manual.js",
+    "cloud-recovery.js",
+    "cloud-sync-v2.js",
+    "cloud-sync.css",
+    "cloud-sync.js",
+    "elemental-bars.css",
+    "elemental-bars.js",
+    "fantasy-patch.js",
+    "gameplay-v21.js",
+    "gameplay-v26.js",
+    "gameplay-v46.js",
+    "gameplay-v9.js",
+    "pwa-shell-v1.js",
+    "rpg-assets.css",
+    "rpg-assets.js",
+    "rpg-v38.css",
+    "sync-local-guard.js"
+  ]
+}
