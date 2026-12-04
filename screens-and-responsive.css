@@ -1,0 +1,229 @@
+/* Секции сохранены в исходном порядке загрузки. См. ARCHITECTURE.md. */
+
+/* Источник: rpg-v24.css */
+.creative-lines24{display:grid;gap:10px}.creative-line24{border:1px solid rgba(111,84,148,.16);border-radius:16px;background:rgba(255,255,255,.46);overflow:hidden}.creative-line24>summary{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:12px 14px;cursor:pointer;list-style:none}.creative-line24>summary::-webkit-details-marker{display:none}.creative-line24>summary small{opacity:.65;font-size:.76rem}.creative-line24>summary span{opacity:.55}.creative-line24>div{padding:0 10px 10px}.creative-line24[open]>summary{background:rgba(126,92,165,.06)}.creative-branch24{grid-column:span 1}.creative-settings24{display:grid;gap:14px;margin-top:12px}.creative-settings24 section{padding:10px;border:1px solid rgba(111,84,148,.13);border-radius:14px;background:rgba(255,255,255,.35)}.creative-settings-head24{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px}.creative-settings-head24 .practice-tag{font-weight:800}.creative-settings-head24 .soft{white-space:nowrap}@media(max-width:760px){.creative-line24>summary{grid-template-columns:1fr auto}.creative-line24>summary span{display:none}.creative-settings-head24{align-items:flex-start;flex-direction:column}.creative-settings-head24 .soft{align-self:flex-start}}
+
+/* Источник: rpg-v26.css */
+.currency-history26{margin-top:12px;border-top:1px solid rgba(105,82,140,.14);padding-top:10px}.currency-history26 summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;color:#594b70}.currency-history26 summary::-webkit-details-marker{display:none}.currency-history26 summary span{font-weight:700}.currency-history26 summary small{margin-left:auto;color:#8d82a1}.currency-history26 summary i{font-style:normal;transition:transform .2s ease}.currency-history26[open] summary i{transform:rotate(180deg)}.currency-ledger26{margin-top:10px;display:grid;gap:7px;max-height:300px;overflow:auto;padding-right:3px}.currency-ledger-row26{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.52);border:1px solid rgba(116,91,150,.10)}.currency-ledger-row26>span:first-child{display:flex;flex-direction:column;min-width:0}.currency-ledger-row26 b{font-size:.92rem}.currency-ledger-row26 small{color:#8b8198;font-size:.78rem}.currency-ledger-row26>span:last-child{display:flex;gap:7px;white-space:nowrap}.ledger-gold26,.ledger-diamond26{font-size:.86rem;padding:4px 7px;border-radius:999px}.ledger-gold26{background:rgba(238,190,73,.17);color:#85631f}.ledger-diamond26{background:rgba(145,117,220,.14);color:#66509d}@media(max-width:640px){.currency-ledger-row26{align-items:flex-start}.currency-history26 summary small{display:none}}
+
+/* Источник: rpg-v27.css */
+.money-head27 .currency-history27{margin-top:14px}.calendar-head27 .day-strip{margin-top:12px}.active-buffs27{padding-bottom:14px}.active-buffs-grid27{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.active-buffs-grid27>button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1px solid rgba(103,74,153,.18);border-radius:16px;background:rgba(255,255,255,.72);text-align:left}.active-buffs-grid27>button>span:last-child{display:flex;min-width:0;flex-direction:column;gap:3px}.active-buffs-grid27 b{font-size:.95rem}.active-buffs-grid27 small{color:var(--muted,#766f80);line-height:1.25}.active-buff-thumb27{width:48px;height:48px;flex:0 0 48px;border-radius:14px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,rgba(237,225,255,.9),rgba(255,247,224,.9));font-size:22px}.active-buff-thumb27 img{width:100%;height:100%;object-fit:cover}.calendar-ledger27{margin-top:14px;padding-top:11px;border-top:1px solid rgba(103,74,153,.14);display:flex;flex-direction:column;gap:7px}.calendar-ledger27>small{font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted,#766f80)}.calendar-ledger27>div{display:flex;justify-content:space-between;gap:12px;font-size:.88rem}.calendar-ledger27>div b{white-space:nowrap}.currency-history27 .currency-ledger26{max-height:260px;overflow:auto}#buffTiming27 small{display:block;margin-top:4px;color:var(--muted,#766f80);font-size:.78rem}.money-head27 h1{margin-bottom:0}@media(max-width:760px){.active-buffs-grid27{grid-template-columns:1fr}.calendar-ledger27>div{align-items:flex-start;flex-direction:column;gap:2px}}
+
+/* Источник: rpg-v28.css */
+/* RPG Life v28 — three-set practice inputs */
+.three-set-metrics30{display:grid;gap:8px;margin:2px 0 10px}.three-set-title30{font-size:11px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#8d7c94}.three-set-grid30{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.three-set-field30{display:grid!important;gap:5px!important;text-align:center;font-size:11px!important;font-weight:900!important;color:#78667f!important}.three-set-field30 input{text-align:center;font-size:18px;font-weight:800;padding:12px 6px!important}@media(max-width:420px){.three-set-grid30{gap:6px}.three-set-field30 input{font-size:16px;padding:11px 4px!important}}
+
+
+/* Источник: rpg-v29.css */
+/* RPG Life v29 — font-independent currency + Arena v32 */
+.currency-symbol32{display:inline-grid;place-items:center;flex:0 0 auto;font-family:Arial,sans-serif;font-weight:900;font-size:0;line-height:1;color:#fff;vertical-align:middle;box-sizing:border-box}.currency-symbol32::before{font-size:10px}.gold32{width:20px;height:20px;border-radius:50%;background:linear-gradient(145deg,#d8a928,#f4d66f 58%,#b98116);border:1px solid #aa7610;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3),0 2px 5px rgba(118,78,10,.2)}.diamond32{width:18px;height:18px;transform:rotate(45deg);border-radius:4px;background:linear-gradient(145deg,#a776d8,#d9b9ff 58%,#7751ad);border:1px solid #68429a;box-shadow:inset 0 0 0 2px rgba(255,255,255,.28),0 2px 5px rgba(90,55,130,.2)}.diamond32::before{content:'D';transform:rotate(-45deg)}.gold32::before{content:'G'}
+.treasury-wallet32{margin:14px 0}.ledger-card32{margin-top:14px}.ledger32{display:grid;gap:7px;margin-top:12px}.ledger-row32{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:9px 0;border-top:1px solid rgba(120,95,130,.12)}.ledger-row32:first-child{border-top:0}.ledger-row32 span:first-child{display:grid;gap:2px}.ledger-row32 small{color:#94859a}.ledger-values32{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.boss-hit32{display:flex;gap:7px;margin-top:7px;flex-wrap:wrap}.sleeping-section32,.gryz-section32{margin-top:14px}.sleeping-section32>div:last-child{display:grid;gap:8px;margin-top:10px}.sleeping-boss32{display:flex;align-items:center;gap:10px;padding:9px;border:1px solid rgba(120,95,130,.15);border-radius:14px;background:rgba(250,247,252,.75)}.sleeping-boss32 .boss-portrait{width:44px;height:44px}.sleeping-boss32>span{display:grid;gap:2px;flex:1}.sleeping-boss32 small{color:#93859a}.gryz-list32{display:grid;gap:7px;margin-top:12px}.gryzlik32{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid rgba(122,92,122,.15);border-radius:13px;background:#fff}.gryzlik32 label{display:flex;align-items:flex-start;gap:9px;flex:1}.gryzlik32 label span{display:grid;gap:2px}.gryzlik32 small{color:#94869a}.gryzlik32.done{opacity:.55}.gryzlik32>button{border:0;background:transparent;color:#9c7c87;font-size:18px}
+@media(max-width:650px){.ledger-row32{align-items:flex-start}.boss-hit32 .soft,.boss-hit32 .ghost{flex:1}.sleeping-boss32{align-items:flex-start}}
+
+
+/* Источник: rpg-v30.css */
+/* RPG Life v30 — Gryzlik portraits + deletable economy ledger */
+.currency-ledger-value33{display:inline-flex;align-items:center;gap:5px}.ledger-actions33{display:flex;align-items:center;gap:8px}.ledger-delete33{border:0;background:transparent;color:#a2818d;font-size:20px;line-height:1;padding:2px 5px;cursor:pointer}.ledger-delete33:hover{color:#a34358}.gryzlik33{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center}.gryz-portrait33{width:50px;height:50px;object-fit:contain;border-radius:13px;background:linear-gradient(145deg,#f5eff8,#fff7ed);border:1px solid rgba(117,91,126,.16);box-sizing:border-box}.gryz-portrait33.empty{display:grid;place-items:center;color:#9a819f;font-size:20px;font-weight:900}.gryzlik33 label{min-width:0}.gryz-edit33{font-size:15px!important}.gryz-image-editor33{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px;border:1px dashed rgba(117,91,126,.2);border-radius:14px}.gryz-image-editor33 .gryz-portrait33{width:72px;height:72px}.file-button23 input{display:none}@media(max-width:520px){.gryzlik33{grid-template-columns:auto minmax(0,1fr) auto}.gryzlik33>button:last-child{grid-column:3}.gryz-edit33{grid-column:3;grid-row:1}.ledger-actions33{align-items:flex-start}}
+
+
+/* Источник: rpg-v31.css */
+/* RPG Life v31 — boss hit history */
+.boss-hit-history34{margin-top:12px;border-top:1px solid rgba(120,95,130,.13);padding-top:10px}.boss-hit-history34 summary{display:flex;justify-content:space-between;gap:12px;align-items:center;cursor:pointer;font-weight:800}.boss-hit-history34 summary b{font-size:12px;color:#8f7c96}.boss-hit-list34{display:grid;gap:7px;margin-top:9px}.boss-hit-row34{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(120,95,130,.1)}.boss-hit-row34:first-child{border-top:0}.boss-hit-row34>div{display:grid;gap:2px}.boss-hit-row34 small{color:#918496}.boss-hit-empty34{padding-top:8px}
+
+
+/* Источник: rpg-v32.css */
+/* RPG Life v32 — real PNG currency icons */
+.currency-img35{width:18px;height:18px;object-fit:contain;display:inline-block;vertical-align:-4px;flex:0 0 auto;margin:0 3px 0 0}.currency-img35.currency-diamond35{width:18px;height:18px}.treasury-wallet .currency-img35{width:24px;height:24px;vertical-align:-6px;margin-right:5px}.ledger-values32 .currency-img35,.currency-ledger-value33 .currency-img35{width:17px;height:17px;vertical-align:-4px}.boss-meta .currency-img35,.buff-effect22 .currency-img35,.reward .currency-img35{width:17px;height:17px;vertical-align:-4px}.currency-symbol32{background:none!important;border:0!important;box-shadow:none!important;width:auto!important;height:auto!important;transform:none!important}.currency-symbol32::before{content:none!important}
+
+
+/* Источник: rpg-v33.css */
+/* RPG Life v33 — rewards, ledgers, day memory, checklist practices */
+.reward-grid36{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.reward36{display:grid;gap:10px;padding:14px;border:1px solid rgba(118,89,135,.14);border-radius:16px;background:rgba(255,255,255,.5)}.reward36>div:first-child{display:grid;gap:3px}.reward36 small{color:#8e8094}.reward36>strong{display:flex;align-items:center;gap:4px;font-size:18px}.reward-actions36{display:flex;gap:7px;align-items:center}.reward-actions36 .primary{flex:1}.treasury-ledger36{margin-top:12px}.treasury-ledger36>summary,.day-ledger36>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-weight:850}.treasury-ledger36>summary span,.day-ledger36>summary span{display:flex;align-items:center;gap:5px}.treasury-ledger-body36,.day-ledger-body36{display:grid;gap:0;margin-top:10px}.ledger-row36{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 0;border-top:1px solid rgba(120,95,130,.1)}.ledger-row36:first-child{border-top:0}.ledger-row36>div:first-child{display:grid;gap:2px;min-width:0}.ledger-row36 small{color:#918496}.ledger-side36{display:flex;align-items:center;gap:5px;white-space:nowrap}.ledger-side36 button{border:0;background:transparent;color:#9b7886;font-size:18px}.day-ledger36{margin-top:10px;border-top:1px solid rgba(120,95,130,.12);padding-top:10px}.day-memory36 textarea{width:100%;min-height:82px;resize:vertical}.day-memory-actions36{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:8px}.day-memory-actions36 small{color:#918496}.calendar-memory36{margin-top:12px;padding-top:10px;border-top:1px solid rgba(120,95,130,.12)}.calendar-memory36 p{margin:5px 0 0;line-height:1.45}.checklist-practice36 .option-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.checklist-practice36 .option-grid label span{min-height:48px;display:flex;align-items:center}.check-items-setting36{display:grid}.practice-log-reward{display:flex;align-items:center;gap:4px;margin-top:5px;color:#80698a;font-size:13px;font-weight:700}@media(max-width:600px){.reward-grid36{grid-template-columns:1fr}.checklist-practice36 .option-grid{grid-template-columns:1fr}.day-memory-actions36{align-items:flex-end}.ledger-row36{align-items:flex-start}.ledger-side36{padding-top:2px}}
+
+/* Источник: rpg-v34.css */
+/* RPG Life v34 — compact Gryzliki + calm day ledger */
+.gryz-section32 .gryz-list32{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.gryzlik32,.gryzlik33{min-height:0!important;padding:10px 12px!important;display:grid!important;grid-template-columns:44px 24px minmax(0,1fr) auto auto!important;align-items:center!important;gap:8px!important}.gryz-portrait33{width:42px!important;height:42px!important;border-radius:12px!important}.gryzlik32 label,.gryzlik33 label{display:contents!important}.gryzlik32 label>input,.gryzlik33 label>input{width:16px!important;height:16px!important;margin:0!important}.gryzlik32 label>span,.gryzlik33 label>span{display:grid!important;gap:3px!important;min-width:0!important}.gryzlik32 label>span b,.gryzlik33 label>span b{font-size:13px!important;line-height:1.2!important}.gryzlik32 label>span small,.gryzlik33 label>span small{font-size:11px!important;line-height:1.25!important}.gryz-reward37{display:inline-flex!important;align-items:center!important;gap:4px!important;font-size:12px!important;font-weight:800!important;margin-left:0!important}.gryz-reward37 .currency-img35{width:15px!important;height:15px!important;margin:0!important}.gryz-edit33,.gryzlik32>button,.gryzlik33>button{width:28px!important;height:28px!important;padding:0!important}.today-log + .calendar-ledger27{display:none!important}.day-ledger36{margin-top:10px!important}.day-ledger36:not([open]) .day-ledger-body36{display:none!important}@media(max-width:700px){.gryz-section32 .gryz-list32{grid-template-columns:repeat(2,minmax(0,1fr))}.gryzlik32,.gryzlik33{grid-template-columns:38px 20px minmax(0,1fr) auto!important;padding:8px!important}.gryz-portrait33{width:36px!important;height:36px!important}.gryz-edit33{display:none!important}}@media(max-width:420px){.gryz-section32 .gryz-list32{grid-template-columns:1fr 1fr}.gryzlik32 label>span b,.gryzlik33 label>span b{font-size:12px!important}}
+
+
+/* Источник: rpg-v35.css */
+/* RPG Life v35 — boss deadlines / remaining work / buff delete affordance */
+.boss-deadline42{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px 14px;
+  margin:-2px 0 12px;
+  font-size:12px;
+  line-height:1.3;
+  opacity:.78;
+}
+.boss-deadline42 span{white-space:nowrap}
+.boss-deadline42 b{font-size:13px;opacity:1}
+.boss-overdue42{font-weight:800}
+
+.boss-remaining42{
+  margin:5px 0 2px;
+  font-size:11px;
+  line-height:1.25;
+  letter-spacing:.01em;
+  opacity:.58;
+}
+
+.buff-actions23 .buff-delete42{
+  font-size:20px;
+  line-height:1;
+  opacity:.72;
+}
+.buff-actions23 .buff-delete42:hover,
+.buff-actions23 .buff-delete42:focus-visible{opacity:1}
+
+@media (max-width:640px){
+  .boss-deadline42{gap:4px 10px}
+  .boss-remaining42{font-size:10.5px}
+}
+
+
+/* Источник: rpg-v36.css */
+/* RPG Life v36 — cumulative Houses / world-building interface */
+.houses-page44{padding-bottom:36px}
+.houses-hero44{position:relative;overflow:hidden;padding:22px 24px;margin-bottom:14px;border:1px solid rgba(120,92,180,.18);border-radius:24px;background:linear-gradient(135deg,rgba(255,255,255,.92),rgba(241,235,255,.78));box-shadow:0 18px 55px rgba(72,48,120,.08)}
+.houses-hero44 h1{margin:4px 0 7px}
+.houses-hero44 p{max-width:760px;margin:0;opacity:.7;line-height:1.5}
+.house-rules44{padding:18px 20px;margin-bottom:16px;border:1px solid rgba(120,92,180,.14);border-radius:20px;background:rgba(255,255,255,.7)}
+.house-rules44 h2{margin:3px 0 12px;font-size:18px}
+.house-rules44>p{margin:12px 0 0;font-size:12px;opacity:.62}
+.house-rule-grid44{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.house-rule-grid44>div{display:flex;gap:9px;align-items:flex-start;padding:10px 11px;border-radius:14px;background:rgba(110,83,165,.055)}
+.house-rule-grid44 b{font-size:17px;line-height:1;color:var(--ink,#34284c)}
+.house-rule-grid44 span{font-size:11px;line-height:1.25;opacity:.68}
+.houses-grid44{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.house-card44{min-width:0;overflow:hidden;border:1px solid rgba(117,90,170,.16);border-radius:24px;background:rgba(255,255,255,.88);box-shadow:0 14px 42px rgba(74,51,119,.07)}
+.house-art44{height:92px;position:relative;overflow:hidden;background:linear-gradient(135deg,#eee7ff,#fff)}
+.house-art44:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.7))}
+.house-art44 img{width:100%;height:100%;object-fit:cover;object-position:center 53%;transform:scale(1.07);opacity:.9}
+.house-icon44{position:absolute;z-index:2;left:18px;bottom:11px;display:grid;place-items:center;width:42px;height:42px;border-radius:15px;background:rgba(255,255,255,.86);box-shadow:0 7px 22px rgba(52,38,80,.12);font-size:21px}
+.house-presence44 .house-art44{background:radial-gradient(circle at 35% 40%,rgba(255,225,246,.95),transparent 30%),radial-gradient(circle at 68% 38%,rgba(221,218,255,.9),transparent 36%),linear-gradient(135deg,#f9efff,#e9e5ff)}
+.house-body44{padding:15px 18px 17px}
+.house-title44{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.house-title44 h2{font-size:19px;margin:3px 0 0}
+.house-title44>strong{font-size:18px;white-space:nowrap}
+.house-body44>p{min-height:34px;margin:8px 0 12px;font-size:12px;line-height:1.4;opacity:.65}
+.house-stage44{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-bottom:7px}
+.house-stage44 span{font-size:12px;font-weight:800}
+.house-stage44 small{font-size:10px;text-align:right;opacity:.56}
+.house-progress44{height:7px;overflow:hidden;border-radius:999px;background:rgba(80,60,120,.09)}
+.house-progress44 i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,rgba(108,76,173,.55),rgba(108,76,173,.92));box-shadow:0 0 10px rgba(108,76,173,.25)}
+.house-facts44{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 7px}
+.house-facts44 span{padding:9px 10px;border-radius:13px;background:rgba(95,72,145,.045)}
+.house-facts44 b{display:block;font-size:12px}
+.house-facts44 small{display:block;margin-top:2px;font-size:9.5px;opacity:.55}
+.house-details44{margin-top:8px;border-top:1px solid rgba(100,80,140,.09);padding-top:9px}
+.house-details44 summary{cursor:pointer;display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:750;list-style:none}
+.house-details44 summary::-webkit-details-marker{display:none}
+.house-practices44{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.house-practice44{border:1px solid rgba(110,85,160,.14);border-radius:999px;padding:6px 9px;background:rgba(255,255,255,.72);font:inherit;font-size:10px;color:inherit;cursor:pointer}
+.house-practice44.static{cursor:default}
+.house-add44{font-size:10px!important;padding:6px 9px!important;border-radius:999px!important}
+.house-editor44{display:grid;gap:10px;padding:13px 14px;margin:8px 0 12px;border:1px solid rgba(120,90,175,.15);border-radius:16px;background:rgba(245,240,255,.5)}
+.house-editor44>div:first-child{display:grid;gap:3px}
+.house-editor44>div:first-child small{opacity:.62;line-height:1.35}
+.resource-editor44{background:rgba(243,249,255,.55)}
+.daily-backup-status44{padding:0 2px 10px}
+@media (max-width:760px){
+  .houses-grid44{grid-template-columns:1fr}
+  .house-rule-grid44{grid-template-columns:1fr 1fr}
+  .houses-hero44{padding:18px}
+}
+@media (max-width:460px){
+  .house-rule-grid44{grid-template-columns:1fr}
+  .house-title44{align-items:flex-start}
+  .house-stage44{align-items:flex-start;flex-direction:column;gap:2px}
+  .house-stage44 small{text-align:left}
+}
+
+
+/* Источник: rpg-v37.css */
+/* RPG Life v37 — House resources + mobile Year detail repair */
+.reward-editor45{background:rgba(255,249,231,.58)}
+.practice-gold-field45 span{display:flex;align-items:center;gap:6px}
+.practice-gold-field45 .currency-img35{width:22px;height:22px}
+.check-items-setting45{display:grid}
+.house-resource-editor45{background:rgba(246,242,255,.72)}
+.house-resource-row45{display:grid!important;grid-template-columns:minmax(0,1fr) 82px;gap:12px;align-items:center;padding:7px 0;border-top:1px dashed rgba(116,89,150,.13)}
+.house-resource-row45[hidden]{display:none!important}
+.house-resource-row45>span{display:flex;gap:8px;align-items:center;font-size:12px;color:#67586e}
+.house-resource-row45>span b{display:grid;place-items:center;width:25px;height:25px;border-radius:9px;background:rgba(121,91,159,.09);font-size:16px;color:#72588d}
+.house-resource-row45 input{text-align:center}
+.practice-house-reward45{margin-top:6px;font-size:12px;font-weight:800;color:#80698a}
+
+.house-resource-strip45{padding:14px 16px;margin-bottom:14px;border:1px solid rgba(120,92,180,.14);border-radius:20px;background:rgba(255,255,255,.78)}
+.house-resource-strip-head45{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:11px}
+.house-resource-strip-head45>div{display:grid;gap:2px}.house-resource-strip-head45>div>b{color:#4f3b61;font-size:17px}.house-resource-strip-head45>small{font-size:10px;color:#918496;text-align:right}
+.house-resource-grid45{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.house-resource-chip45{min-width:0;padding:9px 7px;border-radius:14px;background:rgba(112,83,150,.055);text-align:center;border:1px solid rgba(112,83,150,.08)}
+.house-resource-chip45>span{display:block;font-size:19px;line-height:1;color:#745a90}.house-resource-chip45>b{display:block;margin-top:5px;font-size:14px;color:#493d58}.house-resource-chip45>small{display:block;margin-top:2px;font-size:8px;color:#948597;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.year-detail45{min-width:0;overflow:hidden}
+.year-day-events45{display:grid;gap:8px;min-width:0}
+.year-day-events45>.today-event{min-width:0;width:100%}
+.year-day-events45 .today-event-main{min-width:0;overflow:hidden}
+.year-day-events45 .today-event-main b,.year-day-events45 .today-event-main small{white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.year-memory45{clear:both;position:relative;z-index:0}
+
+@media(max-width:760px){
+  .house-resource-grid45{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:520px){
+  .house-resource-strip-head45{align-items:flex-start;flex-direction:column}.house-resource-strip-head45>small{text-align:left}
+  .house-resource-grid45{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.house-resource-chip45{padding:8px 4px}.house-resource-chip45>small{font-size:7.5px}
+  .year-detail45{padding:13px!important}
+  .year-day-events45>.today-event{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:8px;row-gap:5px;align-items:start;padding:9px}
+  .year-day-events45>.today-event>span{grid-column:1;grid-row:1;width:28px;height:28px}
+  .year-day-events45 .today-event-main{grid-column:2;grid-row:1}
+  .year-day-events45 .event-actions{grid-column:2;grid-row:2;display:flex!important;flex-direction:row!important;justify-content:flex-end;gap:5px}
+  .year-day-events45 .event-actions button{width:31px;height:31px;flex:0 0 31px}
+  .year-memory45{margin-top:14px;padding-top:12px}.year-memory45 p{font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+  .house-resource-row45{grid-template-columns:minmax(0,1fr) 72px}
+}
+
+
+/* Источник: rpg-v39.css */
+/* RPG Life v39 — calendar focus + positive reports + compact deficit history */
+.calendar-filter47{margin:12px 0 16px;padding:14px 16px;display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.calendar-filter47 label{display:grid;gap:6px;min-width:min(360px,100%);flex:1}.calendar-filter47 label>span{font-size:12px;font-weight:850;color:#67586e}.calendar-filter47 select{width:100%}.calendar-filter47>small{max-width:420px;color:#8f8293;line-height:1.35}
+.calendar-day47{position:relative;overflow:hidden}.calendar-day47 em{position:absolute;left:2px;right:2px;bottom:1px;font-style:normal;font-size:7px;font-weight:900;line-height:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:rgba(45,37,50,.72)}
+.calendar-day47.focus-hit47{box-shadow:inset 0 0 0 1px rgba(60,48,72,.08)}
+.calendar-day47.house-health47.focus-hit47{background:rgba(105,151,107,.20)}
+.calendar-day47.house-presence47.focus-hit47{background:rgba(218,180,83,.19)}
+.calendar-day47.house-work47.focus-hit47{background:rgba(194,91,66,.18)}
+.calendar-day47.house-creative47.focus-hit47{background:rgba(137,103,190,.19)}
+.calendar-day47.house-study47.focus-hit47{background:rgba(76,132,184,.18)}
+.calendar-day47.house-publicity47.focus-hit47{background:rgba(66,157,169,.18)}
+.calendar-day47.house-infrastructure47.focus-hit47{background:rgba(166,119,76,.18)}
+.calendar-day47.house-reports47.focus-hit47{background:rgba(235,196,93,.22)}
+.calendar-day47.house-bosses47.focus-hit47{background:rgba(119,84,151,.22)}
+.calendar-day47.house-all47.focus-hit47{background:rgba(126,101,164,.11)}
+.calendar-day47.heat-247{filter:saturate(1.08)}.calendar-day47.heat-347{filter:saturate(1.18);box-shadow:inset 0 0 0 1px rgba(70,50,80,.12)}
+.calendar-day47 .special47,.calendar-day47 .boss-special47{position:absolute;font-style:normal;font-size:7px;line-height:1;top:1px}.calendar-day47 .special47{left:1px}.calendar-day47 .boss-special47{right:1px}
+.calendar-focus-detail47{margin:0 0 12px;padding:10px 12px;border-radius:14px;background:rgba(113,88,145,.06);display:grid;gap:3px}.calendar-focus-detail47 small{color:#948699}.calendar-focus-detail47 b{font-size:13px;color:#55495e}
+
+.period-report47{margin-top:15px;padding:18px;border-radius:22px;border:1px solid rgba(128,95,154,.14);background:linear-gradient(145deg,rgba(255,252,239,.94),rgba(247,241,255,.94));box-shadow:0 10px 28px rgba(82,57,93,.06)}
+.report-top47{display:flex;justify-content:space-between;gap:14px;align-items:start}.report-top47 h3{margin:3px 0 0;color:#493957;font-size:20px}.report-top47>span{font-size:28px;color:#a483b4}.report-praise47{margin:13px 0 14px;max-width:850px;color:#605267;font-size:14px;line-height:1.5}
+.report-numbers47{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:13px}.report-numbers47>span{padding:9px 8px;border-radius:14px;background:rgba(255,255,255,.72);text-align:center;border:1px solid rgba(113,87,139,.07)}.report-numbers47 b{display:block;font-size:18px;color:#5b426b}.report-numbers47 small{display:block;margin-top:2px;color:#998c9d;font-size:9px}
+.report-rows47{display:grid;gap:6px}.report-row47{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px;border-radius:13px;background:rgba(255,255,255,.58)}.report-row47>span{display:grid;min-width:0}.report-row47>span b{font-size:12px;color:#514557}.report-row47>span small{font-size:9px;color:#9a8d9c}.report-row47>strong{font-size:11px;color:#715d78;text-align:right;overflow-wrap:anywhere}
+.report-bosses47{display:grid;gap:5px;margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(113,82,142,.08)}.report-bosses47 small{color:#947d9e}.report-bosses47 b{font-size:12px;color:#51395f}
+.calendar-boss-win47{display:flex;align-items:center;gap:10px;margin-top:12px;padding:11px 12px;border-radius:15px;background:rgba(115,82,151,.08)}.calendar-boss-win47>span{font-size:22px}.calendar-boss-win47>div{display:grid}.calendar-boss-win47 small{font-size:9px;color:#9b8aa3}.calendar-boss-win47 b{font-size:13px;color:#503d5d}
+
+.reports-home47 details>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none}.reports-home47 summary::-webkit-details-marker{display:none}.reports-home47 summary>div{display:grid}.reports-home47 summary>span{font-size:11px;color:#948699}.report-mini-grid47{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.report-mini47{display:grid;text-align:left;gap:3px;padding:11px;border-radius:15px;border:1px solid rgba(114,88,140,.1);background:rgba(250,247,255,.74);min-width:0}.report-mini47>span{font-size:8px;text-transform:uppercase;letter-spacing:.08em;color:#9a84a6}.report-mini47>b{font-size:12px;color:#55425f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.report-mini47>small{font-size:9px;color:#948896}
+
+.deficit-history47{margin-top:12px;padding-top:10px;border-top:1px dashed rgba(87,111,86,.16)}.deficit-history47>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}.deficit-history47>summary::-webkit-details-marker{display:none}.deficit-history47>summary>span{font-weight:850;color:#536453}.deficit-history47>summary>small{margin-left:auto;color:#879087;font-size:9px}.deficit-history47>summary>i{font-style:normal;color:#9aa39a}.deficit-total47{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}.deficit-total47>div{display:flex;justify-content:space-between;gap:8px;padding:8px 9px;border-radius:12px;background:rgba(84,112,83,.055)}.deficit-total47 span{font-size:9px;color:#829082}.deficit-total47 b{font-size:10px;color:#536653}.deficit-days47{display:grid;gap:4px;margin-top:8px}.deficit-days47>div{display:grid;grid-template-columns:70px 1fr 1fr auto;gap:5px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.5);font-size:9px;color:#6f7d70}.deficit-days47 time{font-weight:800;color:#5b695c}
+.buff-start-badge47{display:inline-flex;margin:3px 0 6px;padding:4px 8px;border-radius:999px;background:rgba(119,93,148,.08);font-size:9px;font-weight:800;color:#7d6688}
+
+@media(max-width:760px){.report-mini-grid47{grid-template-columns:1fr 1fr}.report-row47{align-items:flex-start}.report-row47>strong{max-width:56%}}
+@media(max-width:520px){
+  .calendar-filter47{display:grid}.calendar-filter47 label{min-width:0}.calendar-filter47>small{font-size:9px}
+  .calendar-day47 em{font-size:6px}.calendar-day47 .special47,.calendar-day47 .boss-special47{font-size:6px}
+  .period-report47{padding:14px}.report-top47 h3{font-size:17px}.report-praise47{font-size:12px}.report-numbers47{gap:4px}.report-numbers47 b{font-size:16px}.report-numbers47 small{font-size:7.5px}
+  .report-row47{display:grid;gap:3px}.report-row47>strong{max-width:none;text-align:left;font-size:10px}.report-mini-grid47{grid-template-columns:1fr}
+  .deficit-total47{grid-template-columns:1fr}.deficit-days47>div{grid-template-columns:58px 1fr 1fr}.deficit-days47>div>span:last-child:nth-child(4){grid-column:2/4}
+}

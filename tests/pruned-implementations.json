@@ -1,0 +1,37 @@
+{
+  "app.js": [
+    "openPracticeEditor",
+    "practiceForm"
+  ],
+  "runtime/buff-and-calendar-foundation.js": [
+    "openPracticeEditor",
+    "prevOpenPractice20",
+    "openBuffEditor23",
+    "linkedBuffsForPractice"
+  ],
+  "runtime/houses-and-reports.js": [
+    "openPracticeEditor",
+    "signed44",
+    "split44",
+    "variantsText44",
+    "houseOptions44",
+    "contribution44"
+  ],
+  "runtime/practice-foundation.js": [
+    "openPracticeEditor",
+    "openPracticeEditor",
+    "openPracticeEditor",
+    "oldOpenPracticeEditor",
+    "openPracticeEditor",
+    "practiceForm17",
+    "practiceFormV16",
+    "practiceForm13",
+    "variantsText17",
+    "variantsText13"
+  ],
+  "runtime/rewards-and-state-guards.js": [
+    "openPracticeEditor",
+    "practiceForm36",
+    "variantsText36"
+  ]
+}
