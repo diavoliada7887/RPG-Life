@@ -52,6 +52,17 @@ assert.deepEqual(decode(json(wrap(persistent))).snapshot,persistent);
 assert.throws(()=>decode(json(wrap({...persistent,world:{...persistent.world,version:2}}))),/игрового мира/);
 assert.throws(()=>decode(json(wrap({...persistent,currencyLedger:[]}))),/игрового мира/);
 
+const {planUpgrade,planExplore}=require('../game/economy.js');
+const stamp='2026-12-03T08:01:00Z';
+const oldEstate=planBuild({...sample,wallet:{gold:170,diamonds:4},houseResources:{infrastructure:14},currencyLedger:[]},{id:'homestead',at:stamp}).next;
+const plainGreenhouse=planBuild(oldEstate,{id:'greenhouse',at:stamp}).next;
+const seeds=planExplore(plainGreenhouse,{id:'glass-orchard',path:'greenhouse',at:stamp}).next;
+const winterGarden=planUpgrade(seeds,{id:'greenhouse',at:stamp}).next;
+const frost=planExplore(winterGarden,{id:'frost-garden',path:'greenhouse',at:stamp}).next;
+assert.deepEqual(decode(json(wrap(seeds))).snapshot,seeds);
+assert.deepEqual(decode(json(wrap(frost))).snapshot,frost);
+assert.throws(()=>decode(json(wrap({...frost,currencyLedger:frost.currencyLedger.filter(x=>x.kind!=='world-upgrade')}))),/игрового мира/);
+
 function storage(before, rejectKey, mutateAfterSafety) {
   const values = new Map(Object.entries(before)), writes = [];
   return {values,writes,instance:new Proxy({

@@ -143,10 +143,44 @@ async function run(){
         await clean.close();
         console.log('PASS export and actual JSON UI restore into independent browser profile');
       }
+      // A stage-one world and its collection already survived a cold reload above.
+      // Continue it, earning the upgrade in the existing Day UI rather than injecting a balance.
+      for(let i=0;i<2;i++){
+        const previous=(await current()).houseResources.infrastructure;
+        await page.locator('.top-tabs [data-nav=today]').click();
+        await practice.evaluate(el=>{for(let node=el.parentElement;node;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;});
+        await practice.click();
+        await form.locator('button[type=submit],button.primary').last().click();
+        await page.waitForFunction(n=>JSON.parse(localStorage.getItem('rpg-life-v4')).houseResources.infrastructure===n+5,previous);
+      }
+      await world();
+      if(await page.locator('.w-atlas').count())await estate();
+      await site('greenhouse');await buy('greenhouse');
+      const upgrade=page.locator('[data-world-upgrade=greenhouse]');
+      assert.ok(await upgrade.isDisabled());
+      await page.locator('[data-world-explore=glass-orchard]').click();
+      const prior=await current();
+      await upgrade.click();
+      await page.getByRole('group',{name:'Подтверждение стройки'}).getByRole('button',{name:'Отмена',exact:true}).click();
+      assert.equal((await current()).wallet.gold,prior.wallet.gold);
+      await upgrade.click();
+      await page.getByRole('group',{name:'Подтверждение стройки'}).getByRole('button',{name:'Подтвердить стройку',exact:true}).click();
+      const changed=await current();
+      assert.equal(changed.world.buildings.greenhouse.level,2);
+      assert.equal(changed.wallet.gold,prior.wallet.gold-95);
+      assert.equal(changed.houseResources.infrastructure,prior.houseResources.infrastructure-7);
+      assert.deepEqual(changed.world.trophies,persisted.world.trophies);
+      assert.ok(changed.world.inventory['workshop-tool']);
+      await page.waitForFunction(()=>document.querySelector('[data-world-building=greenhouse].w-upgraded img')?.naturalWidth>0);
+      await page.locator('[data-world-explore=frost-garden]').click();
+      assert.ok((await current()).world.sites.includes('frost-garden'));
+      await page.reload();await world();await estate();await site('greenhouse');
+      assert.equal(await upgrade.count(),0);
+      assert.ok((await current()).world.inventory['frost-garden']);
       assert.deepEqual(errors,[]);
       assert.deepEqual(forbidden,[]);
       await ctx.close();
-      console.log('PASS',viewport.width,'practice, real common balance, four visible buildings, six distinct regions, workshop tool, exhibit, portrait, and offline reload');
+      console.log('PASS',viewport.width,'practice, real common balance, four visible buildings, six distinct regions, workshop tool, exhibit, portrait, upgrade with a new sprite/expedition, and offline reload');
     }
   }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 }

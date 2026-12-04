@@ -14,6 +14,7 @@
   const isTime=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value)&&
     Number.isFinite(Date.parse(value))&&new Date(value).toISOString().replace('.000Z','Z')===value.replace('.000Z','Z');
   const buildKey=id=>'world:build:'+id+':1';
+  const upgradeKey=id=>'world:upgrade:'+id+':2';
   function readWorld(snapshot) {
     if (!object(snapshot)) return null;
     if (!own(snapshot,'world')) return blank();
@@ -24,25 +25,32 @@
     const discovered=new Map(), people=new Set();
     let exhibit=null, workshopTool=null;
     function sameSet(values,expected){return values.length===expected.size&&new Set(values).size===values.length&&values.every(x=>expected.has(x));}
-    const built=new Map();
+    const built=new Map(), upgraded=new Set();
     const ids=new Set();
-    const worldRows=(Array.isArray(snapshot.currencyLedger)?snapshot.currencyLedger:[]).filter(r=>r?.kind==='world-build');
+    const worldRows=(Array.isArray(snapshot.currencyLedger)?snapshot.currencyLedger:[]).filter(r=>r?.kind==='world-build'||r?.kind==='world-upgrade');
     const ledger=new Map(worldRows.map(r=>[r.ledgerKey,r]));
     if(ledger.size!==worldRows.length)return null;
     const running={};
     for (const op of w.operations) {
       if (!object(op)||typeof op.id!=='string'||ids.has(op.id)||!isTime(op.at)) return null;
       ids.add(op.id);
-      if (op.type==='build') {
-        if (!exact(op,['type','id','building','house','level','at','cost'])||!own(catalog.buildings,op.building)||op.id!==buildKey(op.building)||
-            !exact(op.cost,['gold','material'])||!nonnegative(op.cost.gold)||!nonnegative(op.cost.material)||op.level!==1) return null;
+      if (op.type==='build'||op.type==='upgrade') {
+        const upgrade=op.type==='upgrade',level=upgrade?2:1,kind=upgrade?'world-upgrade':'world-build';
+        if (!exact(op,['type','id','building','house','level','at','cost'])||!own(catalog.buildings,op.building)||
+            op.id!==(upgrade?upgradeKey(op.building):buildKey(op.building))||
+            !exact(op.cost,['gold','material'])||!nonnegative(op.cost.gold)||!nonnegative(op.cost.material)||op.level!==level) return null;
         const spec=catalog.buildings[op.building], receipt=ledger.get(op.id);
         if (op.house!==spec.house||(spec.requires&&!built.has(spec.requires))||
-            !receipt||receipt.id!==op.id||receipt.sourceId!==op.building||receipt.gold!==-op.cost.gold||receipt.at!==op.at) return null;
+            !receipt||receipt.kind!==kind||receipt.id!==op.id||receipt.sourceId!==op.building||receipt.gold!==-op.cost.gold||receipt.at!==op.at) return null;
+        if(upgrade){
+          if(!own(catalog.upgrades,op.building)||built.get(op.building)?.level!==1||
+             !discovered.has(catalog.upgrades[op.building].requiresSite))return null;
+          upgraded.add(op.building);
+        }else if(built.has(op.building))return null;
         built.set(op.building,op);
       } else if(op.type==='explore'){
         if(!exact(op,['id','type','site','path','at'])||!own(catalog.sites,op.site)||op.id!=='world:explore:'+op.site||
-           !catalog.sites[op.site].buildings.includes(op.path)||!built.has(op.path)||discovered.has(op.site))return null;
+           !catalog.sites[op.site].buildings.includes(op.path)||!built.has(op.path)||built.get(op.path).level<catalog.sites[op.site].minimumLevel||discovered.has(op.site))return null;
         discovered.set(op.site,op);
         if(catalog.sites[op.site].person)people.add(catalog.sites[op.site].person);
       } else if(op.type==='craft'){
@@ -62,8 +70,8 @@
         }
       } else return null;
     }
-    if (ledger.size!==built.size||Object.keys(w.buildings).length!==built.size||
-        !Object.entries(w.buildings).every(([id,b])=>built.has(id)&&exact(b,['level','at'])&&b.level===1&&b.at===built.get(id).at)||
+    if (ledger.size!==built.size+upgraded.size||Object.keys(w.buildings).length!==built.size||
+        !Object.entries(w.buildings).every(([id,b])=>built.has(id)&&exact(b,['level','at'])&&b.level===built.get(id).level&&b.at===built.get(id).at)||
         !buckets.every(k=>(w.corrections[k]||0)===(running[k]||0))) return null;
     if(!sameSet(w.sites,discovered)||!sameSet(w.territories,discovered)||!sameSet(w.characters,people)||
        !(exhibit?w.trophies.length===1&&w.trophies[0]===exhibit:!w.trophies.length)||Object.keys(w.inventory).length!==discovered.size+Number(!!workshopTool)||
@@ -105,7 +113,7 @@
       if(d>0){gained[k]=(gained[k]||0)+d;sources.add(id);}
     }
     const spent={};
-    for(const op of world.operations) if(op.type==='build') {
+    for(const op of world.operations) if(op.type==='build'||op.type==='upgrade') {
       spent.gold=(spent.gold||0)+op.cost.gold;
       spent[op.house]=(spent[op.house]||0)+op.cost.material;
     } else if(op.type==='practice-adjustment')for(const [k,q] of Object.entries(op.opened))spent[k]=Math.max(0,(spent[k]||0)-q);
@@ -174,12 +182,33 @@
     };
     return {ok:true,next,operation};
   }
+  function planUpgrade(snapshot,command){
+    if(!object(snapshot)||!object(command)||!own(catalog.upgrades,command.id)||!isTime(command.at))return rejected('invalid-command');
+    const {id,at}=command,world=readWorld(snapshot), spec=catalog.upgrades[id], house=catalog.buildings[id].house;
+    if(!world||!object(snapshot.wallet)||!object(snapshot.houseResources)||!Array.isArray(snapshot.currencyLedger))return rejected('unknown-world-save');
+    if(world.buildings[id]?.level===2)return rejected('already-upgraded');
+    if(world.buildings[id]?.level!==1||!world.sites.includes(spec.requiresSite))return rejected('prerequisite');
+    const goldBalance=amount(snapshot.wallet.gold), materialBalance=amount(snapshot.houseResources[house]??0);
+    if(!nonnegative(goldBalance)||!nonnegative(materialBalance))return rejected('invalid-balance');
+    const {gold,material}=spec.cost;
+    if(goldBalance<gold||materialBalance<material)return rejected('insufficient-resources');
+    const transactionId=upgradeKey(id);
+    if(snapshot.currencyLedger.some(x=>x?.ledgerKey===transactionId))return rejected('already-upgraded');
+    const operation={id:transactionId,type:'upgrade',building:id,house,level:2,at,cost:{gold,material}};
+    return {ok:true,operation,next:{
+      ...snapshot,wallet:{...snapshot.wallet,gold:goldBalance-gold},
+      houseResources:{...snapshot.houseResources,[house]:materialBalance-material},
+      currencyLedger:[...snapshot.currencyLedger,{id:transactionId,ledgerKey:transactionId,kind:'world-upgrade',
+        sourceId:id,title:'Улучшение · '+spec.title,date:at.slice(0,10),at,gold:-gold,diamonds:0}],
+      world:{...world,buildings:{...world.buildings,[id]:{level:2,at}},operations:[...world.operations,operation]}
+    }};
+  }
   function planExplore(snapshot,command){
     if(!object(snapshot)||!object(command)||!own(catalog.sites,command.id)||!isTime(command.at))return rejected('invalid-command');
     const {id,path,at}=command, spec=catalog.sites[id], w=readWorld(snapshot);
     if(!w)return rejected('unknown-world-save');
     if(w.sites.includes(id))return rejected('already-explored');
-    if(!spec.buildings.includes(path)||!own(w.buildings,path))return rejected('prerequisite');
+    if(!spec.buildings.includes(path)||!own(w.buildings,path)||w.buildings[path].level<spec.minimumLevel)return rejected('prerequisite');
     if(id==='junction'&&!own(w.inventory,'workshop-tool'))return rejected('missing-tool');
     const operation={id:'world:explore:'+id,type:'explore',site:id,path,at};
     const characters=spec.person&&!w.characters.includes(spec.person)?[...w.characters,spec.person]:w.characters;
@@ -215,5 +244,5 @@
     catch {return rejected('storage-error');}
     return result;
   }
-  return Object.freeze({planBuild,planExplore,planCraft,planExhibit,commitBuild,readWorld,reconcilePractice});
+  return Object.freeze({planBuild,planUpgrade,planExplore,planCraft,planExhibit,commitBuild,readWorld,reconcilePractice});
 });

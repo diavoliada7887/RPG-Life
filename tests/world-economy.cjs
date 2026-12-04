@@ -93,3 +93,26 @@ assert.deepEqual(secondExhibit.next.world.sites,['junction','pond-shore']);
 assert.ok(readWorld(JSON.parse(JSON.stringify(secondExhibit.next))));
 assert.equal(readWorld({...secondExhibit.next,world:{...secondExhibit.next.world,trophies:['wrong-id']}}),null);
 console.log('PASS: workshop crafts one useful tool; pantry displays and swaps finds without spending or duplicating them.');
+const {planUpgrade}=require('../game/economy.js');
+for(const [id,prerequisite,finalSite] of [['greenhouse','glass-orchard','frost-garden'],['smithy','old-road','floodgate'],['signalTower','lantern-inlet','mist-isle']]){
+ const cfg=buildings[id], foundation={...old,wallet:{gold:500,diamonds:4},houseResources:{[cfg.house]:20}};
+ let scenario=foundation;
+ if(cfg.requires)scenario=planBuild(scenario,{id:cfg.requires,at}).next;
+ scenario=planBuild(scenario,{id,at}).next;
+ assert.equal(planUpgrade(scenario,{id,at}).reason,'prerequisite');
+ assert.equal(planExplore(scenario,{id:finalSite,path:id,at}).reason,'prerequisite');
+ scenario=planExplore(scenario,{id:prerequisite,path:id,at}).next;
+ assert.ok(readWorld(JSON.parse(JSON.stringify(scenario))),'previous-format stage-one snapshots are accepted unchanged');
+ assert.equal(planUpgrade({...scenario,wallet:{gold:0,diamonds:4}},{id,at}).reason,'insufficient-resources');
+ const outcome=planUpgrade(scenario,{id,at});
+ assert.equal(outcome.ok,true);
+ assert.equal(outcome.next.world.buildings[id].level,2);
+ assert.equal(outcome.next.wallet.diamonds,4);
+ assert.equal(scenario.wallet.gold-outcome.next.wallet.gold,outcome.operation.cost.gold);
+ assert.equal(planUpgrade(outcome.next,{id,at}).reason,'already-upgraded');
+ assert.equal(readWorld({...outcome.next,currencyLedger:outcome.next.currencyLedger.slice(0,-1)}),null);
+ const final=planExplore(outcome.next,{id:finalSite,path:id,at});
+ assert.ok(final.ok&&readWorld(JSON.parse(JSON.stringify(final.next))));
+ assert.deepEqual(final.next.wallet,outcome.next.wallet);
+}
+console.log('PASS: three durable improvements from existing saves, real single spending, three gated expeditions.');
