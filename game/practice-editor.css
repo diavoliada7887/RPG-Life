@@ -1,31 +1,28 @@
-.rpg-recipe{color:#2b2340;border:1px solid #c7b1da;border-radius:12px;padding:12px 14px;min-width:0;background:#f8f2fc;margin:8px 0}
-.rpg-recipe legend{padding:0 6px;font-weight:750;line-height:1.2}
-.rpg-recipe [hidden]{display:none!important}
-#practiceFormV45 .house-resource-editor45[hidden],#practiceFormV45 label[hidden]{display:none!important}
-.rpg-recipe-content{display:grid;min-width:0;gap:12px;margin-top:12px}
-.rpg-recipe-toggle{display:flex!important;align-items:flex-start!important;justify-content:flex-start!important;gap:10px}
-.rpg-recipe-toggle input{width:auto!important;min-height:auto!important;margin-top:3px}
-.rpg-recipe small{display:block;color:#55446c;line-height:1.35}
-.rpg-recipe-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
-.rpg-recipe-fields>label{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
-.rpg-recipe input,.rpg-recipe textarea,.rpg-recipe select{min-width:0;max-width:100%}
-.rpg-recipe-materials{display:grid;gap:4px;min-width:0}
-.rpg-recipe-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #dfd4e5;min-width:0}
-.rpg-recipe-row:last-child{border-bottom:0}
-.rpg-recipe-material-label,.rpg-recipe-row-inputs{display:flex;gap:6px;align-items:center;min-width:0}
-.rpg-recipe-material-label img{flex:none;object-fit:contain}
-.rpg-recipe-material-label strong{font-size:.92em;display:block;overflow-wrap:anywhere}
-.rpg-recipe-row-inputs{display:grid;grid-template-columns:repeat(2,minmax(53px,1fr)) minmax(64px,.85fr)}
-.rpg-recipe-row-inputs label{display:flex;align-items:stretch;flex-direction:column;font-size:.81em;line-height:1.18}
-.rpg-recipe-row-inputs label input{padding:5px 6px!important}
-.rpg-recipe-row-inputs .rpg-recipe-link{align-items:center;text-align:center}
-.rpg-recipe-row-inputs input[type=checkbox]{width:auto!important;min-height:auto!important}
-.rpg-recipe-forecast{border:1px solid #cdb9de;background:#fffafb;border-radius:9px;padding:10px 12px;min-width:0}
-.rpg-recipe-guidance,.rpg-recipe-affordable{margin:5px 0;color:#3f3556}
-.rpg-recipe-warning{border-left:3px solid #c47731;padding-left:7px;background:#fff3dc}
-.rpg-recipe-periods{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:5px 0}
-.rpg-recipe-periods h3{margin:0 0 3px;font-size:1em}
-.rpg-recipe-periods ul{margin:0;padding:0;list-style:none;font-variant-numeric:tabular-nums}
-.rpg-recipe-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.rpg-recipe-json textarea{font-family:monospace}
-@media(max-width:520px){.rpg-recipe{padding:8px}.rpg-recipe-fields{grid-template-columns:minmax(0,1fr)}.rpg-recipe-row{grid-template-columns:1fr}.rpg-recipe-row-inputs{grid-template-columns:1fr 1fr minmax(85px,.85fr)}}
+#practiceFormV45 [hidden]{display:none!important}
+#practiceFormV45{display:grid;min-width:0;gap:12px}
+#practiceFormV45 label,#practiceFormV45 select,#practiceFormV45 input,#practiceFormV45 textarea{min-width:0;max-width:100%}
+.rpg-practice-fields,.rpg-practice-rewards,.rpg-practice-details,.rpg-practice-advanced,.rpg-practice-materials{display:grid;gap:9px;min-width:0}
+.rpg-practice-fields{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+.rpg-practice-rewards,.rpg-practice-details{color:#2b2340;background:#f8f2fc;border:1px solid #d5c4df;border-radius:12px;padding:12px}
+.rpg-practice-rewards-head{display:grid;grid-template-columns:minmax(0,1fr) min(108px,45%);align-items:end;gap:8px}
+.rpg-practice-rewards-head>strong{align-self:center}
+#practiceFormV45 .rpg-practice-gold{gap:4px}
+.rpg-practice-gold span,.rpg-practice-add{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rpg-practice-gold img{object-fit:contain;width:19px;height:19px}
+.rpg-practice-material{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+#practiceFormV45 .rpg-practice-material label{display:grid;grid-template-columns:28px minmax(0,1fr) min(58px,30%);gap:8px;align-items:center;margin:0}
+.rpg-practice-material img{object-fit:contain;width:28px;height:28px}
+.rpg-practice-material span{overflow-wrap:anywhere}
+#practiceFormV45 .rpg-practice-material input{padding:5px;width:100%}
+.rpg-practice-material button{font-size:1.2em;line-height:1;align-self:stretch}
+.rpg-practice-add label{min-width:min(160px,100%)}
+.rpg-practice-details>summary{cursor:pointer;font-weight:650}
+.rpg-practice-details[open]>summary{margin-bottom:10px}
+.rpg-practice-details p,.rpg-recipe-guidance{margin:0;color:#433452}
+.rpg-recipe-guidance{border-left:3px solid #c47731;padding-left:7px;background:#fff3dc}
+#practiceFormV45 .rpg-practice-check{display:flex;flex-direction:row;align-items:flex-start;justify-content:flex-start;gap:8px}
+#practiceFormV45 .rpg-practice-check input{width:auto;min-height:auto;margin-top:3px}
+#practiceFormV45 small{display:block;color:#55446c;line-height:1.35}
+@media(max-width:520px){.rpg-practice-rewards,.rpg-practice-details{padding:9px}.rpg-practice-fields{grid-template-columns:minmax(0,1fr)}}
+#practiceFormV45 textarea{min-height:60px}
+#practiceFormV45 input[name=rewardGold],#practiceFormV45 .rpg-practice-material input{font-variant-numeric:tabular-nums}

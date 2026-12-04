@@ -44,3 +44,15 @@
 .w-material img{display:block;width:24px;height:24px;object-fit:contain;flex-shrink:0}
 .w-price .w-material{display:inline-flex!important;margin:2px 6px 2px 0}
 .world select{color:#fbedcf;background:#2e3229;border:1px solid #a48a56;border-radius:4px;padding:8px 7px;margin:4px;max-width:100%}
+
+.practice-reward-caption { margin: 0; color: var(--muted, #e1ca9f); }
+.practice-reward-icons { display:flex; flex-wrap:wrap; gap:.3rem .6rem; }
+.practice-reward-icons > span { display:inline-flex; align-items:center; gap:.25rem; padding:.2rem .4rem; border-radius:.4rem; background:#28253d; color:#fff1cf; font-size:.86rem; }
+.practice-reward-icons img { object-fit:contain; }
+.practice-log-note > summary { cursor:pointer; padding:.3rem 0; }
+.practice-log-note textarea { display:block; width:100%; }
+.practice-receipt { position:fixed; z-index:95; inset:auto max(1rem,env(safe-area-inset-right)) max(5rem,calc(env(safe-area-inset-bottom) + 4rem)) auto; display:grid; grid-template-columns:1fr auto; gap:.55rem; width:min(390px,calc(100vw - 2rem)); max-height:50vh; overflow:auto; padding:.85rem 1rem; border:1px solid #cba564; border-radius:.8rem; color:#fff2cf; background:#201c2b; box-shadow:0 12px 30px #0009; }
+.practice-receipt > div { grid-column:1; }
+.practice-receipt .practice-reward-icons { margin-top:.4rem; }
+.practice-receipt [data-receipt-world] { grid-column:1; justify-self:start; }
+.practice-receipt [data-receipt-close] { grid-column:2; grid-row:1; align-self:start; }

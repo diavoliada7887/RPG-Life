@@ -9,31 +9,20 @@ const branchMeta={health:{name:'Здоровье',icon:'✚'},presence:{name:'П
 const practiceBranches=Object.fromEntries(Object.entries(branchMeta).filter(([k])=>k!=='creative'));
 
 function fresh(){return {
+ starterRulesVersion:1,
  wallet:{gold:0,diamonds:0},
- practices:[
-  {id:'train',name:'Тренировка',branches:{health:25},rhythm:{type:'timesWeek',value:5},metrics:['Минут'],variants:[{name:'Интервалка',kcal:200},{name:'Ноги',kcal:150},{name:'Пресс',kcal:0},{name:'Спина',kcal:0},{name:'Верх тела',kcal:0},{name:'МФР',kcal:0}]},
-  {id:'hof',name:'Хоф + отжимания',branches:{health:20},rhythm:{type:'timesWeek',value:5},metrics:['Задержка, сек','Отжимания'],variants:[]},
-  {id:'cold',name:'Закаливание',branches:{health:15},rhythm:{type:'timesWeek',value:5},metrics:['Холод, сек'],variants:[]},
-  {id:'steps',name:'Шаги',branches:{health:30},rhythm:{type:'weeklyAmount',value:60000,unit:'шагов'},metrics:['Шагов'],variants:[],calorieRule:{amount:10000,kcal:300}},
-  {id:'revitonica',name:'Ревитоника',branches:{health:10,presence:30},rhythm:{type:'timesWeek',value:4},metrics:['Минут'],variants:[{name:'Лицо',kcal:0},{name:'Шея',kcal:0},{name:'Осанка',kcal:0},{name:'Декольте',kcal:0}]},
-  {id:'spf',name:'SPF',branches:{presence:18},rhythm:{type:'daily'},metrics:[],variants:[]},
-  {id:'nizoral',name:'Низорал',branches:{presence:12},rhythm:{type:'everyDays',value:14},metrics:[],variants:[]}
- ],
+ practices:globalThis.RPGPracticeTemplates.starter(),
  practiceLogs:[],
- creativeLines:[
-  {id:'sentir',title:'Сентир',kind:'world',types:['Письмо','Редактура','Миростроение','Структура','Исследование','Глоссарий','Другое']},
-  {id:'music',title:'Музыка',kind:'line',types:['Гитара','Вокал','Сочинение','Аранжировка','Запись','Релиз','Другое']},
-  {id:'painting',title:'Живопись',kind:'skill',types:['Практика','Картина','Этюд','Исследование','Другое']},
-  {id:'calligraphy',title:'Каллиграфия',kind:'skill',types:['Практика','Композиция','Эксперимент','Другое']}
- ],
+ creativeLines:[],
  creativeLogs:[],
- creativePractices:[{id:'sentir-writing',lineId:'sentir',type:'Письмо',rhythm:{type:'timesWeek',value:5},effects:['Вдохновение']}],
- projects:[{id:'rpg-life',title:'RPG Life',status:'active',kind:'project'},{id:'patent',title:'Патент на программу',status:'active',kind:'project'}],
- states:[{id:uid(),type:'buff',title:'Чистая полоса',note:'Без алкоголя. Длинный ритм может приносить алмазы.',strength:null}],
- bosses:[{id:'contract251',title:'Муниципальный контракт 251',rank:'epic',deadline:'2026-09-30',targetDate:null,price:892639.20,stages:[{id:'scan',name:'Сканирование',kind:'fixed',total:28888,done:2000,unit:'листов'},{id:'process',name:'Обработка',kind:'fixed',total:28888,done:null,unit:'листов'},{id:'cards',name:'Карточки и загрузка в ГИС',kind:'unknown',done:0,unit:'карточек'}],final:[{id:'ssd-buy',label:'Купить 3 SSD',done:false},{id:'ssd-write',label:'Записать 3 комплекта массива',done:false},{id:'transfer',label:'Передать носители заказчику',done:false},{id:'docs',label:'Сформировать финальные документы и отчёты',done:false}],reward:'Назначить большую награду за убийство босса'}],
- campaigns:[{id:'calbank',title:'Банк дефицита · −10 кг',total:70000,baseDone:2000,transactions:[],unit:'ккал'}],
+ creativePractices:[],
+ projects:[],
+ states:[],
+ buffDefinitions:[{id:'buff-pantry-full',title:'Кладовая полна, милорд',description:'Еда заготовлена на несколько дней. Кладовщик берёт припасы под присмотр.',mode:'all',practiceIds:['meal-prep'],windowDays:1,customRule:'mealPrepStock',rewardGold:0,rewardDiamonds:0,imageData:'assets/rpg/dwarf_supplier_01.png'}],
+ bosses:[],
+ campaigns:[{id:'calbank',title:'Банк калорий',total:70000,baseDone:0,transactions:[],unit:'ккал'}],
  rewards:[{id:uid(),title:'Вкусняшка',currency:'gold',price:120},{id:uid(),title:'Кафешка',currency:'gold',price:300},{id:uid(),title:'Новая игра',currency:'diamonds',price:3},{id:uid(),title:'День анархии',currency:'diamonds',price:5}],
- achievements:[{id:uid(),date:'2026-08-07',title:'Релиз «Гранитной кожи»',tier:'epic'}]
+ achievements:[]
 }}
 let state=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||fresh()}catch{return fresh()}})();
 let view='today',selectedDate=today();
@@ -99,7 +88,7 @@ function iso(d){return d.toISOString().slice(0,10)}
 function weekDates(date){const s=weekStart(date);return Array.from({length:7},(_,i)=>{const d=new Date(s);d.setDate(d.getDate()+i);return iso(d)})}
 function logsForDate(date){return state.practiceLogs.filter(x=>x.date===date)}
 function creativeForDate(date){return state.creativeLogs.filter(x=>x.date===date)}
-function branchPractices(k){return state.practices.filter(p=>Number(p.branches?.[k])>0)}
+function branchPractices(k){return state.practices.filter(p=>!p.archived&&Number(p.branches?.[k])>0)}
 function daysLeft(date){return Math.ceil((new Date(date+'T23:59:59')-new Date())/86400000)}
 function bossThreat(b){const d=daysLeft(b.deadline),fixed=b.stages.filter(s=>s.kind==='fixed'&&s.done!==null),prog=fixed.length?fixed.reduce((n,s)=>n+pct(s.done,s.total),0)/fixed.length:0;if(d<0)return'ФАТАЛИТИ';if(d<=7&&prog<85)return'ярость';if(d<=20&&prog<60)return'агрессивен';return'контролируем'}
 function bank(){return state.campaigns.find(c=>c.id==='calbank')}

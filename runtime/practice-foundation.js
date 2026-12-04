@@ -25,27 +25,7 @@
   const visiblePractice=p=>!p?.hideFromTimeline;
   logsForDate=function(date){return (state.practiceLogs||[]).filter(x=>x.date===date&&visiblePractice(state.practices.find(p=>p.id===x.practiceId)))};
 
-  function practiceDelta(date){
-    const out={inspiration:0,calm:0,energy:0,recognition:0};
-    (state.practiceLogs||[]).filter(l=>l.date===date).forEach(l=>{
-      const p=state.practices.find(x=>x.id===l.practiceId);
-      if(!p)return;
-      Object.keys(out).forEach(k=>out[k]+=Number(p.resourceEffects?.[k]||0));
-    });
-    return out;
-  }
 
-  // Existing resource renderer already knows buffs. Temporarily feed it practice deltas while rendering.
-  const todayBeforeV13=todayView;
-  todayView=function(){
-    state.resources=state.resources||{};
-    const original={};Object.keys(resourceMeta13).forEach(k=>original[k]=Number(state.resources[k]||0));
-    const delta=practiceDelta(selectedDate);
-    Object.keys(resourceMeta13).forEach(k=>state.resources[k]=signed13(original[k]+delta[k]));
-    let html;
-    try{html=todayBeforeV13()}finally{Object.keys(resourceMeta13).forEach(k=>state.resources[k]=original[k])}
-    return html;
-  };
 
   // Hidden practices do not occupy the weekly rhythm card.
   const rhythmBeforeV13=rhythmCard;
@@ -91,7 +71,6 @@
   };
   const signed=n=>Math.max(-20,Math.min(20,Math.round(Number(n)||0)));
   state.resources=state.resources||{};
-  Object.keys(meta).forEach(k=>{if(!Number.isFinite(Number(state.resources[k])))state.resources[k]=0});
   save();
 
   const parseDate=d=>new Date(d+'T12:00:00');
@@ -174,7 +153,7 @@
     }
   });
   // Old manual resource baselines are intentionally retired; resources now start from zero.
-  state.resources={inspiration:0,calm:0,energy:0,recognition:0};
+  state.resources ||= {};
   save();
 
   function activePracticeEffects(date){
@@ -248,7 +227,7 @@
   const ageDays=(date,start)=>Math.floor((parseDate(date)-parseDate(start))/86400000);
   const isSunday=d=>parseDate(d).getDay()===0;
 
-  state.resources={inspiration:0,calm:0,energy:0,recognition:0};
+  state.resources ||= {};
   (state.practices||[]).forEach(p=>{
     p.resourceEffects=p.resourceEffects||{};
     if(p.resourceEffectDays===undefined)p.resourceEffectDays=1;

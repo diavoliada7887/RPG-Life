@@ -2,35 +2,30 @@ const assert=require('node:assert/strict');
 const {houses,buildings,projects,upgrades}=require('../game/catalog.js');
 const {applyNewLogs}=require('../game/practice-recipes.js');
 const E=require('../game/economy.js');
-const config={
- health:[20,{health:8,presence:2}],presence:[10,{presence:4,creative:3}],
- work:[30,{work:8,study:4}],creative:[25,{creative:8,study:2}],
- study:[20,{study:8,publicity:2}],publicity:[15,{publicity:5,creative:3}],
- infrastructure:[30,{infrastructure:10,health:3}]
-};
-const keys=Object.keys(houses);
-const practices=keys.map(id=>({id,name:houses[id],rewardRecipe:{version:1,mode:id==='study'?'minutes':'fixed',
- metric:'Минут',unitSize:id==='study'?30:1,gold:config[id][0],materials:config[id][1],sensitive:id==='health'}}));
+const {starter}=require('../game/practice-templates.js');
+const practices=starter(),keys=Object.keys(houses);
+const policy=(label,weekly,...ids)=>[label,weekly,ids];
 const policies=[
- ['Движение',5,['health','health','health','presence','infrastructure','health']],
- ['Работа',6,['work','work','work','study','work','infrastructure']],
- ['Учёба',5,['study','study','study','study','publicity','creative']],
- ['Творчество',6,['creative','creative','creative','study','publicity','creative']],
- ['Дом',5,['infrastructure','infrastructure','infrastructure','presence','health','infrastructure']],
- ['Равномерно',7,keys],
- ['Нерегулярно',2,['infrastructure','study','work','presence','creative','health','publicity']]
+ policy('Движение',5,'training','walk','balanced-food','recovery','meditation'),
+ policy('Работа',6,'work-task','work-task','important-finish','learning','work-task','cooking'),
+ policy('Учёба',5,'skill','reading','learning','skill','communication','creative-practice'),
+ policy('Творчество',6,'creative-practice','creative-practice','creative-work','reading','public-work','creative-practice'),
+ policy('Дом',5,'meal-prep','housework','cooking','self-care','walk','home-setup'),
+ policy('Разносторонний',7,'training','meditation','work-task','creative-practice','skill','communication','meal-prep'),
+ policy('Нерегулярный',2,'meal-prep','reading','work-task','self-care','creative-practice','walk','public-work'),
+ policy('Активный, весь каталог',14,...practices.map(p=>p.id)),
 ];
 const milestones=[7,30,90,365];
 function run(weekly,weights){
  let s={practices,practiceLogs:[],wallet:{gold:0,diamonds:0},houseResources:Object.fromEntries(keys.map(k=>[k,0])),currencyLedger:[],houseResourceLedger:[]};
- let first=0,firstAdvanced=0,i=0;
+ let first=0,firstAdvanced=0,i=0,complete=0;
  const results=[];
  for(let day=1;day<=365;day++){
   const at=new Date(Date.UTC(2026,0,day)).toISOString(),date=at.slice(0,10);
   const hits=Math.floor(day*weekly/7)-Math.floor((day-1)*weekly/7);
   for(let n=0;n<hits;n++){
    const k=weights[i++%weights.length];
-   s=applyNewLogs(s,{...s,practiceLogs:[...s.practiceLogs,{id:'sim-'+i,practiceId:k,date,metrics:{Минут:30}}]},at);
+   s=applyNewLogs(s,{...s,practiceLogs:[...s.practiceLogs,{id:'sim-'+i,practiceId:k,date,metrics:{'Дней запаса':4}}]},at);
   }
   for(const id of Object.keys(buildings)){
    const built=E.planBuild(s,{id,at});
@@ -44,19 +39,21 @@ function run(weekly,weights){
   for(const id of Object.keys(projects)){
    const p=E.planProject(s,{id,at});if(p.ok){s=p.next;if(!firstAdvanced)firstAdvanced=day;}
   }
+  if(!complete&&Object.keys(s.world?.buildings||{}).length===Object.keys(buildings).length&&
+    (s.world?.operations||[]).filter(o=>['upgrade','project'].includes(o.type)).length===Object.keys(upgrades).length+Object.keys(projects).length)complete=day;
   if(milestones.includes(day)){
    const w=s.world;results.push([Object.keys(w?.buildings||{}).length,
     (w?.operations||[]).filter(o=>['upgrade','project'].includes(o.type)).length]);
   }
   assert.ok(s.wallet.gold>=0&&Object.values(s.houseResources).every(x=>x>=0));
  }
- return {first,firstAdvanced,results,s};
+ return {first,firstAdvanced,complete,results,s};
 }
-console.log('# Баланс рецептов: семь синтетических профилей');
-console.log('\nПрогон использует работающий движок рецептов и строительства, начальный баланс ноль. Расписание условное, цены не меняются по ходу. Торговля не симулируется: нужна для гибкости, а не для прибыли. Нули в таблице не означают, что игроку нужно менять образ жизни.');
-console.log('\n| Профиль | Записей/нед. | Первая стройка, день | Первое улучшение или проект | 7 дн. | 30 дн. | 90 дн. | 365 дн. |\n|---|---:|---:|---:|---:|---:|---:|---:|');
+console.log('# Баланс рецептов: стартовый каталог практик');
+console.log('\nПрогон использует работающий движок рецептов и строительства, начальный баланс ноль. Расписание условное; записи, выплаты и цены берутся из действующих каталогов. Покупаем всё, что становится доступно, без накопления под отдельную цель. Торговля не симулируется: нужна для гибкости, а не для прибыли. Нули в таблице не означают, что игроку нужно менять образ жизни.');
+console.log('\n| Профиль | Записей/нед. | Первая стройка, день | Первое улучшение или проект | 7 дн. | 30 дн. | 90 дн. | 365 дн. | Вся стройка, день |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|');
 for(const [label,weekly,weights] of policies){
  const r=run(weekly,weights);
- console.log('| '+[label,weekly,r.first||'—',r.firstAdvanced||'—',...r.results.map(([a,b])=>a+' зд. / '+b+' продв.')].join(' | ')+' |');
+ console.log('| '+[label,weekly,r.first||'—',r.firstAdvanced||'—',...r.results.map(([a,b])=>a+' зд. / '+b+' продв.'),r.complete||'—'].join(' | ')+' |');
 }
 console.log('\nУ продвинутых сооружений есть альтернативы. Если материал никогда не начисляется, рецепты с ним не собираются напрямую; Маяк даёт убыточный запасной обмен. Улучшения и проекты не нужны для первой стройки в каждом Владении.');

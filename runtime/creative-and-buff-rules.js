@@ -7,45 +7,60 @@
   state.creativeLines=state.creativeLines||[];
 
   const lineById24=id=>state.creativeLines.find(x=>x.id===id);
-  const creativePractices24=lineId=>(state.practices||[]).filter(p=>p.creativeLineId===lineId);
-  const allCreativePractices24=()=>(state.practices||[]).filter(p=>p.creativeLineId);
+  const creativePractices24=lineId=>(state.practices||[]).filter(p=>!p.archived&&p.creativeLineId===lineId);
+  function practiceRewardBadges(p){
+    if(!p.rewardRecipe)return '';
+    const gold=Number(p.rewardRecipe.gold)||0,materials=globalThis.RPGWorldCatalog.materials;
+    return `<span class="practice-template-badges">${gold>0?`<span><img src="assets/currency-gold.png" alt="Золото" title="Золото">${gold}</span>`:''}${Object.entries(materials).map(([id,m])=>{
+      const amount=Number(p.rewardRecipe.materials?.[id])||0;
+      return amount>0?`<span><img src="assets/rpg/resource-icons/${id}.png" alt="${esc(m.name)}" title="${esc(m.name)}">${amount}</span>`:'';
+    }).join('')}</span>`;
+  }
 
-  // Seed a small, deliberately low-pressure starting set. These are floors, not obligations.
-  const seeds24=[
-    {id:'creative-sentir-morning',creativeLineId:'sentir',name:'Утреннее письмо',branches:{creative:20},rhythm:{type:'timesWeek',value:1},metrics:['Слов','Минут'],variants:[],resourceEffects:{inspiration:3},resourceEffectDays:1},
-    {id:'creative-sentir-world',creativeLineId:'sentir',name:'Разработка Сентира',branches:{creative:20},rhythm:{type:'timesWeek',value:1},metrics:['Минут'],variants:[{name:'Обдумывание',kcal:0},{name:'Миростроение',kcal:0},{name:'Структура',kcal:0},{name:'Сцена',kcal:0},{name:'Исследование',kcal:0}],resourceEffects:{inspiration:3},resourceEffectDays:1},
-    {id:'creative-sentir-material',creativeLineId:'sentir',name:'Сбор материала',branches:{creative:15},rhythm:{type:'timesWeek',value:1},metrics:['Минут'],variants:[{name:'Чтение',kcal:0},{name:'Исследование',kcal:0},{name:'Референсы',kcal:0},{name:'Заметки',kcal:0}],resourceEffects:{inspiration:2},resourceEffectDays:1},
-    {id:'creative-music-practice',creativeLineId:'music',name:'Музыкальная практика',branches:{creative:20},rhythm:{type:'timesWeek',value:1},metrics:['Минут'],variants:[{name:'Вокал',kcal:0},{name:'Гитара',kcal:0},{name:'Слух',kcal:0},{name:'Техника',kcal:0}],resourceEffects:{inspiration:2},resourceEffectDays:1},
-    {id:'creative-music-making',creativeLineId:'music',name:'Создание музыки',branches:{creative:20},rhythm:{type:'timesWeek',value:1},metrics:['Минут'],variants:[{name:'Текст',kcal:0},{name:'Мелодия',kcal:0},{name:'Аранжировка',kcal:0},{name:'Запись',kcal:0}],resourceEffects:{inspiration:4},resourceEffectDays:1},
-    {id:'creative-painting-practice',creativeLineId:'painting',name:'Живописная практика',branches:{creative:15},rhythm:{type:'timesWeek',value:1},metrics:['Минут'],variants:[{name:'Практика',kcal:0},{name:'Этюд',kcal:0},{name:'Картина',kcal:0},{name:'Исследование',kcal:0}],resourceEffects:{inspiration:2},resourceEffectDays:1},
-    {id:'creative-calligraphy-practice',creativeLineId:'calligraphy',name:'Каллиграфическая практика',branches:{creative:15},rhythm:{type:'timesWeek',value:1},metrics:['Минут'],variants:[{name:'Практика',kcal:0},{name:'Композиция',kcal:0},{name:'Эксперимент',kcal:0}],resourceEffects:{inspiration:2},resourceEffectDays:1}
-  ];
-  seeds24.forEach(seed=>{
-    if(!(state.practices||[]).some(p=>p.id===seed.id || (p.creativeLineId===seed.creativeLineId&&String(p.name||'').trim().toLowerCase()===seed.name.toLowerCase()))) state.practices.push(seed);
-  });
-  // Old creativePractices remain only as legacy data; the UI no longer creates or reads them as a separate system.
-  save();
-
-  function creativePracticeEditor24(lineId,id=null){
-    const line=lineById24(lineId);if(!line)return;
-    const p=id?state.practices.find(x=>x.id===id):null;
-    const r=p?.rhythm||{type:'timesWeek',value:1};
-    const variants=(p?.variants||[]).map(v=>v.name).join(', ');
-    openModal(`<div class="modal-head"><div><div class="v2-kicker">${esc(line.title)}</div><h2>${p?'Изменить практику':'Новая практика'}</h2></div><button class="close">×</button></div><form id="creativePracticeForm24"><label>Название<input name="name" required value="${esc(p?.name||'')}"></label><label>Мягкий минимум<select name="rhythmType"><option value="timesWeek" ${r.type==='timesWeek'?'selected':''}>раз в неделю</option><option value="weeklyAmount" ${r.type==='weeklyAmount'?'selected':''}>объём за неделю</option><option value="daily" ${r.type==='daily'?'selected':''}>ежедневно</option><option value="soft" ${r.type==='soft'?'selected':''}>без минимума</option></select></label><div class="form-grid"><label>Минимум<input name="rhythmValue" type="number" min="1" value="${Math.max(1,Number(r.value||1))}"></label><label>Единица для объёма<input name="rhythmUnit" value="${esc(r.unit||'')}"></label></div><label>Варианты через запятую<input name="variants" value="${esc(variants)}" placeholder="Практика, исследование, набросок"></label><label>Метрики через запятую<input name="metrics" value="${esc((p?.metrics||['Минут']).join(', '))}" placeholder="Минут, Слов"></label><div class="form-grid"><label>Вдохновение<input name="inspiration" type="number" min="0" max="20" value="${Number(p?.resourceEffects?.inspiration||2)}"></label><label>Вес в Творчестве<input name="weight" type="number" min="1" max="100" value="${Number(p?.branches?.creative||15)}"></label></div><div class="modal-actions">${p?'<button type="button" class="danger-soft" id="deleteCreativePractice24">Удалить</button>':''}<button class="primary">Сохранить</button></div></form>`);
-    const form=document.querySelector('#creativePracticeForm24');
-    form.onsubmit=e=>{e.preventDefault();const f=new FormData(form),type=f.get('rhythmType')||'timesWeek';const rhythm=type==='soft'?{type:'soft'}:type==='daily'?{type:'daily'}:{type,value:Math.max(1,Number(f.get('rhythmValue'))||1),...(type==='weeklyAmount'?{unit:String(f.get('rhythmUnit')||'').trim()}: {})};const target=p||{id:uid()};Object.assign(target,{creativeLineId:lineId,name:String(f.get('name')||'').trim(),branches:{...(target.branches||{}),creative:Math.max(1,Number(f.get('weight'))||15)},rhythm,metrics:String(f.get('metrics')||'').split(',').map(x=>x.trim()).filter(Boolean),variants:String(f.get('variants')||'').split(',').map(x=>x.trim()).filter(Boolean).map(name=>({name,kcal:0})),resourceEffects:{...(target.resourceEffects||{}),inspiration:Math.max(0,Number(f.get('inspiration'))||0)},resourceEffectDays:1});if(!p)state.practices.push(target);save();document.querySelector('#modal').close();render()};
-    document.querySelector('#deleteCreativePractice24')?.addEventListener('click',()=>{if(confirm('Удалить эту практику? Старые записи останутся в истории.')){state.practices=state.practices.filter(x=>x.id!==p.id);save();document.querySelector('#modal').close();render()}});
+  function practiceOption24(p){
+    return `<div class="activity-option"><button class="activity-log" data-practice="${esc(p.id)}"><b>${esc(p.name)}</b>${p.rhythm?.type!=='soft'||p.hideFromTimeline?`<small>${p.hideFromTimeline?'тихая практика · ':''}${rhythmLabel(p.rhythm)}</small>`:''}${practiceRewardBadges(p)}</button><button class="activity-edit" data-edit-practice="${esc(p.id)}" aria-label="Настроить: ${esc(p.name)}">⚙</button></div>`;
   }
 
   practiceMenus=function(){
-    const normal=Object.entries(practiceBranches).map(([k,m])=>{const ps=branchPractices(k);return `<details class="activity-menu"><summary><span>${m.icon}</span><b>${m.name}</b><small>${ps.length} практик</small></summary><div class="activity-menu-body">${ps.map(p=>`<div class="activity-option"><button class="activity-log" data-practice="${p.id}"><b>${esc(p.name)}</b><small>${rhythmLabel(p.rhythm)}</small></button><button class="activity-edit" data-edit-practice="${p.id}">⚙</button></div>`).join('')||'<div class="empty-v2">Пока пусто.</div>'}<button class="add-inside" data-add-practice="${k}">＋ добавить практику</button></div></details>`}).join('');
-    const creative=`<details class="activity-menu creative-menu creative-practices24"><summary><span>✒</span><b>Творчество</b><small>${allCreativePractices24().length} практик</small></summary><div class="activity-menu-body creative-lines24">${state.creativeLines.map(line=>{const ps=creativePractices24(line.id);return `<details class="creative-line24"><summary><b>${esc(line.title)}</b><small>${ps.length} практик</small><span>▾</span></summary><div>${ps.map(p=>`<div class="activity-option"><button class="activity-log" data-practice="${p.id}"><b>${esc(p.name)}</b><small>${rhythmLabel(p.rhythm)}</small></button><button class="activity-edit" data-edit-creative-practice24="${p.id}" data-line24="${line.id}">⚙</button></div>`).join('')||'<div class="empty-v2">Пока пусто.</div>'}<button class="add-inside" data-add-creative-practice24="${line.id}">＋ добавить практику</button></div></details>`}).join('')}<button class="add-inside" id="addCreativeLine">＋ добавить линию</button></div></details>`;
-    return `<div class="activity-menus">${normal}${creative}</div>`;
+    const practiceGroups=Object.entries(branchMeta).map(([k,m])=>{
+      const ps=branchPractices(k).filter(p=>k!=='creative'||!p.creativeLineId||!lineById24(p.creativeLineId));
+      const lines=k==='creative'?state.creativeLines:[];
+      return `<details class="activity-menu ${k==='creative'?'creative-menu':''}" ${k==='health'&&!state.practiceLogs.length&&ps.length?'open':''}><summary><span>${m.icon}</span><b>${m.name}</b><small>${ps.length+(lines.length?lines.reduce((n,l)=>n+creativePractices24(l.id).length,0):0)}</small></summary><div class="activity-menu-body ${lines.length?'creative-lines24':''}">${ps.map(practiceOption24).join('')||'<div class="empty-v2">Пока пусто.</div>'}<button class="add-inside" data-add-practice="${k}">＋ добавить практику</button>${lines.map(line=>{
+        const linked=creativePractices24(line.id);
+        return `<details class="creative-line24"><summary><b>${esc(line.title)}</b><small>${linked.length} практик</small><span>▾</span></summary><div>${linked.map(practiceOption24).join('')||'<div class="empty-v2">Пока пусто.</div>'}<button class="add-inside" data-add-creative-practice24="${esc(line.id)}">＋ добавить практику к линии</button></div></details>`;
+      }).join('')}${k==='creative'?'<button class="add-inside" id="addCreativeLine">＋ добавить линию</button>':''}</div></details>`;
+    }).join('');
+    return `<p class="practice-library-intro">Выбери то, что уже сделал. Золото и материалы пригодятся для построек в «Мире».</p><div class="activity-menus">${practiceGroups}</div><button type="button" class="soft practice-library-button" data-open-practice-library>Библиотека практик</button>`;
   };
+
+  function practiceLibrary24(){
+    const templates=globalThis.RPGPracticeTemplates;
+    const houses=globalThis.RPGWorldCatalog.houses;
+    const archived=state.practices.filter(p=>p.archived);
+    const groups=Object.entries(houses).map(([key,title])=>`<section class="practice-library-group"><h3>${esc(title)}</h3>${
+      Object.values(templates.catalog).filter(t=>t.house===key).map(t=>{
+        const existing=state.practices.some(p=>p.templateId===t.id&&!p.archived);
+        return `<div class="practice-library-row"><div><b>${esc(t.name)}</b>${practiceRewardBadges(templates.create(t.id))}</div><button class="soft" type="button" data-new-from-template="${t.id}" aria-label="${existing?'Сделать копию: ':'Добавить: '}${esc(t.name)}">${existing?'Создать копию':'Добавить'}</button></div>`;
+      }).join('')
+    }</section>`).join('');
+    openModal(`<div class="modal-head"><div><div class="v2-kicker">Библиотека</div><h2>Готовые практики</h2></div><button type="button" class="close" aria-label="Закрыть">×</button></div><p class="practice-library-intro">Готовую практику можно изменить перед добавлением. Свои архивные практики можно вернуть вместе с настройками.</p>${archived.length?`<section class="practice-library-group"><h3>Архив</h3>${archived.map(p=>`<div class="practice-library-row"><b>${esc(p.name)}</b><button type="button" class="soft" data-restore-practice="${esc(p.id)}" aria-label="Вернуть: ${esc(p.name)}">Вернуть</button></div>`).join('')}</section>`:''}${groups}`);
+    const modal=document.querySelector('#modal');
+    modal.querySelectorAll('[data-new-from-template]').forEach(button=>button.onclick=()=>{
+      const template=templates.create(button.dataset.newFromTemplate,uid());
+      if(!template)return;
+      modal.close();
+      openPracticeEditor(null,template.housePrimary,template);
+    });
+    modal.querySelectorAll('[data-restore-practice]').forEach(button=>button.onclick=()=>{
+      const p=state.practices.find(item=>item.id===button.dataset.restorePractice&&item.archived);
+      if(!p)return;
+      delete p.archived;save();modal.close();render();toast(`Практика «${p.name}» возвращена`);
+    });
+  }
 
   rhythmCard=function(){
     const dates=weekDates(selectedDate);
-    const rows=(state.practices||[]).filter(p=>p.rhythm?.type!=='soft').map(p=>{const logs=(state.practiceLogs||[]).filter(l=>dates.includes(l.date)&&l.practiceId===p.id);let value='';if(p.rhythm.type==='weeklyAmount'){const metric=p.metrics?.[0];const sum=logs.reduce((n,l)=>n+Number((metric&&l.metrics?.[metric])||l.amount||0),0);value=`${sum.toLocaleString('ru-RU')} / ${Number(p.rhythm.value).toLocaleString('ru-RU')} ${p.rhythm.unit||''}`}else if(p.rhythm.type==='timesWeek')value=`${new Set(logs.map(l=>l.date)).size} / ${p.rhythm.value}`;else if(p.rhythm.type==='daily')value=`${new Set(logs.map(l=>l.date)).size} / 7`;else{const last=[...(state.practiceLogs||[])].filter(l=>l.practiceId===p.id&&l.date<=selectedDate).sort((a,b)=>b.date.localeCompare(a.date))[0];value=last?`последний раз ${fmt(last.date)}`:'ещё не отмечено'}const line=p.creativeLineId?lineById24(p.creativeLineId):null;return `<div class="rhythm-row"><div><b>${line?`${esc(line.title)} · `:''}${esc(p.name)}</b><small>${rhythmLabel(p.rhythm)}</small></div><strong>${value}</strong></div>`}).join('');
+    const rows=(state.practices||[]).filter(p=>!p.archived&&!p.hideFromTimeline&&p.rhythm?.type!=='soft').map(p=>{const logs=(state.practiceLogs||[]).filter(l=>dates.includes(l.date)&&l.practiceId===p.id);let value='';if(p.rhythm.type==='weeklyAmount'){const metric=p.metrics?.[0];const sum=logs.reduce((n,l)=>n+Number((metric&&l.metrics?.[metric])||l.amount||0),0);value=`${sum.toLocaleString('ru-RU')} / ${Number(p.rhythm.value).toLocaleString('ru-RU')} ${p.rhythm.unit||''}`}else if(p.rhythm.type==='timesWeek')value=`${new Set(logs.map(l=>l.date)).size} / ${p.rhythm.value}`;else if(p.rhythm.type==='daily')value=`${new Set(logs.map(l=>l.date)).size} / 7`;else{const last=[...(state.practiceLogs||[])].filter(l=>l.practiceId===p.id&&l.date<=selectedDate).sort((a,b)=>b.date.localeCompare(a.date))[0];value=last?`последний раз ${fmt(last.date)}`:'ещё не отмечено'}const line=p.creativeLineId?lineById24(p.creativeLineId):null;return `<div class="rhythm-row"><div><b>${line?`${esc(line.title)} · `:''}${esc(p.name)}</b><small>${rhythmLabel(p.rhythm)}</small></div><strong>${value}</strong></div>`}).join('');
     return rows||'<div class="empty-v2">Пока нет ритмов.</div>';
   };
 
@@ -66,35 +81,9 @@
   const bind24=bind;
   bind=function(){
     bind24();
-    document.querySelectorAll('[data-add-creative-practice24]').forEach(x=>x.onclick=()=>creativePracticeEditor24(x.dataset.addCreativePractice24));
-    document.querySelectorAll('[data-edit-creative-practice24]').forEach(x=>x.onclick=()=>creativePracticeEditor24(x.dataset.line24,x.dataset.editCreativePractice24));
+    document.querySelectorAll('[data-open-practice-library]').forEach(x=>x.onclick=practiceLibrary24);
   };
 
-  render();
-})();
-;
-
-/* Источник: gameplay-v25.js */
-// RPG Life v25 — make creative practice defaults survive cloud state hydration
-(function(){
-  const defaults25=[
-    {id:'creative-sentir-morning',creativeLineId:'sentir',name:'Утреннее письмо',branches:{creative:20},rhythm:{type:'timesWeek',value:1},metrics:['Слов','Минут'],variants:[],resourceEffects:{inspiration:3},resourceEffectDays:1},
-    {id:'creative-sentir-world',creativeLineId:'sentir',name:'Разработка Сентира',branches:{creative:20},rhythm:{type:'timesWeek',value:1},metrics:['Минут'],variants:[{name:'Обдумывание',kcal:0},{name:'Миростроение',kcal:0},{name:'Структура',kcal:0},{name:'Сцена',kcal:0},{name:'Исследование',kcal:0}],resourceEffects:{inspiration:3},resourceEffectDays:1},
-    {id:'creative-sentir-material',creativeLineId:'sentir',name:'Сбор материала',branches:{creative:15},rhythm:{type:'timesWeek',value:1},metrics:['Минут'],variants:[{name:'Чтение',kcal:0},{name:'Исследование',kcal:0},{name:'Референсы',kcal:0},{name:'Заметки',kcal:0}],resourceEffects:{inspiration:2},resourceEffectDays:1},
-    {id:'creative-music-practice',creativeLineId:'music',name:'Музыкальная практика',branches:{creative:20},rhythm:{type:'timesWeek',value:1},metrics:['Минут'],variants:[{name:'Вокал',kcal:0},{name:'Гитара',kcal:0},{name:'Слух',kcal:0},{name:'Техника',kcal:0}],resourceEffects:{inspiration:2},resourceEffectDays:1},
-    {id:'creative-music-making',creativeLineId:'music',name:'Создание музыки',branches:{creative:20},rhythm:{type:'timesWeek',value:1},metrics:['Минут'],variants:[{name:'Текст',kcal:0},{name:'Мелодия',kcal:0},{name:'Аранжировка',kcal:0},{name:'Запись',kcal:0}],resourceEffects:{inspiration:4},resourceEffectDays:1},
-    {id:'creative-painting-practice',creativeLineId:'painting',name:'Живописная практика',branches:{creative:15},rhythm:{type:'timesWeek',value:1},metrics:['Минут'],variants:[{name:'Практика',kcal:0},{name:'Этюд',kcal:0},{name:'Картина',kcal:0},{name:'Исследование',kcal:0}],resourceEffects:{inspiration:2},resourceEffectDays:1},
-    {id:'creative-calligraphy-practice',creativeLineId:'calligraphy',name:'Каллиграфическая практика',branches:{creative:15},rhythm:{type:'timesWeek',value:1},metrics:['Минут'],variants:[{name:'Практика',kcal:0},{name:'Композиция',kcal:0},{name:'Эксперимент',kcal:0}],resourceEffects:{inspiration:2},resourceEffectDays:1}
-  ];
-  function ensure25(){
-    state.practices=state.practices||[];
-    let changed=false;
-    defaults25.forEach(seed=>{if(!state.practices.some(p=>p.id===seed.id||(p.creativeLineId===seed.creativeLineId&&String(p.name||'').trim().toLowerCase()===seed.name.toLowerCase()))){state.practices.push(JSON.parse(JSON.stringify(seed)));changed=true}});
-    return changed;
-  }
-  const previousRender25=render;
-  render=function(){if(ensure25())save();return previousRender25()};
-  if(ensure25())save();
   render();
 })();
 ;
@@ -108,7 +97,6 @@
   const iso27=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const shift27=(date,n)=>{const d=parse27(date);d.setDate(d.getDate()+n);return iso27(d)};
   const age27=(date,start)=>Math.floor((parse27(date)-parse27(start))/DAY);
-  const resources27={inspiration:{name:'Вдохновение',icon:'✦'},calm:{name:'Спокойствие',icon:'☾'},energy:{name:'Энергия',icon:'⚡'},recognition:{name:'Узнавание',icon:'◈'}};
 
   state.buffDefinitions=state.buffDefinitions||[];
   state.currencyLedger=state.currencyLedger||[];
@@ -117,13 +105,10 @@
   function ensureRules27(){
     let changed=false;
     const clean=state.buffDefinitions.find(b=>b.id==='buff-clean-start'||String(b.title||'').trim().toLowerCase()==='чистый старт');
-    if(clean&&Number(clean.startOffsetDays)!==1){clean.startOffsetDays=1;changed=true}
+    if(clean&&clean.startOffsetDays===undefined){clean.startOffsetDays=1;changed=true}
     const pretty=state.buffDefinitions.find(b=>b.id==='buff-pretty'||String(b.title||'').trim().toLowerCase()==='красотка');
     if(pretty&&pretty.startOffsetDays===undefined){pretty.startOffsetDays=0;changed=true}
     state.buffDefinitions.forEach(b=>{if(b.startOffsetDays===undefined){b.startOffsetDays=0;changed=true}});
-    if(!state.buffDefinitions.some(b=>b.id==='buff-slim'||String(b.title||'').trim().toLowerCase()==='стройняшка')){
-      state.buffDefinitions.push({id:'buff-slim',title:'Стройняшка',description:'За последние 7 дней накоплен дефицит не меньше 1200 ккал. Баф скользит вместе с окном недели и держится до четырёх дней после последнего подходящего окна.',mode:'auto',customRule:'slimWeek',practiceIds:[],windowDays:7,startOffsetDays:0,durationDays:4,resourceEffects:{},rewardGold:0,rewardDiamonds:0,imageData:''});changed=true;
-    }
     return changed;
   }
 
@@ -148,7 +133,7 @@
     if(b.customRule==='slimWeek')return !!slimAnchor27(date);
     const offset=Math.max(0,Number(b.startOffsetDays||0)),triggerDate=shift27(date,-offset);
     if(b.customRule==='mealPrepStock'){
-      const pid=(b.practiceIds||[])[0]||'meal-prep',log=[...(state.practiceLogs||[])].filter(l=>l.practiceId===pid&&l.date<=triggerDate).sort((a,z)=>z.date.localeCompare(a.date))[0];if(!log)return false;
+      const log=latestMealPrepLog(b,triggerDate);if(!log)return false;
       const days=Math.max(0,Number(log.metrics?.['Дней запаса']||0)),age=age27(triggerDate,log.date);return days>0&&age>=0&&age<days;
     }
     if(b.customRule==='clothesWeek'){
@@ -163,7 +148,7 @@
     const days=Math.max(1,Number(b.windowDays||1)),hit=id=>!!latest27(id,triggerDate,days);
     return b.mode==='any'?ids.some(hit):ids.every(hit);
   }
-  function effect27(b){const bits=[];Object.entries(resources27).forEach(([k,m])=>{const n=Number(b.resourceEffects?.[k]||0);if(n)bits.push(`${m.icon} ${m.name} ${n>0?'+':''}${n}`)});if(Number(b.rewardGold||0))bits.push(`+${Number(b.rewardGold)} G`);if(Number(b.rewardDiamonds||0))bits.push(`+${Number(b.rewardDiamonds)} D`);return bits.join(' · ')}
+  function effect27(b){const bits=[];if(Number(b.rewardGold||0))bits.push(`+${Number(b.rewardGold)} G`);if(Number(b.rewardDiamonds||0))bits.push(`+${Number(b.rewardDiamonds)} D`);return bits.join(' · ')}
   function thumb27(b){return `<span class="active-buff-thumb27">${b.imageData?`<img src="${b.imageData}" alt="">`:'✦'}</span>`}
 
   function ledgerPush27(key,title,gold,diamonds,date=localDate27()){
@@ -173,7 +158,8 @@
     state.currencyLedger.push({id:uid(),ledgerKey:key,date,at:new Date().toISOString(),kind:'deficit',sourceId:'calbank',title,gold:Number(gold||0),diamonds:Number(diamonds||0)});return true;
   }
   function settleDeficitMilestones27(){
-    if(typeof bankBurned!=='function')return false;
+    // Do not gamify calorie restriction for new profiles. Existing milestone ledgers are unchanged.
+    if(state.starterRulesVersion||typeof bankBurned!=='function')return false;
     const total=Math.max(0,Math.floor(bankBurned())),goldLevel=Math.floor(total/1000),diamondLevel=Math.floor(total/7000);let changed=false;
     let g=Math.max(0,Number(state.currencyMilestones.deficitGold1000||0));
     while(g<goldLevel){g++;changed=ledgerPush27(`deficit-gold:${g}`,`Дефицит · ${g*1000} ккал`,50,0)||changed}state.currencyMilestones.deficitGold1000=Math.max(g,goldLevel);
@@ -262,10 +248,10 @@
   function backfill28(){let changed=false;(state.buffClaims||[]).forEach(c=>{const gold=Math.max(0,Number(c.gold||0)),diamonds=Math.max(0,Number(c.diamonds||0));if(!gold&&!diamonds)return;const key=`legacy-claim:${c.id||c.key}`;if(state.currencyLedger.some(x=>x.ledgerKey===key||x.ledgerKey===`claim:${c.id}`))return;const b=(state.buffDefinitions||[]).find(x=>x.id===c.buffId);state.currencyLedger.push({id:uid(),ledgerKey:key,date:c.date||localDate28(),at:c.at||`${c.date||localDate28()}T12:00:00`,kind:'buff',sourceId:c.buffId||'',title:`Баф · ${b?.title||'награда'}`,gold,diamonds,backfilled:true});changed=true});return changed}
   function latest28(pid,date,days){return [...(state.practiceLogs||[])].filter(l=>l.practiceId===pid&&l.date<=date&&age28(date,l.date)>=0&&age28(date,l.date)<days).sort((a,b)=>b.date.localeCompare(a.date))[0]||null}
   function activation28(b,date){
-    if(b.customRule==='slimWeek')return null;
+    if(b.customRule==='slimWeek'||b.conditionKind==='daysPerWeek'||(b.startDate&&date<b.startDate))return null;
     const offset=Math.max(0,Number(b.startOffsetDays||0)),triggerDate=shift28(date,-offset);
     if(b.customRule==='mealPrepStock'){
-      const pid=(b.practiceIds||[])[0]||'meal-prep',log=[...(state.practiceLogs||[])].filter(l=>l.practiceId===pid&&l.date<=triggerDate).sort((a,z)=>z.date.localeCompare(a.date))[0];if(!log)return null;const days=Math.max(0,Number(log.metrics?.['Дней запаса']||0)),age=age28(triggerDate,log.date);if(!(days>0&&age>=0&&age<days))return null;return {signature:`mealPrepStock:${log.id||log.date}`,date};
+      const log=latestMealPrepLog(b,triggerDate);if(!log)return null;const days=Math.max(0,Number(log.metrics?.['Дней запаса']||0)),age=age28(triggerDate,log.date);if(!(days>0&&age>=0&&age<days))return null;return {signature:`mealPrepStock:${log.id||log.date}`,date};
     }
     if(b.customRule==='clothesWeek'){
       const pid=(b.practiceIds||[])[0]||'clothes-week',log=[...(state.practiceLogs||[])].filter(l=>l.practiceId===pid&&l.date<=triggerDate&&age28(triggerDate,l.date)>=0&&age28(triggerDate,l.date)<7).sort((a,z)=>z.date.localeCompare(a.date))[0];if(!log)return null;const opts=new Set(log.options||[]);if(!['Выстирана','Поглажена','Развешена'].every(x=>opts.has(x)))return null;return {signature:`clothesWeek:${log.id||log.date}`,date};
@@ -298,19 +284,6 @@
   state.buffDefinitions=state.buffDefinitions||[];
   state.states=state.states||[];
 
-  const writerSeed29={id:'buff-writer',title:'Ты — писатель!',description:'Сентир был живой работой как минимум в пяти разных днях за последние семь дней. Любая работа над линией считается.',mode:'manual',practiceIds:[],windowDays:7,startOffsetDays:0,resourceEffects:{},rewardGold:0,rewardDiamonds:0,imageData:''};
-  const writerStrongSeed29={id:'buff-writer-strong',title:'Голос набрал силу',description:'Писательская неделя усилена объёмом: работа над Сентиром шла минимум пять дней, а за последние семь дней написано не меньше 5000 слов.',mode:'manual',practiceIds:[],windowDays:7,startOffsetDays:0,resourceEffects:{},rewardGold:0,rewardDiamonds:0,imageData:''};
-
-  function ensureWriterBuffs29(){
-    let changed=false;
-    [writerSeed29,writerStrongSeed29].forEach(seed=>{
-      if(!state.buffDefinitions.some(b=>b.id===seed.id)){
-        state.buffDefinitions.push(JSON.parse(JSON.stringify(seed)));changed=true;
-      }
-    });
-    return changed;
-  }
-
   function sentirStats29(date=localDate29()){
     const from=shift29(date,-6),days=new Set();let words=0;
     const sentirPracticeIds=new Set((state.practices||[]).filter(p=>p.creativeLineId==='sentir').map(p=>p.id));
@@ -328,7 +301,9 @@
   }
 
   function syncWriterState29(){
-    const stats=sentirStats29(),strong=stats.days>=5&&stats.words>=5000,basic=stats.days>=5;
+    const ids=new Set((state.buffDefinitions||[]).map(b=>b.id));
+    if(!ids.has('buff-writer')&&!ids.has('buff-writer-strong'))return false;
+    const stats=sentirStats29(),strong=ids.has('buff-writer-strong')&&stats.days>=5&&stats.words>=5000,basic=ids.has('buff-writer')&&stats.days>=5;
     const before=JSON.stringify((state.states||[]).filter(s=>s.buffId==='buff-writer'||s.buffId==='buff-writer-strong'));
     state.states=(state.states||[]).filter(s=>s.buffId!=='buff-writer'&&s.buffId!=='buff-writer-strong');
     if(strong){
@@ -352,13 +327,11 @@
 
   const renderBefore29=render;
   render=function(){
-    let changed=ensureWriterBuffs29();
-    if(syncWriterState29())changed=true;
-    if(changed)save();
+    if(syncWriterState29())save();
     return renderBefore29();
   };
 
-  let changed=ensureWriterBuffs29();if(syncWriterState29())changed=true;if(changed)save();
+  if(syncWriterState29())save();
   render();
 })();
 ;

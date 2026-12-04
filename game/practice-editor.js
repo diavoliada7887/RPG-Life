@@ -1,281 +1,198 @@
 (function(root){
   'use strict';
   const HOUSE_KEYS=['health','presence','work','creative','study','publicity','infrastructure'];
-  const EFFECT_KEYS=['inspiration','calm','energy','recognition'];
   const MATERIAL_NAMES={health:'Живокамень',presence:'Тихостекло',work:'Горновая руда',creative:'Искронить',study:'Мнемокристалл',publicity:'Эхоянтарь',infrastructure:'Древесина'};
-  const MODES=[['fixed','Фиксированная награда за выполненную запись'],['minutes','По полным отрезкам времени'],['volume','По полным порциям заданного объёма'],['checklist','Чек-лист: всё выполнено'],['once','Разовое достижение'],['goal','Накопительная цель']];
-  const LEVELS={
-    small:{label:'Малое действие',gold:[0,12],materials:[0,5]},
-    ordinary:{label:'Обычная практика',gold:[8,32],materials:[2,14]},
-    significant:{label:'Значительное усилие',gold:[18,60],materials:[5,27]},
-    major:{label:'Крупный результат',gold:[30,120],materials:[8,50]},
-    legendary:{label:'Легендарное достижение',gold:[50,250],materials:[12,100]}
-  };
-  const MODE_CODES=new Set(MODES.map(([code])=>code));
+  const MODES=[['fixed','Фиксированная награда'],['minutes','По времени'],['volume','По объёму'],['checklist','Чек-лист'],['once','Разовое достижение'],['goal','Накопительная цель']];
+  const RHYTHMS=[['soft','Без расписания'],['timesWeek','Несколько раз в неделю'],['daily','Ежедневно'],['everyDays','Раз в несколько дней'],['weeklyAmount','Объём за неделю']];
+  const modeKeys=new Set(MODES.map(([code])=>code));
   const measured=mode=>['minutes','volume','goal'].includes(mode);
   const number=(x,max=99999,min=0)=>Math.max(min,Math.min(max,Math.floor(Number(x)||0)));
   const clean=(x,max)=>String(x??'').trim().slice(0,max);
+  const list=x=>String(x||'').split(/[;,]/).map(y=>y.trim()).filter(Boolean);
   const find=(form,key)=>form.elements.namedItem(key);
   const field=(form,key)=>find(form,key)?.value;
   const set=(form,key,value)=>{const el=find(form,key);if(el)el.value=value??'';};
-  const enabled=form=>!!find(form,'recipeEnabled')?.checked;
+  const checked=(form,key)=>!!find(form,key)?.checked;
+  const fmtNumber=n=>new Intl.NumberFormat('ru-RU').format(n);
+  const make=(tag,value,className)=>{const n=document.createElement(tag);if(value!=null)n.textContent=value;if(className)n.className=className;return n;};
   const catalog=()=>root.RPGWorldCatalog||{};
-  const labels=()=>catalog().houses||{};
-  const isSensitive=form=>field(form,'housePrimary')==='health'||!!find(form,'recipeSensitive')?.checked;
-  const metricDefault=mode=>mode==='minutes'?'Минут':'';
-  const fmtNumber=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(n);
-  const make=(tag,text,className)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(className)n.className=className;return n;};
-  const guardWord='Предупреждение';
-  const maxGrantLabel='Лимит оплачиваемых единиц за день';
-  function optMarkup(items){return items.map(([id,text])=>'<option value="'+id+'">'+text+'</option>').join('');}
-  function markup(){
-    return `<fieldset class="rpg-recipe" aria-label="Конструктор награды за практику">
-      <legend>Рецепт практики</legend>
-      <label class="rpg-recipe-toggle"><input type="checkbox" name="recipeEnabled"><span><strong>Настроить свой рецепт награды</strong><small>Любые материалы, условия выполнения и прогноз. Если не включать, действует обычная настройка практики.</small></span></label>
-      <div class="rpg-recipe-content" hidden>
-        <div class="rpg-recipe-fields">
-          <label>Описание<textarea name="recipeDescription" rows="2" maxlength="600" placeholder="Например, повторить слова и поговорить вслух"></textarea></label>
-          <label>Что считается выполнением<textarea name="recipeCompletion" rows="2" maxlength="600" placeholder="Например, 30 минут осознанной практики"></textarea></label>
-        </div>
-        <div class="rpg-recipe-fields">
-          <label>Как начислять<select name="recipeMode">${optMarkup(MODES)}</select></label>
-          <label>Масштаб действия<select name="recipeDifficulty">${optMarkup(Object.entries(LEVELS).map(([id,v])=>[id,v.label]))}</select></label>
-          <label>Обычная длительность (мин)<input name="recipeSuggestedMinutes" type="number" min="0" max="1440" step="1" value="0"></label>
-          <label>Полноценных выполнений в неделю для прогноза<input name="recipeWeeklyTarget" type="number" min="0" max="1000" step="1" value="1"></label>
-        </div>
-        <div class="rpg-recipe-fields rpg-recipe-measured" hidden>
-          <label>Название показателя в записи<input name="recipeMetric" maxlength="80" placeholder="Минут, Слов, Страниц"></label>
-          <label><span class="rpg-recipe-unit-label">Размер оплачиваемой порции</span><input name="recipeUnitSize" type="number" min="1" max="100000" step="1" value="30"></label>
-        </div>
-        <div class="rpg-recipe-fields">
-          <label>${maxGrantLabel}<input name="recipeMaxUnits" type="number" min="0" max="24" step="1" value="0"><small>0 = без своего лимита. Фактические записи сохраняются даже после лимита.</small></label>
-          <label class="rpg-recipe-toggle"><input type="checkbox" name="recipeSensitive"><span>Чувствительная практика<small>Дом Тела защищён автоматически. Отметь здесь также чувствительные пищевые и другие практики: не более одной оплаченной единицы в день.</small></span></label>
-        </div>
-        <div class="rpg-recipe-heading"><div><strong>Материалы за одно выполнение</strong><small>Поставь нужное количество рядом с любым материалом. Связь с Домом и его опыт настраиваются отдельно. Основной Дом уже учтён.</small></div></div>
-        <div class="rpg-recipe-materials"></div>
-        <section class="rpg-recipe-forecast" aria-label="Прогноз накоплений">
-          <div class="rpg-recipe-stats"><strong class="rpg-recipe-sum"></strong><p class="rpg-recipe-guidance" role="status"></p></div>
-          <div class="rpg-recipe-periods"><div><h3>За неделю</h3><ul class="rpg-recipe-week"></ul></div><div><h3>За 30 дней</h3><ul class="rpg-recipe-month"></ul></div></div>
-          <p class="rpg-recipe-affordable"></p>
-          <small>Прогноз предполагает одну оплачиваемую единицу за выполнение, выбранный ритм и отсутствие других трат. Состояния не тратятся на стройку.</small>
-        </section>
-        <div class="rpg-recipe-tools"><button type="button" class="soft" data-recipe-copy>Копировать конфигурацию практики</button><small class="rpg-recipe-copy-status" role="status"></small></div>
-        <label class="rpg-recipe-json" hidden>Конфигурация для копирования<textarea rows="5" readonly></textarea></label>
+  function fillOptions(select,items){select.replaceChildren(...items.map(([id,text])=>{const option=make('option',text);option.value=id;return option;}));}
+  function markup(existing){
+    return `<form id="practiceFormV45" class="rpg-practice-form">
+      <label>Название<input name="name" required maxlength="250"></label>
+      <label>Что считается выполнением<textarea name="recipeCompletion" rows="2" maxlength="600" placeholder="Например, прочитать главу или 20 минут книги"></textarea></label>
+      <div class="rpg-practice-fields">
+        <label>Желаемый ритм<select name="rhythmType"></select></label>
+        <label data-rhythm-number hidden><span>Число</span><input name="rhythmValue" type="number" min="1" max="100000" value="1"></label>
+        <label data-rhythm-unit hidden>Единица измерения<input name="unit" maxlength="80"></label>
       </div>
-    </fieldset>`;
+      <section class="rpg-practice-rewards" aria-label="Награда за выполнение">
+        <div class="rpg-practice-rewards-head"><strong>Награда за выполнение</strong><label class="rpg-practice-gold"><span><img src="assets/currency-gold.png" alt=""> Золото</span><input name="rewardGold" type="number" min="0" max="99999" value="0" inputmode="numeric"></label></div>
+        <div class="rpg-practice-materials"></div>
+        <div class="rpg-practice-add"><button type="button" class="soft" data-material-add>Добавить ресурс</button><label data-material-picker hidden>Ресурс<select name="materialToAdd"></select></label></div>
+        <p class="rpg-recipe-guidance" role="status" hidden></p>
+      </section>
+      <details class="rpg-practice-details" data-practice-forecast>
+        <summary>Прогноз накоплений за неделю</summary>
+        <p class="rpg-recipe-week"></p><small>За одну награждаемую единицу за выполнение, без учёта трат.</small>
+      </details>
+      <details class="rpg-practice-details" data-practice-advanced>
+        <summary>Дополнительные настройки</summary>
+        <div class="rpg-practice-advanced">
+          <div class="rpg-practice-fields">
+            <label>Основное Владение<select name="housePrimary" id="housePrimary45"></select></label>
+            <label>Как начислять<select name="recipeMode"></select></label>
+          </div>
+          <div class="rpg-practice-fields" data-recipe-measured hidden>
+            <label>Название показателя<input name="recipeMetric" maxlength="80" placeholder="Например, страницы"></label>
+            <label><span data-recipe-unit-label>Объём награждаемой единицы</span><input name="recipeUnitSize" type="number" min="1" max="100000" value="30"></label>
+          </div>
+          <label data-check-items hidden>Пункты чек-листа<input name="checkItems" maxlength="1000" placeholder="Пункт 1; пункт 2; пункт 3"></label>
+          <div class="rpg-practice-fields">
+            <label>Лимит награждаемых единиц в день<input name="recipeMaxUnits" type="number" min="0" max="1000" value="0"><small>0 = без своего лимита. После лимита записи сохраняются.</small></label>
+            <label>Дополнительные показатели записи<input name="metrics" placeholder="Через точку с запятой" maxlength="1000"></label>
+          </div>
+          <label class="rpg-practice-check"><input type="checkbox" name="recipeSensitive"><span>Не больше одной награды в день<small>Подходит для питания, сна, восстановления и тренировок.</small></span></label>
+          <label class="rpg-practice-check"><input type="checkbox" name="hideFromTimeline"><span>Не отмечать в общем календаре и неделе<small>Практика по-прежнему даёт награду.</small></span></label>
+          <label>Описание для истории<textarea name="recipeDescription" rows="2" maxlength="600"></textarea></label>
+          <label data-legacy-variants hidden>Варианты дневной записи и расход<input name="variants" placeholder="Вариант|200; вариант|150"></label>
+          <div class="rpg-practice-fields" data-legacy-steps hidden>
+            <label>Шагов в правиле<input name="stepAmount" type="number" min="1" value="10000"></label>
+            <label>ккал за это количество<input name="stepKcal" type="number" value="0"></label>
+          </div>
+        </div>
+      </details>
+      <div class="modal-actions"><button class="primary">Сохранить</button>${existing?'<button type="button" class="soft" id="archivePracticeV45">Архивировать</button>':''}</div>
+    </form>`;
   }
-  function materialRow(key){
-    const row=make('div',null,'rpg-recipe-row'), heading=make('div',null,'rpg-recipe-material-label');
-    const icon=make('img');icon.src='assets/rpg/resource-icons/'+key+'.png';icon.alt='';icon.width=30;icon.height=30;heading.append(icon);
-    const label=make('span');label.append(make('strong',MATERIAL_NAMES[key]),make('small',labels()[key]||''));heading.append(label);
-    row.append(heading);
-    const inputs=make('div',null,'rpg-recipe-row-inputs');
-    function input(suffix,text,kind,max){
-      const label=make('label'), el=make('input');
-      label.append(make('span',text));el.name='recipe'+suffix+'_'+key;el.type=kind;
-      if(kind==='number'){el.min='0';el.max=String(max);el.step='1';el.value='0';el.inputMode='numeric';}
-      else label.className='rpg-recipe-link';
-      el.setAttribute('aria-label',MATERIAL_NAMES[key]+' — '+text);
-      label.append(el);inputs.append(label);
-    }
-    input('Material','Количество','number',999);
-    input('XP','Опыт Дома','number',100);
-    input('House','Связать с Домом','checkbox');
-    row.append(inputs);
+  function materialRow(key,value){
+    const row=make('div',null,'rpg-practice-material');
+    const label=make('label'), icon=make('img'), qty=make('input'), remove=make('button','×','soft');
+    icon.src='assets/rpg/resource-icons/'+key+'.png';icon.alt='';icon.width=28;icon.height=28;
+    qty.name='recipeMaterial_'+key;qty.type='number';qty.min='0';qty.max='999';qty.step='1';qty.value=String(value);qty.inputMode='numeric';
+    qty.setAttribute('aria-label',MATERIAL_NAMES[key]+' — количество');
+    label.append(icon,make('span',MATERIAL_NAMES[key]),qty);
+    remove.type='button';remove.dataset.materialRemove=key;remove.setAttribute('aria-label','Убрать ресурс: '+MATERIAL_NAMES[key]);row.append(label,remove);
     return row;
   }
 
-  function recipeFor(form){
-    if(!enabled(form))return null;
-    const mode=MODE_CODES.has(field(form,'recipeMode'))?field(form,'recipeMode'):'fixed';
-    const experience={},materials={},effects={};
-    const rawPrimary=field(form,'housePrimary');
-    const primary=HOUSE_KEYS.includes(rawPrimary)?rawPrimary:'health';
-    const houses=[primary];
-    for(const key of HOUSE_KEYS){
-      const material=number(field(form,'recipeMaterial_'+key),999);
-      if(material)materials[key]=material;
-      const xp=number(field(form,'recipeXP_'+key),100);
-      if(xp)experience[key]=xp;
-      if(key!==primary&&(find(form,'recipeHouse_'+key)?.checked||xp))houses.push(key);
+  function recipeFor(form,prior){
+    const mode=modeKeys.has(field(form,'recipeMode'))?field(form,'recipeMode'):'fixed';
+    const rawPrimary=field(form,'housePrimary'),primary=HOUSE_KEYS.includes(rawPrimary)?rawPrimary:'health';
+    const materials=Object.fromEntries(HOUSE_KEYS.map(k=>[k,number(field(form,'recipeMaterial_'+k),999)]).filter(([,n])=>n));
+    const sensitive=checked(form,'recipeSensitive');
+    const rhythm=readRhythm(form);
+    const weeklyTarget=rhythm.type==='daily'?7:rhythm.type==='timesWeek'?rhythm.value:rhythm.type==='everyDays'?Math.floor(7/rhythm.value):0;
+    return {...prior,version:1,mode,unitSize:measured(mode)?number(field(form,'recipeUnitSize'),100000,1):1,
+      metric:measured(mode)?clean(field(form,'recipeMetric'),80)||(mode==='minutes'?'Минут':'Объём'):'',
+      gold:number(field(form,'rewardGold')),materials,maxUnitsPerDay:number(field(form,'recipeMaxUnits'),1000),
+      difficulty:prior?.difficulty||'ordinary',weeklyTarget,description:clean(field(form,'recipeDescription'),600),
+      completion:clean(field(form,'recipeCompletion'),600),sensitive,houses:[primary]};
+  }
+  function readRhythm(form){
+    const type=field(form,'rhythmType')||'soft';
+    if(['timesWeek','everyDays','weeklyAmount'].includes(type)){
+      return {type,value:number(field(form,'rhythmValue'),100000,1),...(type==='weeklyAmount'?{unit:clean(field(form,'unit'),80)||'ед.'}:{})};
     }
-    for(const key of EFFECT_KEYS){
-      const value=Number(field(form,'resource_'+key));
-      if(Number.isFinite(value)&&value)effects[key]=Math.max(-20,Math.min(20,Math.round(value)));
-    }
-    const difficulty=Object.hasOwn(LEVELS,field(form,'recipeDifficulty'))?field(form,'recipeDifficulty'):'ordinary';
-    const sensitive=isSensitive(form);
-    const customCap=number(field(form,'recipeMaxUnits'),24);
-    return {version:1,mode,unitSize:measured(mode)?Math.max(1,number(field(form,'recipeUnitSize'),100000)):1,
-      metric:measured(mode)?clean(field(form,'recipeMetric'),80)||metricDefault(mode)||'Объём':'',
-      gold:number(field(form,'rewardGold')),materials,effects,effectDays:Math.max(1,number(field(form,'resourceEffectDays'),365)),
-      maxUnitsPerDay:sensitive?1:customCap,difficulty,suggestedMinutes:number(field(form,'recipeSuggestedMinutes'),1440),
-      weeklyTarget:number(field(form,'recipeWeeklyTarget'),1000),description:clean(field(form,'recipeDescription'),600),
-      completion:clean(field(form,'recipeCompletion'),600),sensitive,houses,experience};
+    return {type};
+  }
+  function collect(form,practice){
+    const recipe=recipeFor(form,practice?.rewardRecipe),primary=recipe.houses[0];
+    const samePrimary=practice?.housePrimary===primary;
+    const branchMap=samePrimary&&Object.hasOwn(practice.branches||{},primary)?practice.branches:{[primary]:10};
+    const metrics=list(field(form,'metrics'));
+    if(measured(recipe.mode)&&!metrics.includes(recipe.metric))metrics.push(recipe.metric);
+    const data={name:clean(field(form,'name'),250),housePrimary:primary,houseSecondary:samePrimary?practice.houseSecondary||'':'',
+      rewardRecipe:recipe,rewardGold:recipe.gold,houseResourceRewards:{...recipe.materials},branches:branchMap,rhythm:readRhythm(form),
+      practiceType:recipe.mode==='checklist'?'checklist':'standard',checkItems:list(field(form,'checkItems')),metrics,
+      hideFromTimeline:checked(form,'hideFromTimeline')};
+    if(practice?.variants?.length)data.variants=list(field(form,'variants')).map(x=>{const [name,kcal]=x.split('|');return {name:clean(name,250),kcal:Number(kcal)||0};}).filter(x=>x.name);
+    if(practice?.id==='steps')data.calorieRule={amount:Number(field(form,'stepAmount'))||10000,kcal:Number(field(form,'stepKcal'))||0};
+    return data;
   }
 
-  function collect(form,target){
-    if(!form||!target||!find(form,'recipeEnabled'))return target;
-    const recipe=recipeFor(form);
-    if(!recipe){delete target.rewardRecipe;return target;}
-    target.rewardRecipe=recipe;
-    const fields=Array.isArray(target.metrics)?target.metrics:[];
-    if(measured(recipe.mode)&&!fields.some(v=>(typeof v==='string'?v:v?.label)===recipe.metric))target.metrics=[...fields,recipe.metric];
-    target.practiceType=recipe.mode==='checklist'?'checklist':'standard';
-    target.branches=Object.fromEntries(recipe.houses.map(k=>[k,Math.max(1,recipe.experience[k]||0)]));
-    return target;
-  }
-
-  function amountsList(host,recipe,count){
-    host.replaceChildren();
-    host.append(make('li','Золото: '+fmtNumber(recipe.gold*count)));
-    for(const key of HOUSE_KEYS){
-      const qty=recipe.materials[key];
-      if(qty)host.append(make('li',MATERIAL_NAMES[key]+': +'+fmtNumber(qty*count)));
-    }
-  }
-  function projectedCount(recipe,days,form){
-    const count=Math.floor(recipe.weeklyTarget*days/7);
-    if(recipe.mode==='once'){
-      const id=form.dataset.recipePracticeId;
-      const used=id&&typeof state==='object'&&state.practiceLogs?.some(log=>log.practiceId===id&&log.recipeAward?.units>0);
-      return count&&!used?1:0;
-    }
-    return recipe.maxUnitsPerDay?Math.min(count,recipe.maxUnitsPerDay*days):count;
-  }
-  function budgetHint(recipe,count){
-    const data=typeof state==='object'?state:null;
-    if(!data)return '';
-    const built=data.world?.buildings||{};
-    const buildings=catalog().buildings||{};
-    const futureGold=(Number(data.wallet?.gold)||0)+recipe.gold*count;
-    const futureGoods=(k)=>(Number(data.houseResources?.[k])||0)+(recipe.materials[k]||0)*count;
-    const entries=Object.entries(buildings).filter(([id,b])=>{
-      if(built[id]||b.experience>0||b.requires&&!built[b.requires]||b.requiresSite&&!data.world?.sites?.includes(b.requiresSite))return false;
-      const c=b.cost||{};
-      const extras=c.extra||c.other||c.materials||{};
-      return Number(c.gold||0)<=futureGold&&Number(c.material||0)<=futureGoods(b.house)&&
-        Object.entries(extras).every(([k,n])=>Number(n||0)<=futureGoods(k));
-    }).slice(0,3).map(([,b])=>b.title);
-    return entries.length?'Хватит ресурсов (из уже открытых чертежей): '+entries.join(', ')+'.':
-      'С таким ритмом пока не хватает ресурсов на открытые чертежи. Можно копить дальше: ресурсы не исчезают.';
-  }
-
-  function refresh(form,box,sections){
-    const active=enabled(form);
-    box.querySelector('.rpg-recipe-content').hidden=!active;
-    for(const [section,marker] of sections){
-      if(active){if(section.parentElement!==box.querySelector('.rpg-recipe-content'))box.querySelector('.rpg-recipe-forecast').before(section);}
-      else if(section.previousSibling!==marker)marker.after(section);
-    }
-    const legacySection=form.querySelector('.house-resource-editor45');
-    if(legacySection)legacySection.hidden=active;
-    const originalType=find(form,'practiceType');
-    const legacyTypeLabel=originalType?.closest('label');
-    if(legacyTypeLabel)legacyTypeLabel.hidden=active;
-    if(!active)return;
-    const recipe=recipeFor(form), useMetric=measured(recipe.mode);
-    box.querySelector('.rpg-recipe-measured').hidden=!useMetric;
-    box.querySelector('.rpg-recipe-unit-label').textContent=recipe.mode==='goal'?'Целевой общий объём':recipe.mode==='minutes'?'Минут в одном полноценном блоке':'Размер оплачиваемой порции';
-    const itemLabel=form.querySelector('.check-items-setting45');
-    if(originalType){
-      const value=recipe.mode==='checklist'?'checklist':'standard';
-      if(originalType.value!==value){originalType.value=value;originalType.dispatchEvent(new Event('change',{bubbles:false}));}
-    }
-    if(itemLabel){
-      itemLabel.hidden=recipe.mode!=='checklist';
-      if(recipe.mode==='checklist')itemLabel.style.removeProperty('display');
-    }
+  function refresh(form,prior){
+    const recipe=recipeFor(form,prior),mode=recipe.mode;
+    const rhythm=readRhythm(form);
+    form.querySelector('[data-rhythm-number]').hidden=!['timesWeek','everyDays','weeklyAmount'].includes(rhythm.type);
+    form.querySelector('[data-rhythm-unit]').hidden=rhythm.type!=='weeklyAmount';
+    form.querySelector('[data-rhythm-number] span').textContent=rhythm.type==='everyDays'?'Интервал, дней':rhythm.type==='weeklyAmount'?'Объём в неделю':'Раз в неделю';
+    form.querySelector('[data-recipe-measured]').hidden=!measured(mode);
+    form.querySelector('[data-recipe-unit-label]').textContent=mode==='goal'?'Целевой общий объём':mode==='minutes'?'Минут в полном блоке':'Размер блока';
+    form.querySelector('[data-check-items]').hidden=mode!=='checklist';
+    const checkItems=find(form,'checkItems');
+    checkItems.required=mode==='checklist';
+    checkItems.setCustomValidity(mode==='checklist'&&!list(checkItems.value).length?'Добавь хотя бы один пункт чек-листа.':'');
+    const notes=[];
     const total=Object.values(recipe.materials).reduce((a,b)=>a+b,0);
-    const level=LEVELS[recipe.difficulty], notes=[];
-    if(recipe.gold>level.gold[1]||total>level.materials[1])notes.push(guardWord+': при таком рецепте мир может развиваться заметно быстрее.');
-    if(recipe.suggestedMinutes>0&&recipe.suggestedMinutes<=10&&recipe.difficulty!=='small')notes.push('Короткое действие: при желании сравни с ориентиром «Малое действие».');
-    if(recipe.sensitive)notes.push('Чувствительная практика: оплачивается не больше одной единицы в день, а продолжительность в журнале сохраняется полностью.');
-    if(recipe.mode==='checklist'&&!String(field(form,'checkItems')||'').split(/[;,]/).some(s=>s.trim()))notes.push('Добавь пункты чек-листа: без них нельзя получить награду за полный набор.');
-    const guide=box.querySelector('.rpg-recipe-guidance');
-    guide.textContent='Ориентир «'+level.label+'»: '+level.gold.join('–')+' золота и '+level.materials.join('–')+' материала суммарно. '+notes.join(' ');
-    guide.classList.toggle('rpg-recipe-warning',notes.length>0);
-    box.querySelector('.rpg-recipe-sum').textContent='Суммарная награда материалами: '+fmtNumber(total);
-    amountsList(box.querySelector('.rpg-recipe-week'),recipe,projectedCount(recipe,7,form));
-    amountsList(box.querySelector('.rpg-recipe-month'),recipe,projectedCount(recipe,30,form));
-    box.querySelector('.rpg-recipe-affordable').textContent=budgetHint(recipe,projectedCount(recipe,7,form));
+    if(recipe.gold>Math.max(45,prior?.gold||0)||total>Math.max(16,Object.values(prior?.materials||{}).reduce((a,b)=>a+(Number(b)||0),0)))notes.push('Большая награда может заметно ускорить строительство.');
+    const guide=form.querySelector('.rpg-recipe-guidance');guide.hidden=!notes.length;guide.textContent=notes.join(' ');
+    const count=Math.min(recipe.weeklyTarget,mode==='once'?1:7*(recipe.sensitive||recipe.dailyGroup?1:recipe.maxUnitsPerDay||1000));
+    form.querySelector('.rpg-recipe-week').textContent=count?['Золото: '+fmtNumber(recipe.gold*count),...Object.entries(recipe.materials).map(([k,n])=>MATERIAL_NAMES[k]+': '+fmtNumber(n*count))].join(' · '):'Чтобы увидеть прогноз, задай ритм в выполнениях.';
   }
 
-  function mount(form,practice){
-    if(!form||form.querySelector('.rpg-recipe'))return;
-    if(practice?.id)form.dataset.recipePracticeId=practice.id;
-    const wrapper=make('div');wrapper.innerHTML=markup();
-    const box=wrapper.firstElementChild;
-    const originalType=find(form,'practiceType');
-    const actualType=originalType?.value||'standard';
-    const anchor=form.querySelector('.reward-editor45')||form.querySelector('label');
-    if(anchor)anchor.before(box);else form.prepend(box);
-    const sections=['.reward-editor45','.resource-editor44'].flatMap(selector=>{
-      const section=form.querySelector(selector);
-      if(!section)return [];
-      const marker=document.createComment('rpg-recipe-section');
-      section.before(marker);return [[section,marker]];
-    });
-    const recipe=practice?.rewardRecipe;
-    const list=box.querySelector('.rpg-recipe-materials');
-    for(const key of HOUSE_KEYS)list.append(materialRow(key));
-    find(form,'recipeEnabled').checked=!!recipe;
-    find(form,'recipeSensitive').checked=!!recipe?.sensitive;
-    const legacyRhythm=practice?.rhythm||{};
-    const defaultWeekly=legacyRhythm.type==='daily'?7:legacyRhythm.type==='everyDays'?Math.floor(7/(Number(legacyRhythm.value)||1)):legacyRhythm.type==='timesWeek'?Number(legacyRhythm.value)||1:1;
-    set(form,'recipeWeeklyTarget',recipe?.weeklyTarget??defaultWeekly);
-    set(form,'recipeMode',recipe?.mode||((practice?.practiceType||actualType)==='checklist'?'checklist':'fixed'));
-    set(form,'recipeDifficulty',recipe?.difficulty||'ordinary');
-    set(form,'recipeSuggestedMinutes',recipe?.suggestedMinutes??0);
-    set(form,'recipeUnitSize',recipe?.unitSize??30);
-    set(form,'recipeMetric',recipe?.metric||'');
-    set(form,'recipeMaxUnits',recipe?.maxUnitsPerDay??0);
-    set(form,'recipeDescription',recipe?.description||'');
-    set(form,'recipeCompletion',recipe?.completion||'');
-    for(const key of HOUSE_KEYS){
-      set(form,'recipeMaterial_'+key,recipe?.materials?.[key]??field(form,'houseResource_'+key)??0);
-      set(form,'recipeXP_'+key,recipe?recipe.experience?.[key]??0:practice?.branches?.[key]??0);
-      find(form,'recipeHouse_'+key).checked=recipe?!!recipe.houses?.includes(key):!!practice?.branches?.[key];
+  function mount(form,practice,options={}){
+    const prior=practice?.rewardRecipe;
+    const rhythm=practice?.rhythm||{type:'soft'};
+    const primary=options.primary||practice?.housePrimary||'health';
+    fillOptions(find(form,'recipeMode'),MODES);
+    fillOptions(find(form,'rhythmType'),RHYTHMS);
+    fillOptions(find(form,'housePrimary'),HOUSE_KEYS.map(k=>[k,catalog().houses?.[k]||MATERIAL_NAMES[k]]));
+    set(form,'name',practice?.name);
+    set(form,'rewardGold',prior?.gold??practice?.rewardGold??0);
+    set(form,'recipeCompletion',prior?.completion||practice?.completion);
+    set(form,'recipeDescription',prior?.description||practice?.description);
+    set(form,'rhythmType',rhythm.type);
+    if(!field(form,'rhythmType'))set(form,'rhythmType','soft');
+    set(form,'rhythmValue',rhythm.value??1);
+    set(form,'unit',rhythm.unit);
+    set(form,'housePrimary',primary);
+    set(form,'recipeMode',prior?.mode||(practice?.practiceType==='checklist'?'checklist':'fixed'));
+    set(form,'recipeMetric',prior?.metric);
+    set(form,'recipeUnitSize',prior?.unitSize??30);
+    set(form,'recipeMaxUnits',prior?.maxUnitsPerDay??0);
+    set(form,'checkItems',(practice?.checkItems||[]).join('; '));
+    set(form,'metrics',(practice?.metrics||[]).map(x=>typeof x==='string'?x:x?.label).filter(Boolean).join('; '));
+    const sensitive=find(form,'recipeSensitive');
+    sensitive.checked=!!prior?.dailyGroup||(prior?.sensitive??(!practice&&primary==='health'));
+    if(prior?.dailyGroup){
+      sensitive.disabled=true;
+      sensitive.closest('label').querySelector('small').textContent='Лимит общий для вариантов этого шаблона. Фактические записи сохраняются.';
     }
-    if(recipe){
-      set(form,'rewardGold',recipe.gold);
-      set(form,'resourceEffectDays',recipe.effectDays??1);
-      for(const key of EFFECT_KEYS)set(form,'resource_'+key,recipe.effects?.[key]??0);
+    find(form,'hideFromTimeline').checked=!!practice?.hideFromTimeline;
+    set(form,'variants',(practice?.variants||[]).map(v=>v.name+'|'+(v.kcal||0)).join('; '));
+    form.querySelector('[data-legacy-variants]').hidden=!practice?.variants?.length;
+    if(practice?.id==='steps'){
+      form.querySelector('[data-legacy-steps]').hidden=false;
+      set(form,'stepAmount',practice.calorieRule?.amount||10000);
+      set(form,'stepKcal',practice.calorieRule?.kcal||0);
     }
-    const typeBeforeCustom={value:actualType};
-    form.addEventListener('input',e=>{if(e.target!==find(form,'recipeEnabled'))refresh(form,box,sections);});
-    form.addEventListener('change',e=>{
-      if(e.target===find(form,'recipeEnabled')&&originalType){
-        if(!enabled(form)){
-          originalType.value=typeBeforeCustom.value;
-          const itemLabel=form.querySelector('.check-items-setting45');
-          if(itemLabel)itemLabel.hidden=false;
-          originalType.dispatchEvent(new Event('change',{bubbles:false}));
-        }else typeBeforeCustom.value=originalType.value;
-      }
-      refresh(form,box,sections);
-    });
-    box.querySelector('[data-recipe-copy]').addEventListener('click',async()=>{
-      const recipe=recipeFor(form);
-      if(!recipe)return;
-      const split=x=>String(x||'').split(/[;,]/).map(y=>y.trim()).filter(Boolean);
-      const measuredFields=split(field(form,'metrics'));
-      if(measured(recipe.mode)&&!measuredFields.includes(recipe.metric))measuredFields.push(recipe.metric);
-      const config=JSON.stringify({name:clean(field(form,'name'),250),primaryHouse:field(form,'housePrimary'),
-        rhythm:{type:field(form,'rhythmType')||'soft',value:number(field(form,'rhythmValue'),100000),unit:clean(field(form,'unit'),80)},
-        metrics:measuredFields,checkItems:split(field(form,'checkItems')),rewardRecipe:recipe},null,2);
-      const note=box.querySelector('.rpg-recipe-copy-status');
-      try{
-        if(!root.navigator?.clipboard?.writeText)throw Error('clipboard unavailable');
-        await root.navigator.clipboard.writeText(config);
-        note.textContent='Конфигурация скопирована.';
-      }catch{
-        const fallback=box.querySelector('.rpg-recipe-json');
-        fallback.hidden=false;fallback.querySelector('textarea').value=config;fallback.querySelector('textarea').select();
-        note.textContent='Выделил конфигурацию для ручного копирования.';
-      }
-    });
-    refresh(form,box,sections);
+    const rewards=prior?.materials||options.materials||{};
+    const container=form.querySelector('.rpg-practice-materials');
+    const add=form.querySelector('[data-material-add]'),picker=form.querySelector('[data-material-picker]'),select=find(form,'materialToAdd');
+    const choices=()=>HOUSE_KEYS.filter(k=>!find(form,'recipeMaterial_'+k));
+    for(const key of HOUSE_KEYS)if(Number(rewards[key])>0)container.append(materialRow(key,rewards[key]));
+    function updateChoices(){
+      fillOptions(select,[['','Выбрать материал'],...choices().map(k=>[k,MATERIAL_NAMES[k]])]);
+      add.hidden=!choices().length;
+      if(add.hidden)picker.hidden=true;
+    }
+    updateChoices();
+    add.onclick=()=>{picker.hidden=!picker.hidden;if(!picker.hidden)select.focus();};
+    select.onchange=()=>{
+      const key=select.value;
+      if(!choices().includes(key))return;
+      container.append(materialRow(key,1));picker.hidden=true;updateChoices();
+      find(form,'recipeMaterial_'+key).focus();refresh(form,prior);
+    };
+    container.onclick=e=>{
+      const button=e.target.closest('[data-material-remove]');
+      if(!button)return;
+      button.parentElement.remove();updateChoices();add.focus();refresh(form,prior);
+    };
+    form.addEventListener('input',()=>refresh(form,prior));
+    form.addEventListener('change',()=>refresh(form,prior));
+    refresh(form,prior);
   }
-  root.RPGPracticeEditor=Object.freeze({mount,collect});
+  root.RPGPracticeEditor=Object.freeze({markup,mount,collect});
 })(globalThis);

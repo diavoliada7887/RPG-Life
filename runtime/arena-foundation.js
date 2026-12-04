@@ -3,31 +3,6 @@
 /* Источник: gameplay-v5.js */
 // RPG Life v5 — bosses, automatic infrastructure buffs, usage-driven patch
 (function(){
-  const ensurePractice=(p)=>{ if(!state.practices.some(x=>x.id===p.id)) state.practices.push(p); };
-  ensurePractice({id:'kitchen-morning',name:'Уборка кухни утром',branches:{infrastructure:20},rhythm:{type:'daily'},metrics:[],variants:[]});
-  ensurePractice({id:'clothes-week',name:'Одежда на неделю',branches:{infrastructure:35},rhythm:{type:'timesWeek',value:1},metrics:[],variants:[{name:'Выстирана',kcal:0},{name:'Поглажена',kcal:0},{name:'Развешена',kcal:0}]});
-  ensurePractice({id:'meal-prep',name:'Заготовка обедов',branches:{infrastructure:35},rhythm:{type:'soft'},metrics:['Дней запаса'],variants:[]});
-
-  if(!state.bosses.some(b=>b.id==='newspaper-processing-program')){
-    state.bosses.push({
-      id:'newspaper-processing-program',
-      title:'Программа по обработке газет',
-      rank:'purple',
-      status:'defeated_pending_fatality',
-      deadline:null,
-      targetDate:null,
-      price:0,
-      stages:[],
-      final:[
-        {id:'fatality',label:'Фаталити',done:false},
-        {id:'polish',label:'Причесать оставшееся',done:false}
-      ],
-      reward:'',
-      note:'Основная часть босса повержена. Остались финальные действия.'
-    });
-  }
-  save();
-
   const parseDate=d=>new Date(d+'T12:00:00');
   const dayDiff=(a,b)=>Math.round((parseDate(a)-parseDate(b))/86400000);
   const isSunday=d=>parseDate(d).getDay()===0;
@@ -138,7 +113,7 @@
   if(branchMeta?.presence) branchMeta.presence.name='Узнавание себя';
   if(practiceBranches?.presence) practiceBranches.presence.name='Узнавание себя';
 
-  state.resources=state.resources||{inspiration:50,calm:50,energy:50};
+  state.resources ||= {};
   save();
 
   const parseDate=d=>new Date(d+'T12:00:00');
@@ -253,21 +228,6 @@
   if(practiceBranches?.presence) practiceBranches.presence.name='Узнавание';
 
   state.resources=state.resources||{};
-  const legacyToSigned=v=>{
-    const n=Number(v);
-    if(!Number.isFinite(n)) return 0;
-    if(n>=0&&n<=100) return Math.round((n-50)/2.5);
-    return Math.max(-20,Math.min(20,Math.round(n)));
-  };
-  if(!state.resourcesV7Migrated){
-    state.resources.inspiration=legacyToSigned(state.resources.inspiration);
-    state.resources.calm=legacyToSigned(state.resources.calm);
-    state.resources.energy=legacyToSigned(state.resources.energy);
-    state.resources.recognition=0;
-    state.resourcesV7Migrated=true;
-  }
-  if(state.resources.recognition===undefined) state.resources.recognition=0;
-
   const hof=state.practices.find(p=>p.id==='hof');
   if(hof){
     hof.metrics=['Задержки, сек','Отжимания'];

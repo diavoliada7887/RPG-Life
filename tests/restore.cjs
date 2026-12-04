@@ -6,7 +6,7 @@ const crypto = require('node:crypto');
 const { decode, replace, keys, MAX } = require('../runtime/local-restore.js');
 
 const app = fs.readFileSync(process.env.RPG_RESTORE_APP || path.join(__dirname,'..','app.js'),'utf8');
-const fixture = vm.runInNewContext(app.slice(0,app.indexOf('let state='))+'\nfresh()', {crypto});
+const fixture = vm.runInNewContext(app.slice(0,app.indexOf('let state='))+'\nfresh()', {crypto,RPGPracticeTemplates:require('../game/practice-templates.js')});
 const json = JSON.stringify;
 const clone = x=>JSON.parse(json(x));
 const wrap = x=>({kind:'rpg-life-local-backup',version:1,exportedAt:'2026-12-03T08:01:00Z',state:x});
@@ -18,7 +18,7 @@ sample.currencyMilestones={'old-reward':1};
 sample.periodReports47=[{id:'report:week|2026-12-01',type:'week',entries:[]}];
 sample.practiceLogs=[{id:'fixture-practice',practiceId:'train',date:'2026-12-03',metrics:{'Минут':28}}];
 sample.creativeLogs=[{id:'creative-fixture',lineId:'sentir',type:'Письмо',date:'2026-12-03',amount:3,note:'Текст с «кавычками» и "простыми кавычками".'}];
-sample.bosses[0].imageData='assets/rpg/dragon_mainquest_01.png';
+sample.bosses=[{id:'legacy-dragon',title:'Старый босс',imageData:'assets/rpg/dragon_mainquest_01.png',stages:[],final:[]}];
 const earlier=json(fixture,null,2);
 assert.deepEqual(decode(earlier).snapshot,clone(fixture));
 assert.deepEqual(decode('\ufeff'+json(wrap(sample))).snapshot,sample);

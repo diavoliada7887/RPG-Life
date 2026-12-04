@@ -48,16 +48,13 @@
   }
 
   function buffActive41(b,date){
-    if(!b||!date)return false;
+    if(!b||!date||(b.startDate&&date<b.startDate))return false;
     if(b.customRule==='slimWeek')return !!slimAnchor41(date);
 
     const triggerDate=shift41(date,-offset41(b));
 
     if(b.customRule==='mealPrepStock'){
-      const pid=(b.practiceIds||[])[0]||'meal-prep';
-      const log=[...(state.practiceLogs||[])]
-        .filter(l=>l.practiceId===pid&&l.date<=triggerDate)
-        .sort((a,z)=>String(z.date).localeCompare(String(a.date)))[0];
+      const log=latestMealPrepLog(b,triggerDate);
       if(!log)return false;
       const days=Math.max(0,Number(log.metrics?.['Дней запаса']||0));
       const age=age41(triggerDate,log.date);
@@ -93,8 +90,7 @@
   window.rpgBuffActiveForDate=buffActive41;
 
   function effect41(b){
-    const names={inspiration:'✦ Вдохновение',calm:'☾ Спокойствие',energy:'⚡ Энергия',recognition:'◈ Узнавание'},bits=[];
-    Object.entries(names).forEach(([k,n])=>{const v=Number(b.resourceEffects?.[k]||0);if(v)bits.push(`${n} ${v>0?'+':''}${v}`)});
+    const bits=[];
     if(Number(b.rewardGold||0))bits.push(`+${Number(b.rewardGold)} золота`);
     if(Number(b.rewardDiamonds||0))bits.push(`+${Number(b.rewardDiamonds)} алмазов`);
     return bits.join(' · ')||((offset41(b)>0)?'действует со следующего дня':'активен по условию');
@@ -139,7 +135,7 @@
     const offset=offset41(b);
     const label=document.createElement('label');
     label.id='buffTiming41';
-    label.innerHTML=`Когда начинает действовать<select name="startOffsetDays41"><option value="0" ${offset===0?'selected':''}>В этот же день</option><option value="1" ${offset===1?'selected':''}>Со следующего дня</option></select><small>Если выбрать «со следующего дня», запись за вчера влияет на сегодняшний баф — даже если вчера ты внесла задним числом.</small>`;
+    label.innerHTML=`Когда начинает действовать<select name="startOffsetDays41"><option value="0" ${offset===0?'selected':''}>В этот же день</option><option value="1" ${offset===1?'selected':''}>Со следующего дня</option>${offset>1?`<option value="${offset}" selected>Через ${offset} дн.</option>`:''}</select><small>Если выбрать «со следующего дня», запись за вчера влияет на сегодняшний баф — даже если вчера ты внесла задним числом.</small>`;
     const condition=form.querySelector('select[name="conditionKind"]')?.closest('label');
     if(condition)condition.insertAdjacentElement('afterend',label);else form.prepend(label);
   }
@@ -153,7 +149,7 @@
   document.addEventListener('submit',e=>{
     const form=e.target.closest?.('#buffForm38');if(!form)return;
     const select=form.querySelector('[name="startOffsetDays41"]');if(!select)return;
-    const wanted=Math.max(0,Math.min(1,Number(select.value)||0));
+    const wanted=Math.max(0,Math.min(365,Number(select.value)||0));
     const idAtSubmit=editorId41;
     const before=new Set(beforeIds41);
     queueMicrotask(()=>{

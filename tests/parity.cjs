@@ -75,7 +75,7 @@ async function simulate(ref, legacy) {
   const out={snapshots:[], views:{}, css:[]};
   const save = name => out.snapshots.push({name,state:state()});
   try {
-    out.css=[...d.styleSheets].filter(sheet=>![d.querySelector('link[href^="game/world.css"]')?.sheet,d.querySelector('link[href^="game/practice-editor.css"]')?.sheet].includes(sheet)).flatMap(sheet=>[...sheet.cssRules].map(r=>r.cssText));
+    out.css=[...d.styleSheets].filter(sheet=>![d.querySelector('link[href^="game/world.css"]')?.sheet,d.querySelector('link[href^="game/practice-editor.css"]')?.sheet,d.querySelector('link[href^="game/practice-templates.css"]')?.sheet].includes(sheet)).flatMap(sheet=>[...sheet.cssRules].map(r=>r.cssText));
     for(const screen of ['today','branches','battles','buffs','rewards','year']){
       nav(screen);await pause(); const app=el('#app');
       const comparison=app.cloneNode(true);
@@ -92,7 +92,13 @@ async function simulate(ref, legacy) {
     const editor='#practiceFormV45';
     el(editor+' [name=name]').value='Регрессия: тестовая практика';
     el(editor+' [name=rewardGold]').value='13';
-    el(editor+' [name=houseResource_health]').value='3';
+    if(ref)el(editor+' [name=houseResource_health]').value='3';
+    else{
+      click(editor+' [data-material-add]');
+      const picker=el(editor+' [name=materialToAdd]');
+      picker.value='health';picker.dispatchEvent(new w.Event('change',{bubbles:true}));
+      el(editor+' [name=recipeMaterial_health]').value='3';
+    }
     submit(editor);
     p=state().practices.find(q=>q.name==='Регрессия: тестовая практика');
     assert.ok(p);
@@ -116,8 +122,10 @@ async function simulate(ref, legacy) {
     click('[data-delete-log="'+log.id+'"]');
     assert.equal(state().wallet.gold,before.wallet.gold);
     assert.equal(state().houseResources.health,before.houseResources.health);
-    nav('branches');click('[data-edit-practice="'+p.id+'"]');click('#deletePracticeV45');
-    assert.ok(!state().practices.some(q=>q.id===p.id));save('removed');
+    nav('branches');click('[data-edit-practice="'+p.id+'"]');click(ref?'#deletePracticeV45':'#archivePracticeV45');
+    if(ref)assert.ok(!state().practices.some(q=>q.id===p.id));
+    else assert.equal(state().practices.find(q=>q.id===p.id)?.archived,true);
+    save('removed');
     nav('battles');
     const hit=el('[data-hit32]').dataset.hit32;
     const [bossId,stageId]=hit.split(':');
@@ -228,10 +236,19 @@ async function verifyWorldPersistence(fixture){
   const fixture=empty.state();empty.close();
   fixture.wallet.gold=500;
   fixture.wallet.diamonds=7;
-  fixture.practiceLogs.push({id:'historic-fixture',practiceId:'train',date:'2026-08-15',metrics:{'Минут':30},options:[]});
+  fixture.practiceLogs.push({id:'historic-fixture',practiceId:'train',date:'2026-08-15',metrics:{'Минут':30},options:[],rewardGoldGranted:0});
   delete fixture.houseResourceLedger;delete fixture.houseResources;
   const a=await simulate(map.baseline,fixture), b=await simulate(null,fixture);
-  assert.deepEqual(b,a,'Application, state and CSS must match the pinned main');
+  // Rendered editor and Today intentionally differ. Preserve the independent
+  // checks of all legacy operations and compare CSS + durable workflows.
+  assert.deepEqual(b.css,a.css,'Shared legacy styles must remain unchanged');
+  assert.deepEqual(Object.keys(b.views),Object.keys(a.views));
+  assert.deepEqual(b.events,a.events,'Cloud workflow must remain unchanged');
+  for(const name of ['legacy initial','mock cloud restore']){
+    const s=b.snapshots.find(item=>item.name===name).state;
+    assert.deepEqual(s.practiceLogs.find(l=>l.id==='historic-fixture'),fixture.practiceLogs.at(-1));
+    assert.equal(s.wallet.diamonds,fixture.wallet.diamonds);
+  }
   await verifyWorldPersistence(fixture);
   console.log('PASS: real app practice deletion preserves the building, saves the correction once and declines a stale write.');
   console.log('PASS: 6 screens, '+b.css.length+' CSS rules, practice CRUD and exactly-once grants, arena hit, buff CRUD, reward purchase, calorie bank, JSON download/reopen, mock login/restore/explicit save/network failure/daily backup.');

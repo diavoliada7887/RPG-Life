@@ -54,12 +54,6 @@
     return `<div class="v2-wrap"><div class="v2-row"><div><div class="v2-kicker">Сокровищница</div><h1 class="v2-title">Награды</h1></div><button class="primary" id="addReward36">＋ Награда</button></div><section class="treasury-wallet treasury-wallet32"><div><h2>На руках</h2></div><div class="treasury-wallet-values"><div>${gold36()}<span><b>${Number(state.wallet.gold||0).toLocaleString('ru-RU')}</b><small>золото</small></span></div><div>${diamond36()}<span><b>${Number(state.wallet.diamonds||0).toLocaleString('ru-RU')}</b><small>алмазы</small></span></div></div></section><div class="reward-grid reward-grid36">${(state.rewards||[]).map(r=>`<article class="reward reward36"><div><b>${esc(r.title)}</b>${r.note?`<small>${esc(r.note)}</small>`:''}</div><strong>${currency36(r.currency)} ${Number(r.price||0)}</strong><div class="reward-actions36"><button class="primary" data-buy-reward36="${r.id}">Купить</button><button class="soft" data-edit-reward36="${r.id}">✎</button></div></article>`).join('')||'<div class="v2-card empty-v2">Наград пока нет.</div>'}</div><details class="v2-card treasury-ledger36"><summary><span>${gold36()} История начислений и покупок</span><b>${ledger.length}</b></summary><div class="treasury-ledger-body36">${ledgerRows36(ledger,true)}</div></details></div>`;
   };
 
-  const resourceMeta36={inspiration:'Вдохновение',calm:'Спокойствие',energy:'Энергия',recognition:'Узнавание'};
-
-
-
-
-
   const standardLog36=logPractice;
   logPractice=function(id,logId=null){const p=state.practices.find(x=>x.id===id);if(!p||p.practiceType!=='checklist')return standardLog36(id,logId);const existing=logId?state.practiceLogs.find(x=>x.id===logId):null;openModal(`<div class="modal-head"><div><div class="v2-kicker">${fmt(selectedDate)}</div><h2>${esc(p.name)}</h2>${Number(p.rewardGold||0)?`<div class="practice-log-reward">За выполнение: ${gold36()} <b>${Number(p.rewardGold)}</b></div>`:''}</div><button class="close">×</button></div><form id="checkPracticeForm36"><fieldset class="option-field checklist-practice36"><legend>Что сделано?</legend><div class="option-grid">${(p.checkItems||[]).map(item=>`<label><input type="checkbox" name="check" value="${esc(item)}" ${(existing?.checks||[]).includes(item)?'checked':''}><span>${esc(item)}</span></label>`).join('')}</div></fieldset><label>Заметка<input name="note" value="${esc(existing?.note||'')}"></label><button class="primary">Сохранить</button></form>`);document.querySelector('#checkPracticeForm36').onsubmit=e=>{e.preventDefault();const f=new FormData(e.currentTarget),checks=f.getAll('check'),data={practiceId:id,date:selectedDate,metrics:{},options:[],checks,note:f.get('note')||'',kcal:0,amount:null};if(existing){Object.assign(existing,data)}else{const reward=p.rewardRecipe?0:Math.max(0,Math.round(Number(p.rewardGold||0))),row={id:uid(),...data,rewardGoldGranted:reward};state.practiceLogs.push(row);if(reward)state.wallet.gold=Number(state.wallet.gold||0)+reward;if(reward)state.currencyLedger.push({id:uid(),ledgerKey:`practice:${row.id}`,date:row.date,at:new Date().toISOString(),kind:'practice',sourceId:id,sourceLogId:row.id,title:`Практика · ${p.name}`,gold:reward,diamonds:0})}save();document.querySelector('#modal').close();render()}};
 
@@ -208,19 +202,6 @@
   state.currencyLedger=state.currencyLedger||[];
   state.wallet=state.wallet||{gold:0,diamonds:0};
 
-  function migrateRules38(){
-    let changed=false;
-    (state.buffDefinitions||[]).forEach(b=>{
-      if(b.customRule||b.mode==='manual'||b.conditionKind)return;
-      const old=Math.max(1,Number(b.windowDays||1));
-      // The old editor called this simply “Окно, дней”. For user-created rules 2–7 was naturally read as
-      // “do it N days a week”, so migrate those rules to that explicit meaning.
-      if(old>=2&&old<=7){b.conditionKind='daysPerWeek';b.requiredDays=old;b.windowDays=7;changed=true}
-      else {b.conditionKind='recentWindow';b.requiredDays=1;changed=true}
-    });
-    return changed;
-  }
-
   function completedLog38(pid,date){return (state.practiceLogs||[]).some(l=>l.practiceId===pid&&l.date===date)}
   function qualifyingDays38(b,date){
     const ids=b.practiceIds||[];if(!ids.length)return 0;
@@ -241,17 +222,20 @@
     return b.mode==='any'?ids.some(hit):ids.every(hit);
   }
   function buffActive38(b,date){
+    if(!b||!date||(b.startDate&&date<b.startDate))return false;
+    if(globalThis.rpgBuffActiveForDate)return globalThis.rpgBuffActiveForDate(b,date);
+    const offset=Math.max(0,Number(b.startOffsetDays||0)),triggerDate=shift38(date,-offset);
     if(b.customRule==='mealPrepStock'){
-      const pid=(b.practiceIds||[])[0]||'meal-prep',log=[...(state.practiceLogs||[])].filter(l=>l.practiceId===pid&&l.date<=date).sort((a,z)=>z.date.localeCompare(a.date))[0];if(!log)return false;
-      const days=Math.max(0,Number(log.metrics?.['Дней запаса']||0));return days>0&&age38(date,log.date)>=0&&age38(date,log.date)<days;
+      const log=latestMealPrepLog(b,triggerDate);if(!log)return false;
+      const days=Math.max(0,Number(log.metrics?.['Дней запаса']||0));return days>0&&age38(triggerDate,log.date)>=0&&age38(triggerDate,log.date)<days;
     }
     if(b.customRule==='clothesWeek'){
-      const pid=(b.practiceIds||[])[0]||'clothes-week',log=[...(state.practiceLogs||[])].filter(l=>l.practiceId===pid&&l.date<=date&&age38(date,l.date)>=0&&age38(date,l.date)<7).sort((a,z)=>z.date.localeCompare(a.date))[0];if(!log)return false;
+      const pid=(b.practiceIds||[])[0]||'clothes-week',log=[...(state.practiceLogs||[])].filter(l=>l.practiceId===pid&&l.date<=triggerDate&&age38(triggerDate,l.date)>=0&&age38(triggerDate,l.date)<7).sort((a,z)=>z.date.localeCompare(a.date))[0];if(!log)return false;
       const opts=new Set(log.options||[]);return ['Выстирана','Поглажена','Развешена'].every(x=>opts.has(x));
     }
-    if(b.customRule==='slimWeek')return true; // leave the v27 special rolling-deficit renderer in charge
-    if(b.mode==='manual')return (state.states||[]).some(s=>s.type==='buff'&&(s.buffId===b.id||String(s.title||'').trim().toLowerCase()===String(b.title||'').trim().toLowerCase()));
-    return genericActive38(b,date);
+    if(b.customRule==='slimWeek')return false;
+    if(b.mode==='manual')return (state.states||[]).some(s=>s.type==='buff'&&(s.buffId===b.id||String(s.title||'').trim().toLowerCase()===String(b.title||'').trim().toLowerCase())&&triggerDate>=(s.date||s.startsOn||localDate38()));
+    return genericActive38(b,triggerDate);
   }
 
   function weeklyReward38(b,date){
@@ -264,41 +248,74 @@
     state.currencyLedger.push({id:uid(),ledgerKey:`claim:${claim.id}`,date,at,kind:'buff',sourceId:b.id,title:`Баф · ${b.title}`,gold,diamonds});return true;
   }
 
-  function revokeBadCurrentWeekClaims38(){
-    let changed=false;const today=localDate38(),ws=weekStart38(today),migrated=new Set(state.buffDefinitions.filter(b=>b.conditionKind==='daysPerWeek').map(b=>b.id));
-    const badClaims=(state.buffClaims||[]).filter(c=>migrated.has(c.buffId)&&(c.date||'')>=ws&&!String(c.key||'').startsWith('weekly:')&&!buffActive38(state.buffDefinitions.find(b=>b.id===c.buffId),c.date||today));
-    badClaims.forEach(c=>{state.wallet.gold=Math.max(0,Number(state.wallet.gold||0)-Number(c.gold||0));state.wallet.diamonds=Math.max(0,Number(state.wallet.diamonds||0)-Number(c.diamonds||0));state.currencyLedger=state.currencyLedger.filter(x=>!(x.kind==='buff'&&x.sourceId===c.buffId&&((x.ledgerKey===`claim:${c.id}`)||x.date===c.date)));changed=true});
-    if(badClaims.length)state.buffClaims=state.buffClaims.filter(c=>!badClaims.includes(c));return changed;
-  }
-
   function ruleText38(b,date=selectedDate){
+    if(b.customRule==='mealPrepStock')return 'Действует, пока после заготовки еды остаются дни запаса.';
+    if(b.customRule==='clothesWeek')return 'Действует после полной подготовки одежды: выстирана, поглажена и развешена.';
+    if(b.customRule==='slimWeek')return 'Условия прежнего календарного бафа.';
+    if(b.mode==='manual')return 'Ручная активация.';
     if(b.conditionKind==='daysPerWeek'){
       const n=Math.max(1,Math.min(7,Number(b.requiredDays||1))),done=qualifyingDays38(b,date);
       return `${b.mode==='any'?'Любая из выбранных практик засчитывает день':'Все выбранные практики должны быть выполнены в один день'} · нужно ${n} из 7 дней · сейчас ${done}/${n}`;
     }
-    return `${b.mode==='any'?'Любая':'Все'} выбранные практики · окно ${Math.max(1,Number(b.windowDays||1))} дн.`;
+    const names=(b.practiceIds||[]).map(id=>state.practices.find(p=>p.id===id)?.name).filter(Boolean);
+    return `${b.mode==='any'?'Любая':'Все'}: ${names.join(', ')||'практики не выбраны'} · окно ${Math.max(1,Number(b.windowDays||1))} дн.`;
   }
-  function effect38(b){const names={inspiration:'✦ Вдохновение',calm:'☾ Спокойствие',energy:'⚡ Энергия',recognition:'◈ Узнавание'},bits=[];Object.entries(names).forEach(([k,n])=>{const v=Number(b.resourceEffects?.[k]||0);if(v)bits.push(`${n} ${v>0?'+':''}${v}`)});if(Number(b.rewardGold||0))bits.push(`${gold38()} +${Number(b.rewardGold)}`);if(Number(b.rewardDiamonds||0))bits.push(`${diamond38()} +${Number(b.rewardDiamonds)}`);return bits.join(' · ')||'без численного эффекта'}
-  function thumb38(b){return `<div class="buff-thumb23">${b.imageData?`<img src="${b.imageData}" alt="">`:'✦'}</div>`}
+  function effect38(b){
+    const rewards=[];
+    if(Number(b.rewardGold||0))rewards.push(`${gold38()} +${Number(b.rewardGold)}`);
+    if(Number(b.rewardDiamonds||0))rewards.push(`${diamond38()} +${Number(b.rewardDiamonds)}`);
+    return rewards.join(' · ')||'Без валютной награды';
+  }
+  function thumb38(b){return `<div class="buff-thumb23">${b.imageData?`<img src="${esc(b.imageData)}" alt="">`:'✦'}</div>`}
 
   buffsView=function(){
-    const cards=(state.buffDefinitions||[]).map(b=>{const active=buffActive38(b,selectedDate);return `<article class="buff-card23 ${active?'active':''}">${thumb38(b)}<div class="buff-main23"><div class="buff-head23"><div><span class="buff-status23">${active?'✦ Активен':'○ Не активен'}</span><h3>${esc(b.title)}</h3></div><div class="buff-actions23"><button class="icon-button23" data-edit-buff38="${b.id}" title="Изменить">⚙</button></div></div>${b.description?`<p>${esc(b.description)}</p>`:''}<details class="buff-rule-details23"><summary>Условие и эффект <span>▾</span></summary><div><small>Условие</small><p>${esc(ruleText38(b))}</p><small>Эффект</small><strong>${effect38(b)}</strong></div></details></div></article>`}).join('');
+    const cards=(state.buffDefinitions||[]).map(b=>{const active=buffActive38(b,selectedDate);return `<article class="buff-card23 ${active?'active':''}">${thumb38(b)}<div class="buff-main23"><div class="buff-head23"><div><span class="buff-status23">${active?'✦ Активен':'○ Не активен'}</span><h3>${esc(b.title)}</h3></div><div class="buff-actions23">${b.mode==='manual'?`<button class="${active?'ghost':'primary'}" data-toggle-buff38="${esc(b.id)}">${active?'Снять':'Активировать'}</button>`:''}<button class="icon-button23" data-edit-buff38="${b.id}" title="Изменить">⚙</button></div></div>${b.description?`<p>${esc(b.description)}</p>`:''}<details class="buff-rule-details23"><summary>Условие и награда <span>▾</span></summary><div><small>Условие</small><p>${esc(ruleText38(b))}</p><small>Награда</small><strong>${effect38(b)}</strong></div></details></div></article>`}).join('');
     return `<div class="v2-wrap"><div class="v2-row"><div><div class="v2-kicker">Конструктор</div><h1 class="v2-title">Бафы</h1></div><button class="primary" id="addBuff38">＋ Баф</button></div><div class="buff-page-grid23">${cards||'<div class="v2-card">Пока бафов нет.</div>'}</div></div>`;
   };
 
   function editBuff38(id=null){
-    const b=id?state.buffDefinitions.find(x=>x.id===id):null,selected=new Set(b?.practiceIds||[]),fx=b?.resourceEffects||{};let imageData=b?.imageData||'';
+    const b=id?state.buffDefinitions.find(x=>x.id===id):null,selected=new Set(b?.practiceIds||[]);let imageData=b?.imageData||'';
     const allPractices=()=>state.practices.filter(p=>!selected.has(p.id));
-    openModal(`<div class="modal-head"><div><div class="v2-kicker">Конструктор бафа</div><h2>${b?'Изменить':'Новый баф'}</h2></div><button class="close">×</button></div><form id="buffForm38"><label>Название<input name="title" required value="${esc(b?.title||'')}"></label><label>Описание<textarea name="description">${esc(b?.description||'')}</textarea></label><section class="buff-section23"><h3>Когда срабатывает</h3><div class="buff-mode23"><label><input type="radio" name="mode" value="all" ${(b?.mode||'all')==='all'?'checked':''}><span>Все</span></label><label><input type="radio" name="mode" value="any" ${b?.mode==='any'?'checked':''}><span>Любая</span></label><label><input type="radio" name="mode" value="manual" ${b?.mode==='manual'?'checked':''}><span>Вручную</span></label></div><label>Тип условия<select name="conditionKind"><option value="daysPerWeek" ${(b?.conditionKind||'daysPerWeek')==='daysPerWeek'?'selected':''}>Ритм · N дней из недели</option><option value="recentWindow" ${b?.conditionKind==='recentWindow'?'selected':''}>Хотя бы раз за последние N дней</option></select></label><div class="form-grid"><label>Нужно дней из 7<input name="requiredDays" type="number" min="1" max="7" value="${Math.max(1,Math.min(7,Number(b?.requiredDays||1)))}"><small>Например 5 = баф включится только после пяти подходящих дней этой недели.</small></label><label>Окно для режима «хотя бы раз»<input name="windowDays" type="number" min="1" max="365" value="${Math.max(1,Number(b?.windowDays||1))}"></label></div><div id="chips38" class="chips23"></div><div class="picker23"><select id="practiceSelect38"></select><button class="soft" type="button" id="addPractice38">＋ Добавить</button></div></section><section class="buff-section23"><h3>Что даёт</h3>${[['inspiration','✦ Вдохновение'],['calm','☾ Спокойствие'],['energy','⚡ Энергия'],['recognition','◈ Узнавание']].map(([k,n])=>`<div class="weight-row"><span>${n}</span><input name="resource_${k}" type="number" min="-20" max="20" value="${Number(fx[k]||0)}"></div>`).join('')}</section><section class="buff-section23"><h3>Награда</h3><div class="form-grid"><label>${gold38()} Золото<input name="rewardGold" type="number" min="0" value="${Number(b?.rewardGold||0)}"></label><label>${diamond38()} Алмазы<input name="rewardDiamonds" type="number" min="0" value="${Number(b?.rewardDiamonds||0)}"></label></div></section><div class="modal-actions">${b?'<button type="button" class="danger-soft" id="deleteBuff38">Удалить</button>':''}<button class="primary">Сохранить</button></div></form>`);
+    openModal(`<div class="modal-head"><div><div class="v2-kicker">Конструктор бафа</div><h2>${b?'Изменить':'Новый баф'}</h2></div><button class="close">×</button></div><form id="buffForm38"><label>Название<input name="title" required value="${esc(b?.title||'')}"></label><label>Описание<textarea name="description">${esc(b?.description||'')}</textarea></label><section class="buff-section23"><h3>Когда срабатывает</h3><div class="buff-mode23"><label><input type="radio" name="mode" value="all" ${(b?.mode||'all')==='all'?'checked':''}><span>Все</span></label><label><input type="radio" name="mode" value="any" ${b?.mode==='any'?'checked':''}><span>Любая</span></label><label><input type="radio" name="mode" value="manual" ${b?.mode==='manual'?'checked':''}><span>Вручную</span></label></div><label>Тип условия<select name="conditionKind"><option value="daysPerWeek" ${(b?.conditionKind||(b?'recentWindow':'daysPerWeek'))==='daysPerWeek'?'selected':''}>Ритм · N дней из недели</option><option value="recentWindow" ${(b?.conditionKind||(b?'recentWindow':'daysPerWeek'))==='recentWindow'?'selected':''}>Хотя бы раз за последние N дней</option></select></label><div class="form-grid"><label>Нужно дней из 7<input name="requiredDays" type="number" min="1" max="7" value="${Math.max(1,Math.min(7,Number(b?.requiredDays||1)))}"><small>Например 5 = баф включится только после пяти подходящих дней этой недели.</small></label><label>Окно для режима «хотя бы раз»<input name="windowDays" type="number" min="1" max="365" value="${Math.max(1,Number(b?.windowDays||1))}"></label></div><div id="chips38" class="chips23"></div><div class="picker23"><select id="practiceSelect38"></select><button class="soft" type="button" id="addPractice38">＋ Добавить</button></div></section><section class="buff-section23"><h3>Изображение</h3><div id="buffImagePreview38">${thumb38({imageData})}</div><label>Выбрать PNG<input id="buffImage38" type="file" accept="image/png"></label><small id="buffImageError38" role="status"></small></section><section class="buff-section23"><h3>Награда</h3><div class="form-grid"><label>${gold38()} Золото<input name="rewardGold" type="number" min="0" value="${Number(b?.rewardGold||0)}"></label><label>${diamond38()} Алмазы<input name="rewardDiamonds" type="number" min="0" value="${Number(b?.rewardDiamonds||0)}"></label></div></section><div class="modal-actions">${b?'<button type="button" class="danger-soft" id="deleteBuff38">Удалить</button>':''}<button class="primary">Сохранить</button></div></form>`);
     const chips=document.querySelector('#chips38'),sel=document.querySelector('#practiceSelect38');const sync=()=>{chips.innerHTML=[...selected].map(pid=>{const p=state.practices.find(x=>x.id===pid);return p?`<span class="practice-chip23">${esc(p.name)}<button type="button" data-remove38="${p.id}">×</button></span>`:''}).join('')||'<span class="practice-chip23 empty">Пока ничего не выбрано</span>';sel.innerHTML='<option value="">Выбрать практику…</option>'+allPractices().sort((a,z)=>a.name.localeCompare(z.name,'ru')).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')};sync();
     document.querySelector('#addPractice38').onclick=()=>{if(sel.value){selected.add(sel.value);sync()}};chips.onclick=e=>{const x=e.target.closest('[data-remove38]');if(x){selected.delete(x.dataset.remove38);sync()}};
-    document.querySelector('#buffForm38').onsubmit=e=>{e.preventDefault();const f=new FormData(e.currentTarget),target=b||{id:uid()},effects={};['inspiration','calm','energy','recognition'].forEach(k=>{const n=Math.max(-20,Math.min(20,Math.round(Number(f.get('resource_'+k))||0)));if(n)effects[k]=n});Object.assign(target,{title:String(f.get('title')||'').trim(),description:String(f.get('description')||''),mode:f.get('mode')||'all',conditionKind:f.get('conditionKind')||'daysPerWeek',requiredDays:Math.max(1,Math.min(7,Number(f.get('requiredDays'))||1)),windowDays:Math.max(1,Math.min(365,Number(f.get('windowDays'))||1)),practiceIds:[...selected],resourceEffects:effects,rewardGold:Math.max(0,Math.round(Number(f.get('rewardGold'))||0)),rewardDiamonds:Math.max(0,Math.round(Number(f.get('rewardDiamonds'))||0)),imageData});if(!b)state.buffDefinitions.push(target);save();document.querySelector('#modal').close();render()};
+    const form=document.querySelector('#buffForm38');
+    const imageInput=form.querySelector('#buffImage38');
+    imageInput.onchange=()=>{
+      const file=imageInput.files[0];if(!file)return;
+      const preview=form.querySelector('#buffImagePreview38');
+      const status=form.querySelector('#buffImageError38');
+      const submit=form.querySelector('.modal-actions .primary');
+      status.textContent='';
+      if(file.type!=='image/png'||file.size>8*1024*1024){status.textContent='Выбери PNG не больше 8 МБ.';imageInput.value='';return}
+      submit.disabled=true;
+      const finish=message=>{status.textContent=message;submit.disabled=false};
+      const reader=new FileReader();
+      reader.onerror=()=>finish('Не удалось прочитать изображение.');
+      reader.onload=()=>{
+        const img=new Image();
+        img.onerror=()=>finish('Не удалось открыть PNG.');
+        img.onload=()=>{
+          const ratio=Math.min(1,256/Math.max(img.naturalWidth,img.naturalHeight));
+          const canvas=document.createElement('canvas');
+          canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));
+          canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));
+          const ctx=canvas.getContext('2d');
+          if(!ctx){finish('Не удалось подготовить изображение.');return}
+          ctx.drawImage(img,0,0,canvas.width,canvas.height);
+          imageData=canvas.toDataURL('image/png');preview.innerHTML=thumb38({imageData});finish('');
+        };
+        img.src=reader.result;
+      };
+      reader.readAsDataURL(file);
+    };
+    form.onsubmit=e=>{e.preventDefault();const f=new FormData(e.currentTarget),target=b||{id:uid()};Object.assign(target,{title:String(f.get('title')||'').trim(),description:String(f.get('description')||''),mode:f.get('mode')||'all',conditionKind:f.get('conditionKind')||'daysPerWeek',requiredDays:Math.max(1,Math.min(7,Number(f.get('requiredDays'))||1)),windowDays:Math.max(1,Math.min(365,Number(f.get('windowDays'))||1)),practiceIds:[...selected],rewardGold:Math.max(0,Math.round(Number(f.get('rewardGold'))||0)),rewardDiamonds:Math.max(0,Math.round(Number(f.get('rewardDiamonds'))||0)),imageData});if(!b)state.buffDefinitions.push(target);save();document.querySelector('#modal').close();render()};
     document.querySelector('#deleteBuff38')?.addEventListener('click',()=>{if(confirm('Удалить баф?')){state.buffDefinitions=state.buffDefinitions.filter(x=>x.id!==b.id);save();document.querySelector('#modal').close();render()}});
   }
 
   function correctActiveBuffBlock38(html){
     const active=(state.buffDefinitions||[]).filter(b=>buffActive38(b,selectedDate));
-    const block=`<article class="v2-card v2-span-12 active-buffs27"><div class="v2-row"><div><div class="v2-kicker">Действующие бафы</div><h3 class="v2-title">Что сейчас помогает</h3></div><button class="icon-button23" data-go="buffs">✦</button></div><div class="active-buffs-grid27">${active.map(b=>`<button data-go="buffs">${b.imageData?`<span class="active-buff-thumb27"><img src="${b.imageData}" alt=""></span>`:'<span class="active-buff-thumb27">✦</span>'}<span><b>${esc(b.title)}</b><small>${esc(ruleText38(b))}</small></span></button>`).join('')||'<div class="v2-sub">Сейчас ни один баф не активен.</div>'}</div></article>`;
+    const block=`<article class="v2-card v2-span-12 active-buffs27"><div class="v2-row"><div><div class="v2-kicker">Действующие бафы</div><h3 class="v2-title">Что сейчас помогает</h3></div><button class="icon-button23" data-go="buffs">✦</button></div><div class="active-buffs-grid27">${active.map(b=>`<button data-go="buffs">${b.imageData?`<span class="active-buff-thumb27"><img src="${esc(b.imageData)}" alt=""></span>`:'<span class="active-buff-thumb27">✦</span>'}<span><b>${esc(b.title)}</b><small>${esc(ruleText38(b))}</small></span></button>`).join('')||'<div class="v2-sub">Сейчас ни один баф не активен.</div>'}</div></article>`;
     return html.replace(/<article class="v2-card v2-span-12 active-buffs27">[\s\S]*?<\/article>/,block);
   }
 
@@ -310,18 +327,24 @@
     bindBefore38();
     document.querySelector('#addBuff38')?.addEventListener('click',()=>editBuff38());
     document.querySelectorAll('[data-edit-buff38]').forEach(x=>x.onclick=()=>editBuff38(x.dataset.editBuff38));
+    document.querySelectorAll('[data-toggle-buff38]').forEach(button=>button.onclick=()=>{
+      const b=state.buffDefinitions.find(x=>x.id===button.dataset.toggleBuff38);
+      if(!b)return;
+      const matches=s=>s.type==='buff'&&(s.buffId===b.id||String(s.title||'').trim().toLowerCase()===b.title.trim().toLowerCase());
+      if((state.states||[]).some(matches))state.states=state.states.filter(s=>!matches(s));
+      else (state.states||=[]).push({id:uid(),type:'buff',buffId:b.id,title:b.title,note:b.description||'',date:localDate38()});
+      save();render();
+    });
   };
 
-  // v26 still owns a legacy reward settler. During every render, neutralise N-days rules there,
-  // then award them once per week with the explicit rule above.
+  // The legacy event-based settler skips weekly rules; this path pays them once per week.
   const renderBefore38=render;
   render=function(){
-    let changed=false;(state.buffDefinitions||[]).filter(b=>b.conditionKind==='daysPerWeek').forEach(b=>{if(weeklyReward38(b,localDate38()))changed=true});if(changed)save();
-    const held=[];(state.buffDefinitions||[]).filter(b=>b.conditionKind==='daysPerWeek').forEach(b=>{held.push([b,b.rewardGold,b.rewardDiamonds,b.practiceIds]);b.rewardGold=0;b.rewardDiamonds=0;if(!buffActive38(b,selectedDate))b.practiceIds=[]});
-    const out=renderBefore38();held.forEach(([b,g,d,ids])=>{b.rewardGold=g;b.rewardDiamonds=d;b.practiceIds=ids});return out;
+    let changed=false;
+    (state.buffDefinitions||[]).filter(b=>b.conditionKind==='daysPerWeek').forEach(b=>{if(weeklyReward38(b,localDate38()))changed=true});
+    if(changed)save();
+    return renderBefore38();
   };
-
-  let changed=migrateRules38();if(revokeBadCurrentWeekClaims38())changed=true;if(changed)save();
   render();
 })();
 

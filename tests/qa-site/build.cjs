@@ -119,41 +119,6 @@ const seedMaterials=`(function(){
   save();localStorage.setItem(init,'1');render();
 })();`;
 const seedRecipes=`(function(){
-  const init='rpg-recipes-test-initialized';
-  const definitions=[
-    ['strength','health','Силовая тренировка',20,{health:8,presence:2},{energy:2},'fixed',1,'Минут',true],
-    ['meditation','presence','Медитация',10,{presence:4,creative:3},{calm:3},'fixed',1,'Минут',false],
-    ['english','study','Английский язык, 30 минут',20,{study:8,publicity:2},{},'minutes',30,'Минут',false],
-    ['food','infrastructure','Приготовление еды на несколько дней',30,{infrastructure:10,health:3},{calm:2},'fixed',1,'Минут',false],
-    ['art','creative','Творческая работа',25,{creative:8,study:2},{inspiration:3},'fixed',1,'Минут',false],
-    ['program','work','Разработка программы',30,{work:8,study:4},{},'fixed',1,'Минут',false],
-    ['public','publicity','Публичная деятельность',15,{publicity:5,creative:3},{},'fixed',1,'Минут',false],
-    ['decor','infrastructure','Обустройство дома',20,{infrastructure:6,presence:3},{},'fixed',1,'Минут',false]
-  ];
-  function newCharacter(){
-    const snapshot=fresh();
-    // Fresh fixture is created after legacy boot; preserve the shape of its normalized containers, not their data.
-    for(const [key,value] of Object.entries(state))if(!Object.hasOwn(snapshot,key)&&key!=='world')
-      snapshot[key]=Array.isArray(value)?[]:value&&typeof value==='object'?{}:value;
-    snapshot.wallet={gold:0,diamonds:0};snapshot.currencyLedger=[];snapshot.houseResourceLedger=[];
-    snapshot.houseResources=Object.fromEntries(Object.keys(RPGWorldCatalog.houses).map(id=>[id,0]));
-    snapshot.projects=[];snapshot.bosses=[];snapshot.states=[];snapshot.achievements=[];
-    snapshot.creativeLines=[{id:'qa-recipe-art',title:'Произведения',kind:'line',types:['Этюд']}];
-    snapshot.creativePractices=[];
-    for(const campaign of snapshot.campaigns||[]) {campaign.baseDone=0;campaign.transactions=[];}
-    snapshot.practices=definitions.map(([id,house,name,gold,materials,effects,mode,unitSize,metric,sensitive])=>({
-      id:'qa-recipe-'+id, name, practiceType:'standard', branches:{[house]:10}, housePrimary:house,
-      ...(id==='art'?{creativeLineId:'qa-recipe-art'}:{}),rhythm:{type:'soft'},metrics:mode==='minutes'?[metric]:[],
-      variants:[],rewardGold:gold,rewardRecipe:{version:1,mode,metric,unitSize,gold,materials,effects,
-        experience:{[house]:2},effectDays:1,maxUnitsPerDay:0,difficulty:'ordinary',suggestedMinutes:30,
-        weeklyTarget:2,description:'Редактируемый пример для тестового мира.',completion:mode==='minutes'?'Один блок из 30 минут':'Записать завершённое занятие.',sensitive}
-    }));
-    return snapshot;
-  }
-  if(!localStorage.getItem(init)){
-    writeRpgSnapshot(newCharacter());
-    localStorage.setItem(init,'1');render();
-  }
   const reset=document.querySelector('[data-qa-recipe-reset]');
   if(reset)reset.onclick=()=>{
     const check=document.querySelector('[data-qa-recipe-reset-check]');
@@ -162,9 +127,8 @@ const seedRecipes=`(function(){
     try{
       const raw=localStorage.getItem(KEY);
       localStorage.setItem('rpg-qa-recipe-before-reset',raw);
-      writeRpgSnapshot(newCharacter(),raw);
-      status.textContent='Тестовый персонаж создан заново. Предыдущий снимок оставлен страховкой.';
-      check.checked=false;view='today';render();
+      writeRpgSnapshot(fresh(),raw);
+      location.reload();
     }catch(error){status.textContent=error.message;}
   };
 })();`;
@@ -258,8 +222,8 @@ async function main(){
   assert.match(load('index.html'),/connect-src data: blob:/);
   assert.match(load('sw.js'),/qa-mock\.js\?v=/);
   fs.writeFileSync(path.join(out,'index.html'),recipesPreview?landing
-    .replaceAll('тест перед слиянием','Рецепты и Владения')
-    .replace('<section class="card"><h2>Проверить JSON на телефоне','<section class="card"><h2>С чего начать</h2><ol><li>В «Дне» можно отметить Английский (30 минут) или Медитацию. Проверь материалы и состояния; это разные вещи.</li><li>Шестерёнка рядом с практикой открывает редактирование. Включи расширенный рецепт, выбери режим и установи свои награды.</li><li>В «Мире» уйди в Обсерваторию: 20 золота и 8 мнемокристаллов за библиотеку.</li></ol><p>Баланс в этой копии нулевой, существующие стенды не сбрасываются. Вверху тестовой версии есть подтверждаемый сброс.</p></section><section class="card"><h2>Проверить JSON на телефоне')
+    .replaceAll('тест перед слиянием','Первый день')
+    .replace('<section class="card"><h2>Проверить JSON на телефоне','<section class="card"><h2>С чего начать</h2><ol><li>В «Дне» уже есть 19 практик. Отметь тренировку, чтение или что-то из своего дня. Настраивать награды заранее не нужно.</li><li>Шестерёнка меняет название, критерий и награду. Свой навык можно добавить из библиотеки шаблонов.</li><li>После записи нажми «В игровой мир». Библиотека Обсерватории стоит 20 золота и 8 мнемокристаллов: один раз отметь «Развитие навыка» или два раза «Чтение» в разные дни.</li></ol><p>Этот стенд начинается с нуля и не подключён к рабочей базе. Старые стенды не сбрасываются.</p></section><section class="card"><h2>Проверить JSON на телефоне')
     :materialsPreview?landing
     .replaceAll('тест перед слиянием','Семь Домов · с нуля')
     .replace('<section class="card"><h2>Проверить JSON на телефоне','<section class="card"><h2>С чего начать</h2><p>Открой «День» и отметь вымышленную «Готовку на неделю»: 24 золота и 3 дерева. За полноценную практику английского начисляются звёздные чернила; за этюд — цветостекло. Это пробные настройки, их можно менять шестерёнкой рядом с практикой.</p><p>Затем открой «Мир». Обычные здания берут материал своего Дома; в «Проектах Домов» увидишь общие рецепты и чего ещё не хватает. Начальный баланс в этой копии нулевой.</p></section><section class="card"><h2>Проверить JSON на телефоне')

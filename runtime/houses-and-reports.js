@@ -176,7 +176,6 @@
     publicity:{name:'Маяк',short:'Публичность',icon:'◉'},
     infrastructure:{name:'Усадьба',short:'Усадьба',icon:'▣'}
   };
-  const TEMP45={inspiration:{name:'Вдохновение',icon:'✦'},calm:{name:'Спокойствие',icon:'☾'},energy:{name:'Энергия',icon:'⚡'},recognition:{name:'Узнавание',icon:'◈'}};
 
   state.wallet=state.wallet||{gold:0,diamonds:0};
   state.houseResources=state.houseResources&&typeof state.houseResources==='object'&&!Array.isArray(state.houseResources)?state.houseResources:{};
@@ -184,10 +183,6 @@
   Object.keys(HOUSE45).forEach(k=>{if(!Number.isFinite(Number(state.houseResources[k])))state.houseResources[k]=0});
 
   const safeNum45=(n,min=0,max=9999)=>Math.max(min,Math.min(max,Math.round(Number(n)||0)));
-  const split45=v=>String(v||'').split(/[;,]/).map(x=>x.trim()).filter(Boolean);
-  const signed45=n=>Math.max(-20,Math.min(20,Math.round(Number(n)||0)));
-  const gold45=()=>'<img class="currency-img35 currency-gold35" src="assets/currency-gold.png" alt="золото">';
-
   function order45(p){
     return Object.entries(p?.branches||{}).filter(([k,v])=>HOUSE45[k]&&Number(v)>0).sort((a,b)=>Number(b[1])-Number(a[1])).map(([k])=>k);
   }
@@ -196,10 +191,6 @@
     if(p?.houseSecondary&&HOUSE45[p.houseSecondary]&&p.houseSecondary!==primary45(p))return p.houseSecondary;
     return order45(p).find(k=>k!==primary45(p))||'';
   }
-  function houseOptions45(selected='',empty=false){
-    return (empty?'<option value="">Нет</option>':'')+Object.entries(HOUSE45).map(([k,m])=>`<option value="${k}" ${selected===k?'selected':''}>${esc(m.name)}</option>`).join('');
-  }
-  function variantsText45(p){return (p?.variants||[]).map(v=>`${v.name}|${v.kcal||0}`).join('; ')}
   function configuredRewardMap45(p){
     const main=primary45(p),second=secondary45(p);
     if(p?.houseResourceRewards&&typeof p.houseResourceRewards==='object'&&!Array.isArray(p.houseResourceRewards)){
@@ -210,66 +201,31 @@
     const out={[main]:1};if(second)out[second]=1;return out;
   }
 
-  openPracticeEditor=function(id,branch){
+  openPracticeEditor=function(id,branch,template=null,options={}){
     const p=id?(state.practices||[]).find(x=>x.id===id):null;
-    const main=p?primary45(p):(HOUSE45[branch]?branch:'health'),second=p?secondary45(p):'';
-    const r=p?.rhythm||{type:'timesWeek',value:1},fx=p?.resourceEffects||{},type=p?.practiceType||'standard',houseRewards=configuredRewardMap45(p||{housePrimary:main,houseSecondary:second});
-    openModal(`<div class="modal-head"><div><div class="v2-kicker">Практика</div><h2>${p?'Изменить':'Добавить'}</h2></div><button class="close">×</button></div><form id="practiceFormV45">
-      <label>Название<input name="name" required value="${esc(p?.name||'')}"></label>
-      <label>Тип практики<select name="practiceType"><option value="standard" ${type!=='checklist'?'selected':''}>Обычная</option><option value="checklist" ${type==='checklist'?'selected':''}>Составная · галочки</option></select></label>
-      <label class="check-items-setting45">Пункты составной практики<input name="checkItems" value="${esc((p?.checkItems||[]).join('; '))}" placeholder="пункт 1; пункт 2; пункт 3"></label>
+    const source=p||template,editor=globalThis.RPGPracticeEditor;
+    const main=source?primary45(source):(HOUSE45[branch]?branch:'health');
+    if(!editor)return;
+    openModal(`<div class="modal-head"><div><div class="v2-kicker">Практика</div><h2>${p?'Изменить практику':'Добавить практику'}</h2></div><button class="close" aria-label="Закрыть">×</button></div>${editor.markup(!!p)}`);
 
-      <section class="house-editor44 reward-editor45"><div><b>Награда за выполнение</b><small>Обычное золото Сокровищницы. Старые записи не пересчитываются.</small></div><label class="practice-gold-field45"><span>${gold45()} Золото</span><input name="rewardGold" type="number" min="0" step="1" value="${Math.max(0,Number(p?.rewardGold||0))}"></label></section>
-
-      <section class="house-editor44"><div><b>Что это строит</b><small>Практика принадлежит основному Дому и, при желании, ещё одному.</small></div><label>Основной Дом<select name="housePrimary" id="housePrimary45">${houseOptions45(main)}</select></label><label>Дополнительный Дом <small>необязательно</small><select name="houseSecondary" id="houseSecondary45">${houseOptions45(second,true)}</select></label></section>
-
-      <section class="house-editor44 house-resource-editor45"><div><b>Материалы за выполненную практику</b><small>Выбери основной Дом, затем укажи награду за полноценное выполнение. Доступны только ресурсы Домов, к которым относится практика.</small></div>${Object.entries(HOUSE45).map(([k,m])=>`<label class="house-resource-row45" data-house-resource-row45="${k}"><span><b>${m.icon}</b> ${esc(globalThis.RPGWorldCatalog?.materials?.[k]?.name||m.name)} · ${esc(m.name)}</span><input name="houseResource_${k}" type="number" min="0" max="999" step="1" value="${safeNum45(houseRewards[k],0,999)}"></label>`).join('')}</section>
-
-      <section class="house-editor44 resource-editor44"><div><b>Состояние после действия</b><small>Это временная погода персонажа, отдельно от строительных ресурсов.</small></div>${Object.entries(TEMP45).map(([k,m])=>`<div class="weight-row"><span>${m.icon} ${m.name}</span><input name="resource_${k}" type="number" min="-20" max="20" step="1" value="${Number(fx[k]||0)}"></div>`).join('')}<label>Эффект действует, дней<input name="resourceEffectDays" type="number" min="1" max="365" value="${Math.max(1,Number(p?.resourceEffectDays||1))}"></label></section>
-
-      <label>Желательный ритм<select name="rhythmType"><option value="timesWeek" ${r.type==='timesWeek'?'selected':''}>N раз в неделю</option><option value="weeklyAmount" ${r.type==='weeklyAmount'?'selected':''}>Количество за неделю</option><option value="daily" ${r.type==='daily'?'selected':''}>Ежедневно</option><option value="everyDays" ${r.type==='everyDays'?'selected':''}>Раз в N дней</option><option value="soft" ${r.type==='soft'?'selected':''}>Без жёсткой частоты</option></select></label>
-      <div class="form-grid"><label>Число<input name="rhythmValue" type="number" min="0" value="${r.value??''}"></label><label>Единица<input name="unit" value="${esc(r.unit||'')}"></label></div>
-      <label>Показатели<input name="metrics" value="${esc((p?.metrics||[]).join('; '))}"></label>
-      <label>Варианты дневной записи и расход<input name="variants" value="${esc(variantsText45(p))}" placeholder="Интервалка|200; Ноги|150"></label>
-      ${p?.id==='steps'?`<div class="form-grid"><label>Шагов в правиле<input name="stepAmount" type="number" value="${p.calorieRule?.amount||10000}"></label><label>ккал за это количество<input name="stepKcal" type="number" value="${p.calorieRule?.kcal||0}"></label></div>`:''}
-      <label class="quiet-practice-toggle"><input type="checkbox" name="hideFromTimeline" ${p?.hideFromTimeline?'checked':''}><span><b>Не отмечать в глобальном календаре и неделе</b><small>Практика всё равно даёт ресурс и строит Дом.</small></span></label>
-      <div class="modal-actions"><button class="primary">Сохранить</button>${p?`<button type="button" class="danger-soft" id="deletePracticeV45">Удалить</button>`:''}</div>
-    </form>`);
-
-    const form=document.querySelector('#practiceFormV45'),mainSel=document.querySelector('#housePrimary45'),secondSel=document.querySelector('#houseSecondary45');
-    const refreshResourceRows=()=>{
-      const a=String(mainSel?.value||'health'),b=String(secondSel?.value||'');
-      document.querySelectorAll('[data-house-resource-row45]').forEach(row=>{const k=row.dataset.houseResourceRow45;row.hidden=!(k===a||(b&&b!==a&&k===b))});
-    };
-    mainSel?.addEventListener('change',refreshResourceRows);secondSel?.addEventListener('change',refreshResourceRows);refreshResourceRows();
-    globalThis.RPGPracticeEditor?.mount(form,p);
-
+    const form=document.querySelector('#practiceFormV45');
+    editor.mount(form,source,{primary:main,materials:source?configuredRewardMap45(source):{[main]:1}});
     form.onsubmit=e=>{
       e.preventDefault();
-      const f=new FormData(form),target=p||{id:uid()},main=String(f.get('housePrimary')||'health'),secondRaw=String(f.get('houseSecondary')||''),second=secondRaw&&secondRaw!==main?secondRaw:'';
-      const branches={[main]:10};if(second)branches[second]=4;
-      const effects={};Object.keys(TEMP45).forEach(k=>{const v=signed45(f.get('resource_'+k));if(v)effects[k]=v});
-      const houseResourceRewards={[main]:safeNum45(f.get('houseResource_'+main),0,999)};if(second)houseResourceRewards[second]=safeNum45(f.get('houseResource_'+second),0,999);
-      const rhythmType=String(f.get('rhythmType')||'soft'),val=Number(f.get('rhythmValue'))||null,rhythm={type:rhythmType};
-      if(['timesWeek','everyDays'].includes(rhythmType))rhythm.value=val||1;
-      if(rhythmType==='weeklyAmount'){rhythm.value=val||1;rhythm.unit=String(f.get('unit')||'ед.')}
-      const variants=split45(f.get('variants')).map(x=>{const [name,kcal]=x.split('|');return{name:String(name||'').trim(),kcal:Number(kcal)||0}}).filter(x=>x.name);
-      Object.assign(target,{
-        name:String(f.get('name')||'').trim(),
-        practiceType:f.get('practiceType')==='checklist'?'checklist':'standard',
-        checkItems:split45(f.get('checkItems')),
-        rewardGold:safeNum45(f.get('rewardGold'),0,99999),
-        housePrimary:main,houseSecondary:second,houseResourceRewards,
-        branches,rhythm,metrics:split45(f.get('metrics')),variants,
-        resourceEffects:effects,resourceEffectDays:Math.max(1,Math.min(365,Number(f.get('resourceEffectDays'))||1)),
-        hideFromTimeline:f.get('hideFromTimeline')==='on'
-      });
-      globalThis.RPGPracticeEditor?.collect(form,target);
-      if(target.id==='steps')target.calorieRule={amount:Number(f.get('stepAmount'))||10000,kcal:Number(f.get('stepKcal'))||0};
+      const data=editor.collect(form,source);
+      if(!data.name){
+        form.elements.namedItem('name')?.focus();
+        return;
+      }
+      const target=p||{...template,id:template?.id||uid()};
+      if(!p&&options.creativeLineId)target.creativeLineId=options.creativeLineId;
+      Object.assign(target,data);
       if(!p)state.practices.push(target);
       save();document.querySelector('#modal')?.close();render();
     };
-    document.querySelector('#deletePracticeV45')?.addEventListener('click',()=>{if(confirm('Удалить практику? Старые записи останутся в истории.')){state.practices=state.practices.filter(x=>x.id!==p.id);save();document.querySelector('#modal')?.close();render()}});
+    document.querySelector('#archivePracticeV45')?.addEventListener('click',()=>{
+      p.archived=true;save();document.querySelector('#modal')?.close();render();
+    });
   };
 
   function grantMap45(p){return configuredRewardMap45(p)}
@@ -283,8 +239,78 @@
     return true;
   }
 
+  function recipeRewardHTML(gold,materials,sign=''){
+    const catalog=globalThis.RPGWorldCatalog.materials;
+    return [
+      Number(gold)>0?`<span><span aria-hidden="true">🪙</span> <b>${sign}${Number(gold)}</b> золота</span>`:'',
+      ...Object.entries(materials||{}).filter(([id,n])=>catalog[id]&&Number(n)>0).map(([id,n])=>
+        `<span><img src="assets/rpg/resource-icons/${id}.png" width="22" height="22" alt=""> <b>${sign}${Number(n)}</b> ${esc(catalog[id].name)}</span>`)
+    ].filter(Boolean).join('');
+  }
+
+  let receiptTimer;
+  function showPracticeReceipt(p,log){
+    const award=log.recipeAward;if(!award)return;
+    const earned=recipeRewardHTML(award.gold,award.materials,'+');
+    const status=award.reason==='reward-cap'?'Достигнут лимит награды за день. Запись сохранена.':
+      award.reason==='incomplete'?'Критерий награды ещё не выполнен. Запись сохранена.':'Записано';
+    let card=document.querySelector('#practice-receipt');
+    if(!card){
+      card=document.createElement('aside');card.id='practice-receipt';card.className='practice-receipt';
+      document.body.append(card);
+    }
+    card.innerHTML=`<div role="status"><strong>${esc(p.name)} · ${status}</strong>
+      ${earned?`<div class="practice-reward-icons">${earned}</div>`:''}</div>
+      <button class="soft" type="button" data-receipt-world>В игровой мир →</button><button class="ghost" type="button" aria-label="Закрыть награду" data-receipt-close>×</button>`;
+    card.querySelector('[data-receipt-close]').onclick=()=>card.remove();
+    card.querySelector('[data-receipt-world]').onclick=()=>{card.remove();document.querySelector('.top-tabs [data-nav=world]')?.click()};
+    clearTimeout(receiptTimer);
+    receiptTimer=setTimeout(()=>{if(!card.matches(':focus-within,:hover'))card.remove()},9000);
+  }
+
+  function logRecipePractice(p,recipe,logId){
+    const old=logId?state.practiceLogs.find(l=>l.id===logId):null;
+    const checklist=recipe.mode==='checklist',measured=['minutes','volume','goal'].includes(recipe.mode);
+    const metrics=[...new Set([...(p.metrics||[]),...(measured?[recipe.metric]:[])])];
+    const rewards=old?'':recipeRewardHTML(recipe.gold,recipe.materials);
+    const criterion=p.rewardRecipe.completion||p.completionCriterion;
+    const unit=measured?` за каждые ${recipe.unitSize} · ${esc(recipe.metric)}`:' за выполнение';
+    openModal(`<div class="modal-head"><div><div class="v2-kicker">${fmt(selectedDate)}</div><h2>${esc(p.name)}</h2></div><button class="close" type="button" aria-label="Закрыть">×</button></div>
+      <form id="logFormV17">
+      ${criterion?`<p class="v2-sub">${esc(criterion)}</p>`:''}
+      ${rewards?`<p class="practice-reward-caption">Награда${unit}</p><div class="practice-reward-icons">${rewards}</div>`:''}
+      ${checklist?`<fieldset class="option-field"><legend>Что сделано?</legend><div class="option-grid">${(p.checkItems||[]).map(item=>`<label><input type="checkbox" name="check" value="${esc(item)}" ${old?.checks?.includes(item)?'checked':''}><span>${esc(item)}</span></label>`).join('')}</div></fieldset>`:''}
+      ${(p.variants||[]).length?`<fieldset class="option-field"><legend>Что именно?</legend><div class="option-grid">${p.variants.map(item=>`<label><input type="checkbox" name="opt" value="${esc(item.name)}" ${old?.options?.includes(item.name)?'checked':''}><span>${esc(item.name)}</span></label>`).join('')}</div></fieldset>`:''}
+      ${metrics.map((key,i)=>{
+        const numeric=(measured&&key===recipe.metric)||p.metricTypes?.[key]!=='text';
+        return `<label>${esc(key)}<input name="m${i}" value="${esc(old?.metrics?.[key]??'')}" type="${numeric?'number':'text'}" ${numeric?'min="0" step="any"':''}></label>`;
+      }).join('')}
+      <details class="practice-log-note"${old?.note?' open':''}><summary>Заметка</summary><textarea name="note" aria-label="Заметка">${esc(old?.note||'')}</textarea></details>
+      <button type="submit" class="primary">${old?'Сохранить изменения':checklist||measured?'Записать':'Отметить выполнение'}</button>
+      </form>`);
+    document.querySelector('#logFormV17').onsubmit=e=>{
+      e.preventDefault();
+      const f=new FormData(e.currentTarget),values=old?{...old.metrics}:{};
+      metrics.forEach((key,i)=>{
+        const raw=f.get('m'+i),numeric=(measured&&key===recipe.metric)||p.metricTypes?.[key]!=='text';
+        if(raw===''||raw===null)delete values[key];else values[key]=numeric?Number(raw):String(raw).trim();
+      });
+      const row={...old,id:old?.id||uid(),practiceId:p.id,date:selectedDate,metrics:values,
+        options:(p.variants||[]).length?f.getAll('opt'):(old?.options||[]),checks:checklist?f.getAll('check'):(old?.checks||[]),note:String(f.get('note')||'')};
+      row.amount=p.rhythm?.type==='weeklyAmount'?Number(Object.values(values)[0]||0):null;
+      row.kcal=practiceKcal(p,row);
+      if(old){bankRemoveByRef(old.id);Object.assign(old,row);}else state.practiceLogs.push(row);
+      if(row.kcal)bankAdd(row.kcal,`${p.name}: расход`,row.date,'practice',row.id);
+      save();document.querySelector('#modal').close();render();
+      if(!old)showPracticeReceipt(p,state.practiceLogs.find(l=>l.id===row.id)||row);
+    };
+  }
+
   const logBefore45=logPractice;
   logPractice=function(id,logId=null){
+    const practice=state.practices.find(p=>p.id===id);
+    const recipe=globalThis.RPGPracticeRecipes?.normalize(practice?.rewardRecipe);
+    if(recipe)return logRecipePractice(practice,recipe,logId);
     const before=new Set((state.practiceLogs||[]).map(x=>x.id)),dateAtOpen=selectedDate;
     logBefore45(id,logId);
     const form=document.querySelector('#logFormV17')||document.querySelector('#logForm')||document.querySelector('#checkPracticeForm37')||document.querySelector('#checkPracticeForm36');
@@ -668,9 +694,7 @@
     state.assetMigrations=state.assetMigrations&&typeof state.assetMigrations==='object'?state.assetMigrations:{};
     if(state.assetMigrations[MIGRATION])return false;
     (state.buffDefinitions||[]).forEach(buff=>{
-      buff.imageData=localBuffAsset48(buff);
-      if('imagePath' in buff)delete buff.imagePath;
-      if('imageUrl' in buff)delete buff.imageUrl;
+      if(!buff.imageData)buff.imageData=buff.imagePath||buff.imageUrl||localBuffAsset48(buff);
     });
     state.assetMigrations[MIGRATION]=new Date().toISOString();
     save();

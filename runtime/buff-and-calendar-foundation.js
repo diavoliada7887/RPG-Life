@@ -1,5 +1,17 @@
 // Секции сохранены в исходном порядке выполнения. См. ARCHITECTURE.md.
 
+// A copy from the starter library still qualifies for the built-in pantry rule.
+function latestMealPrepLog(buff,date){
+  const primary=(buff.practiceIds||[])[0]||'meal-prep';
+  const ids=new Set([primary]);
+  if(buff.id==='buff-pantry-full'&&primary==='meal-prep'){
+    for(const practice of state.practices||[])if(practice.templateId==='meal-prep')ids.add(practice.id);
+  }
+  return [...(state.practiceLogs||[])].reverse()
+    .filter(log=>ids.has(log.practiceId)&&log.date<=date&&Number(log.metrics?.['Дней запаса'])>0)
+    .sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0]||null;
+}
+
 /* Источник: gameplay-v18.js */
 // RPG Life v18 — visible active buffs block
 (function(){
@@ -150,13 +162,6 @@
 
   state.buffDefinitions=state.buffDefinitions||[];
   state.buffClaims=state.buffClaims||[];
-  const builtinSeed=[
-    {id:'buff-morning-boost',title:'Утренний разгон',description:'Полный телесный запуск утра.',mode:'all',practiceIds:['train','hof','cold'],windowDays:1,resourceEffects:{energy:5},rewardGold:0,rewardDiamonds:0,manual:false},
-    {id:'buff-clean-start',title:'Чистый старт',description:'Бытовой хвост снят с утра.',mode:'all',practiceIds:['kitchen-morning'],windowDays:1,resourceEffects:{inspiration:4},rewardGold:0,rewardDiamonds:0,manual:false},
-    {id:'buff-pretty',title:'Красотка',description:'Внешний образ особенно хорошо совпадает с ощущением себя.',mode:'manual',practiceIds:[],windowDays:1,resourceEffects:{recognition:4},rewardGold:0,rewardDiamonds:0,manual:true},
-    {id:'buff-clean-line',title:'Чистая полоса',description:'Длинный период без алкоголя. Награда может быть редкой и системной.',mode:'manual',practiceIds:[],windowDays:14,resourceEffects:{},rewardGold:0,rewardDiamonds:1,manual:true}
-  ];
-  builtinSeed.forEach(seed=>{if(!state.buffDefinitions.some(b=>b.id===seed.id))state.buffDefinitions.push(seed)});
   (state.buffDefinitions||[]).forEach(b=>{b.practiceIds=b.practiceIds||[];b.resourceEffects=b.resourceEffects||{};if(b.windowDays===undefined)b.windowDays=1;if(b.rewardGold===undefined)b.rewardGold=0;if(b.rewardDiamonds===undefined)b.rewardDiamonds=0;if(!b.mode)b.mode='all'});
   save();
 
@@ -387,17 +392,9 @@
   const thumb23=b=>`<div class="buff-thumb23">${b?.imageData?`<img src="${b.imageData}" alt="">`:'✦'}</div>`;
 
   state.buffDefinitions=state.buffDefinitions||[];
-  const seeds23=[
-    {id:'buff-pantry-full',title:'Кладовая полна, милорд',description:'Еда на несколько дней уже существует. Меньше фоновых решений и меньше внезапного голодного персонажа у пустого холодильника.',mode:'all',practiceIds:['meal-prep'],windowDays:1,customRule:'mealPrepStock',resourceEffects:{calm:4},rewardGold:0,rewardDiamonds:0,imageData:''},
-    {id:'buff-calm-week',title:'Спокойная неделя',description:'Одежда на ближайшие дни уже подготовлена, и одна регулярная бытовая забота временно снята с головы.',mode:'all',practiceIds:['clothes-week'],windowDays:7,customRule:'clothesWeek',resourceEffects:{calm:5},rewardGold:0,rewardDiamonds:0,imageData:''}
-  ];
-  seeds23.forEach(seed=>{if(!state.buffDefinitions.some(b=>b.id===seed.id||String(b.title||'').trim().toLowerCase()===seed.title.toLowerCase()))state.buffDefinitions.push(seed)});
-  save();
-
   function buffActive23(b,date){
     if(b.customRule==='mealPrepStock'){
-      const pid=(b.practiceIds||[])[0]||'meal-prep';
-      const log=[...(state.practiceLogs||[])].filter(l=>l.practiceId===pid&&l.date<=date).sort((a,z)=>z.date.localeCompare(a.date))[0];
+      const log=latestMealPrepLog(b,date);
       if(!log)return false;
       const days=Math.max(0,Number(log.metrics?.['Дней запаса']||0));
       const age=age23(date,log.date);
@@ -484,7 +481,7 @@
     document.querySelectorAll('[data-go-buffs23]').forEach(x=>x.onclick=()=>{view='buffs';render();setTimeout(()=>document.querySelector(`[data-edit-buff23="${x.dataset.goBuffs23}"]`)?.closest('.buff-card23')?.scrollIntoView({behavior:'smooth',block:'center'}),20)});
     document.querySelector('#editCalendarDay23')?.addEventListener('click',calendarEditor23);
   };
-  render=function(){document.querySelectorAll('[data-nav]').forEach(x=>x.classList.toggle('active',x.dataset.nav===view));document.querySelector('#app').innerHTML=({today:todayView,branches:branchesView,battles:battlesView,buffs:buffsView23,rewards:rewardsView,memory:memoryView,year:yearView}[view]||todayView)();bind()};
+  render=function(){document.querySelectorAll('[data-nav]').forEach(x=>x.classList.toggle('active',x.dataset.nav===view));document.querySelector('#app').innerHTML=({today:todayView,branches:branchesView,battles:battlesView,buffs:typeof buffsView==='function'?buffsView:buffsView23,rewards:rewardsView,memory:memoryView,year:yearView}[view]||todayView)();bind()};
   render();
 })();
 ;

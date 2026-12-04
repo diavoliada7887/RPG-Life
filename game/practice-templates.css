@@ -1,0 +1,10 @@
+.practice-library-intro{margin:8px 0;color:var(--ink,#554766);line-height:1.45;font-size:.88rem}
+.practice-library-button{margin-top:12px}
+.practice-template-badges{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:3px}
+.practice-template-badges>span{display:inline-flex;align-items:center;gap:2px;color:inherit;font-size:.78rem}
+.practice-template-badges img{width:20px;height:20px;object-fit:contain}
+.practice-library-group{margin:12px 0 0;padding:10px;border:1px solid rgba(111,84,148,.22);border-radius:12px}
+.practice-library-group h3{margin:0 0 6px;font-size:1rem}
+.practice-library-row{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0}
+.practice-library-row+.practice-library-row{border-top:1px solid rgba(111,84,148,.13)}
+.practice-library-row>div{flex:1 1 11rem}

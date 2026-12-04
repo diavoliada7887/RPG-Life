@@ -5,6 +5,7 @@
   'use strict';
   const HOUSE=Object.keys(C.houses);
   const FX=['inspiration','calm','energy','recognition'];
+  const dailyGroup=x=>typeof x==='string'&&/^[a-z0-9-]{1,48}$/.test(x)?x:'';
   const MODES=['fixed','minutes','volume','checklist','once','goal'];
   const validObject=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
   const num=(x,min,max,fallback=0)=>Number.isFinite(Number(x))?Math.max(min,Math.min(max,Math.floor(Number(x)))):fallback;
@@ -15,7 +16,7 @@
       version:1,mode:r.mode,metric:String(r.metric||'Минут').slice(0,80),unitSize:num(r.unitSize,1,100000,1),
       gold:num(r.gold,0,99999),materials:dict(r.materials,HOUSE,0,999),effects:dict(r.effects,FX,-20,20),
       experience:dict(r.experience,HOUSE,0,100),effectDays:num(r.effectDays,1,365,1),
-      maxUnitsPerDay:num(r.maxUnitsPerDay,0,1000),sensitive:!!r.sensitive
+      maxUnitsPerDay:num(r.maxUnitsPerDay,0,1000),sensitive:!!r.sensitive,dailyGroup:dailyGroup(r.dailyGroup)
     };
   }
   function evaluate(recipe,practice,log,history){
@@ -37,15 +38,21 @@
       proposed=Math.floor((previousMeasure+measure)/recipe.unitSize)-Math.floor(previousMeasure/recipe.unitSize);
     }
     let limit=recipe.maxUnitsPerDay||1000;
-    if(recipe.sensitive)limit=Math.min(limit,1);
-    const used=same.filter(x=>x.date===log.date).reduce((n,x)=>n+x.recipeAward.units,0);
+    const group=dailyGroup(recipe.dailyGroup);
+    if(recipe.sensitive||group)limit=Math.min(limit,1);
+    const used=(group?history.filter(x=>x.recipeAward&&(x.practiceId===practice.id||x.recipeAward.dailyGroup===group)):same)
+      .filter(x=>x.date===log.date).reduce((n,x)=>n+x.recipeAward.units,0);
     const units=Math.min(proposed,Math.max(0,limit-used),1000);
     const scaled=map=>Object.fromEntries(Object.entries(map).filter(()=>units>0).map(([k,v])=>[k,v*units]));
+    const primary=HOUSE.includes(practice.housePrimary)?practice.housePrimary:
+      Object.entries(practice.branches||{}).filter(([k,n])=>HOUSE.includes(k)&&Number(n)>0)
+        .sort((a,b)=>Number(b[1])-Number(a[1]))[0]?.[0]||'health';
+    const experience=units&&!same.some(x=>x.date===log.date&&x.recipeAward.units)?{[primary]:10}:{};
     return {
       version:1,mode:recipe.mode,units,measure,measureKey:recipe.metric+':'+recipe.unitSize,progress,
-      gold:recipe.gold*units,materials:scaled(recipe.materials),experience:scaled(recipe.experience),
-      // More material units do not multiply emotional effects or their duration.
-      effects:units?recipe.effects:{},effectDays:recipe.effectDays,
+      gold:recipe.gold*units,materials:scaled(recipe.materials),experience,
+      // Prior receipts and recipe metadata are left intact; new receipts have no numerical states.
+      ...(group?{dailyGroup:group}:{}),
       reason:units<proposed?'reward-cap':proposed===0?'incomplete':'earned'
     };
   }
