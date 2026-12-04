@@ -70,9 +70,11 @@
     requestAnimationFrame(decorateThreeSetForm30);
   };
 
-  let changed=ensureThreeSetMetrics30();
-  if(migrateOldLogs30())changed=true;
-  if(changed)save();
+  if(!state.characterLegacy){
+    let changed=ensureThreeSetMetrics30();
+    if(migrateOldLogs30())changed=true;
+    if(changed)save();
+  }
   render();
 })();
 
@@ -115,7 +117,7 @@
     document.querySelectorAll('[data-edit-creative-practice24]').forEach(x=>x.onclick=()=>openPracticeEditor(x.dataset.editCreativePractice24,'creative',null,{creativeLineId:x.dataset.line24}));
   };
 
-  let changed=backfillPracticeLedger31();if(changed)save();
+  if(!state.characterLegacy&&backfillPracticeLedger31())save();
   render();
 })();
 
@@ -128,7 +130,7 @@
   state.currencyLedger=state.currencyLedger||[];
   state.bosses=state.bosses||[];
   state.gryzliki=state.gryzliki||[];
-  state.bosses.forEach(b=>{if(!b.status)b.status='active'});
+  if(!state.characterLegacy)state.bosses.forEach(b=>{if(!b.status)b.status='active'});
 
   const coin32=()=>'<span class="currency-symbol32 gold32" aria-label="золото">🪙</span>';
   const gem32=()=>'<span class="currency-symbol32 diamond32" aria-label="алмазы">💎</span>';
@@ -179,7 +181,7 @@
 
   // If old data already has more than three live bosses, keep first three awake and put the rest to sleep.
   const live=state.bosses.filter(b=>!b.victoryConfirmed&&b.status!=='sleeping');
-  if(live.length>3){live.slice(3).forEach(b=>b.status='sleeping');save()}
+  if(!state.characterLegacy&&live.length>3){live.slice(3).forEach(b=>b.status='sleeping');save()}
   render();
 })();
 

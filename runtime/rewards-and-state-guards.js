@@ -7,7 +7,7 @@
   state.rewardPurchases=state.rewardPurchases||[];
   state.currencyLedger=state.currencyLedger||[];
   state.wallet=state.wallet||{gold:0,diamonds:0};
-  (state.practices||[]).forEach(p=>{if(!p.practiceType)p.practiceType='standard';if(!Array.isArray(p.checkItems))p.checkItems=[]});
+  if(!state.characterLegacy)(state.practices||[]).forEach(p=>{if(!p.practiceType)p.practiceType='standard';if(!Array.isArray(p.checkItems))p.checkItems=[]});
 
   const gold36=()=>'<img class="currency-img35 currency-gold35" src="assets/currency-gold.png" alt="золото">';
   const diamond36=()=>'<img class="currency-img35 currency-diamond35" src="assets/currency-diamond.png" alt="алмазы">';
@@ -180,7 +180,7 @@
     document.querySelectorAll('[data-gryz-edit33]').forEach(x=>x.addEventListener('click',e=>{e.stopImmediatePropagation();editGryz37(x.dataset.gryzEdit33)},true));
   };
 
-  if(migrateIncomplete37())save();
+  if(!state.characterLegacy&&migrateIncomplete37())save();
   render();
 })();
 
@@ -240,7 +240,9 @@
 
   function weeklyReward38(b,date){
     if(b.conditionKind!=='daysPerWeek'||!buffActive38(b,date))return false;
-    const ws=weekStart38(date),key=`weekly:${b.id}:${ws}`;
+    const ws=weekStart38(date);
+    if(state.characterLegacy&&!state.practiceLogs.some(l=>l.recordedAfterMigration&&l.date>=ws&&l.date<=date&&(b.practiceIds||[]).includes(l.practiceId)))return false;
+    const key=`weekly:${b.id}:${ws}`;
     if(state.buffClaims.some(c=>c.key===key||c.rewardKey===key))return false;
     const gold=Math.max(0,Math.round(Number(b.rewardGold||0))),diamonds=Math.max(0,Math.round(Number(b.rewardDiamonds||0)));if(!gold&&!diamonds)return false;
     state.wallet.gold=Number(state.wallet.gold||0)+gold;state.wallet.diamonds=Number(state.wallet.diamonds||0)+diamonds;
@@ -362,7 +364,7 @@
     if(!state.wallet||typeof state.wallet!=='object')state.wallet={gold:0,diamonds:0};
     if(!Number.isFinite(Number(state.wallet.gold)))state.wallet.gold=0;
     if(!Number.isFinite(Number(state.wallet.diamonds)))state.wallet.diamonds=0;
-    (state.practices||[]).forEach(p=>{if(!p.practiceType)p.practiceType='standard';if(!Array.isArray(p.checkItems))p.checkItems=[]});
+    if(!state.characterLegacy)(state.practices||[]).forEach(p=>{if(!p.practiceType)p.practiceType='standard';if(!Array.isArray(p.checkItems))p.checkItems=[]});
     return state;
   }
 

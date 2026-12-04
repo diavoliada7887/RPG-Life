@@ -145,13 +145,15 @@
 
 
   // One-time normalization: preserve existing meaning but make future editing explicit.
-  let changed44=false;
-  (state.practices||[]).forEach(p=>{
-    const main=primary44(p),second=secondary44(p);
-    if(!p.housePrimary){p.housePrimary=main;changed44=true}
-    if(p.houseSecondary===undefined){p.houseSecondary=second;changed44=true}
-  });
-  if(changed44)save();
+  if(!state.characterLegacy){
+    let changed44=false;
+    (state.practices||[]).forEach(p=>{
+      const main=primary44(p),second=secondary44(p);
+      if(!p.housePrimary){p.housePrimary=main;changed44=true}
+      if(p.houseSecondary===undefined){p.houseSecondary=second;changed44=true}
+    });
+    if(changed44)save();
+  }
 
   function patchNav44(){
     const memory=document.querySelector('[data-nav="memory"]');if(memory)memory.remove();
@@ -180,7 +182,7 @@
   state.wallet=state.wallet||{gold:0,diamonds:0};
   state.houseResources=state.houseResources&&typeof state.houseResources==='object'&&!Array.isArray(state.houseResources)?state.houseResources:{};
   state.houseResourceLedger=Array.isArray(state.houseResourceLedger)?state.houseResourceLedger:[];
-  Object.keys(HOUSE45).forEach(k=>{if(!Number.isFinite(Number(state.houseResources[k])))state.houseResources[k]=0});
+  if(!state.characterLegacy)Object.keys(HOUSE45).forEach(k=>{if(!Number.isFinite(Number(state.houseResources[k])))state.houseResources[k]=0});
 
   const safeNum45=(n,min=0,max=9999)=>Math.max(min,Math.min(max,Math.round(Number(n)||0)));
   function order45(p){
@@ -296,7 +298,8 @@
         if(raw===''||raw===null)delete values[key];else values[key]=numeric?Number(raw):String(raw).trim();
       });
       const row={...old,id:old?.id||uid(),practiceId:p.id,date:selectedDate,metrics:values,
-        options:(p.variants||[]).length?f.getAll('opt'):(old?.options||[]),checks:checklist?f.getAll('check'):(old?.checks||[]),note:String(f.get('note')||'')};
+        options:(p.variants||[]).length?f.getAll('opt'):(old?.options||[]),checks:checklist?f.getAll('check'):(old?.checks||[]),note:String(f.get('note')||''),
+        ...(!old&&state.characterLegacy?{recordedAfterMigration:true}:{})};
       row.amount=p.rhythm?.type==='weeklyAmount'?Number(Object.values(values)[0]||0):null;
       row.kcal=practiceKcal(p,row);
       if(old){bankRemoveByRef(old.id);Object.assign(old,row);}else state.practiceLogs.push(row);
@@ -498,10 +501,12 @@
     dates.sort();return dates[0]||localISO47();
   }
   function ensureReports47(){
+    if(state.characterLegacy&&!state.practiceLogs.some(l=>l.recordedAfterMigration))return;
     const today47=localISO47(),first=earliestActivity47(),reports=state[REPORTS_KEY47];let changed=false;
     const upsert=(type,start,end)=>{
       if(end>today47)return;
       const next=buildReport47(type,start,end),i=reports.findIndex(r=>r.id===`report:${type}:${end}`);
+      if(state.characterLegacy&&i>=0)return; // Keep existing period reports as historical records.
       if(!next){if(i>=0&&end===today47){reports.splice(i,1);changed=true}return}
       if(i<0){reports.push(next);changed=true}
       else if(end===today47&&!sameReport47(reports[i],next)){reports[i]=next;changed=true}
@@ -524,7 +529,7 @@
   function reportCard47(r,compact=false){
     const rows=(r.items||[]).map(x=>`<div class="report-row47 house-${esc47(x.house)}47"><span><b>${esc47(x.name)}</b><small>${x.count} ${x.type==='creative'?'сесс.':'раз'}</small></span><strong>${esc47((x.details||[]).join(' · ')||'сделано')}</strong></div>`).join('');
     const bosses=(r.bosses||[]).length?`<div class="report-bosses47"><small>⚔ Победы</small>${r.bosses.map(x=>`<b>${esc47(x)}</b>`).join('')}</div>`:'';
-    if(compact)return `<button class="report-mini47" type="button" data-report-date47="${r.date}"><span>${reportTypeLabel47(r.type)}</span><b>${esc47(r.title.replace(/^Итоги (?:недели|месяца|\d квартала) · /,''))}</b><small>${r.actionCount} действий · ${r.days} дней</small></button>`;
+    if(compact)return `<button class="report-mini47" type="button" data-report-date47="${r.date}"><span>${reportTypeLabel47(r.type)}</span><b>${esc47(String(r.title||'Отчёт').replace(/^Итоги (?:недели|месяца|\d квартала) · /,''))}</b><small>${r.actionCount} действий · ${r.days} дней</small></button>`;
     return `<article class="period-report47 report-${r.type}47"><div class="report-top47"><div><div class="v2-kicker">${reportTypeLabel47(r.type)} · только сделанное</div><h3>${esc47(r.title)}</h3></div><span>✦</span></div><p class="report-praise47">${esc47(r.praise)}</p><div class="report-numbers47"><span><b>${r.days}</b><small>дней с жизнью</small></span><span><b>${r.actionCount}</b><small>действий</small></span><span><b>${r.directions}</b><small>направлений</small></span></div>${rows?`<div class="report-rows47">${rows}</div>`:''}${bosses}</article>`;
   }
   function reportsOnDate47(date){return (state[REPORTS_KEY47]||[]).filter(r=>r.date===date).sort((a,b)=>({week:1,month:2,quarter:3}[a.type]-({week:1,month:2,quarter:3}[b.type])))}
@@ -691,6 +696,7 @@
   }
 
   function ensureLocalBuffAssets48(){
+    if(state.characterLegacy)return false;
     state.assetMigrations=state.assetMigrations&&typeof state.assetMigrations==='object'?state.assetMigrations:{};
     if(state.assetMigrations[MIGRATION])return false;
     (state.buffDefinitions||[]).forEach(buff=>{

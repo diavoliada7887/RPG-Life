@@ -228,12 +228,14 @@
   if(practiceBranches?.presence) practiceBranches.presence.name='Узнавание';
 
   state.resources=state.resources||{};
-  const hof=state.practices.find(p=>p.id==='hof');
-  if(hof){
-    hof.metrics=['Задержки, сек','Отжимания'];
-    hof.metricTypes={...(hof.metricTypes||{}),'Задержки, сек':'text','Отжимания':'number'};
+  if(!state.characterLegacy){
+    const hof=state.practices.find(p=>p.id==='hof');
+    if(hof){
+      hof.metrics=['Задержки, сек','Отжимания'];
+      hof.metricTypes={...(hof.metricTypes||{}),'Задержки, сек':'text','Отжимания':'number'};
+    }
+    save();
   }
-  save();
 
   const signed=n=>Math.max(-20,Math.min(20,Math.round(Number(n)||0)));
   const parseDate=d=>new Date(d+'T12:00:00');
@@ -321,18 +323,20 @@
   const localISO=()=>{const d=new Date(),y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`};
 
   // Seed a meaningful post-victory outcome for the newspaper-processing software boss.
-  const newspaperBoss=state.bosses.find(b=>b.id==='newspaper-processing-program');
-  if(newspaperBoss && !newspaperBoss.victoryOutcome){
-    newspaperBoss.victoryOutcome='Минус несколько часов обработки в день; можно смотреть кинчики, пока всё автоматизировано; новый софт в копилку интеллектуальной мощности фирмы.';
-  }
-  // If an older patch auto-marked a boss defeated just because all fatality boxes were checked,
-  // return it to "ready" until the user explicitly presses Victory.
-  (state.bosses||[]).forEach(b=>{
-    if(b.status==='defeated'&&!b.victoryConfirmed){
-      b.status='defeated_pending_fatality';
+  if(!state.characterLegacy){
+    const newspaperBoss=state.bosses.find(b=>b.id==='newspaper-processing-program');
+    if(newspaperBoss && !newspaperBoss.victoryOutcome){
+      newspaperBoss.victoryOutcome='Минус несколько часов обработки в день; можно смотреть кинчики, пока всё автоматизировано; новый софт в копилку интеллектуальной мощности фирмы.';
     }
-  });
-  save();
+    // If an older patch auto-marked a boss defeated just because all fatality boxes were checked,
+    // return it to "ready" until the user explicitly presses Victory.
+    (state.bosses||[]).forEach(b=>{
+      if(b.status==='defeated'&&!b.victoryConfirmed){
+        b.status='defeated_pending_fatality';
+      }
+    });
+    save();
+  }
 
   function rankLabelV8(rank){return ({gray:'Серый',green:'Зелёный',blue:'Синий',purple:'Фиолетовый',gold:'Золотой',epic:'Фиолетовый'})[rank]||rank||'Без ранга'}
   function finalReady(b){return (b.final||[]).length>0&&(b.final||[]).every(x=>x.done)}
@@ -444,8 +448,10 @@
 (function(){
   const localISO=()=>{const d=new Date(),y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`};
   const rankLabel=r=>({gray:'Серый',green:'Зелёный',blue:'Синий',purple:'Фиолетовый',gold:'Золотой',epic:'Фиолетовый'})[r]||r||'Без ранга';
-  (state.bosses||[]).forEach(b=>{b.microtasks=b.microtasks||[];b.rewardGold=Number(b.rewardGold||0);b.rewardDiamonds=Number(b.rewardDiamonds||0);b.goldenPrize=b.goldenPrize||'';});
-  save();
+  if(!state.characterLegacy){
+    (state.bosses||[]).forEach(b=>{b.microtasks=b.microtasks||[];b.rewardGold=Number(b.rewardGold||0);b.rewardDiamonds=Number(b.rewardDiamonds||0);b.goldenPrize=b.goldenPrize||'';});
+    save();
+  }
 
   const coinIcon=()=>'<span class="currency-icon coin-icon" aria-label="золото">G</span>';
   const diamondIcon=()=>'<span class="currency-icon diamond-icon" aria-label="алмазы">D</span>';
@@ -495,11 +501,13 @@
     });
     return out;
   }
-  (state.bosses||[]).forEach(b=>{
-    b.microtasks=migrateTaskArray(b.microtasks||[]);
-    b.final=migrateTaskArray(b.final||[]);
-  });
-  save();
+  if(!state.characterLegacy){
+    (state.bosses||[]).forEach(b=>{
+      b.microtasks=migrateTaskArray(b.microtasks||[]);
+      b.final=migrateTaskArray(b.final||[]);
+    });
+    save();
+  }
 
   function rowsHTML(stages=[]){
     return (stages||[]).map(s=>progressRow({id:s.id,name:s.name,done:s.done,total:s.total})).join('');
@@ -600,13 +608,15 @@
   const gem=()=>'<span class="currency-icon diamond-icon">D</span>';
 
   // Migrate old multiline tasks that were accidentally stored as one item.
-  (state.bosses||[]).forEach(b=>{
-    b.run=Number(b.run||1);b.victoryHistory=b.victoryHistory||[];b.microtasks=b.microtasks||[];b.final=b.final||[];
-    const splitTasks=arr=>(arr||[]).flatMap(x=>String(x.label||'').split(/\n+/).map(s=>s.trim()).filter(Boolean).map(label=>({id:label===x.label?x.id:uid(),label,done:!!x.done})));
-    b.microtasks=splitTasks(b.microtasks);b.final=splitTasks(b.final);
-    if(b.victoryConfirmed&&b.victoryDate&&!b.victoryHistory.some(v=>v.run===b.run)) b.victoryHistory.push({run:b.run,date:b.victoryDate,rank:b.rank,rewardGold:Number(b.rewardGold||0),rewardDiamonds:Number(b.rewardDiamonds||0),goldenPrize:b.goldenPrize||'',outcome:b.victoryOutcome||''});
-  });
-  save();
+  if(!state.characterLegacy){
+    (state.bosses||[]).forEach(b=>{
+      b.run=Number(b.run||1);b.victoryHistory=b.victoryHistory||[];b.microtasks=b.microtasks||[];b.final=b.final||[];
+      const splitTasks=arr=>(arr||[]).flatMap(x=>String(x.label||'').split(/\n+/).map(s=>s.trim()).filter(Boolean).map(label=>({id:label===x.label?x.id:uid(),label,done:!!x.done})));
+      b.microtasks=splitTasks(b.microtasks);b.final=splitTasks(b.final);
+      if(b.victoryConfirmed&&b.victoryDate&&!b.victoryHistory.some(v=>v.run===b.run)) b.victoryHistory.push({run:b.run,date:b.victoryDate,rank:b.rank,rewardGold:Number(b.rewardGold||0),rewardDiamonds:Number(b.rewardDiamonds||0),goldenPrize:b.goldenPrize||'',outcome:b.victoryOutcome||''});
+    });
+    save();
+  }
 
   const numericReady=b=>(b.stages||[]).every(s=>s.total===null||Number(s.done||0)>=Number(s.total||0));
   const tasksReady=a=>!(a||[]).length||(a||[]).every(x=>x.done);

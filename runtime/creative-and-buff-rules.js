@@ -60,7 +60,7 @@
 
   rhythmCard=function(){
     const dates=weekDates(selectedDate);
-    const rows=(state.practices||[]).filter(p=>!p.archived&&!p.hideFromTimeline&&p.rhythm?.type!=='soft').map(p=>{const logs=(state.practiceLogs||[]).filter(l=>dates.includes(l.date)&&l.practiceId===p.id);let value='';if(p.rhythm.type==='weeklyAmount'){const metric=p.metrics?.[0];const sum=logs.reduce((n,l)=>n+Number((metric&&l.metrics?.[metric])||l.amount||0),0);value=`${sum.toLocaleString('ru-RU')} / ${Number(p.rhythm.value).toLocaleString('ru-RU')} ${p.rhythm.unit||''}`}else if(p.rhythm.type==='timesWeek')value=`${new Set(logs.map(l=>l.date)).size} / ${p.rhythm.value}`;else if(p.rhythm.type==='daily')value=`${new Set(logs.map(l=>l.date)).size} / 7`;else{const last=[...(state.practiceLogs||[])].filter(l=>l.practiceId===p.id&&l.date<=selectedDate).sort((a,b)=>b.date.localeCompare(a.date))[0];value=last?`последний раз ${fmt(last.date)}`:'ещё не отмечено'}const line=p.creativeLineId?lineById24(p.creativeLineId):null;return `<div class="rhythm-row"><div><b>${line?`${esc(line.title)} · `:''}${esc(p.name)}</b><small>${rhythmLabel(p.rhythm)}</small></div><strong>${value}</strong></div>`}).join('');
+    const rows=(state.practices||[]).filter(p=>!p.archived&&!p.hideFromTimeline&&p.rhythm?.type&&p.rhythm.type!=='soft').map(p=>{const logs=(state.practiceLogs||[]).filter(l=>dates.includes(l.date)&&l.practiceId===p.id);let value='';if(p.rhythm.type==='weeklyAmount'){const metric=p.metrics?.[0];const sum=logs.reduce((n,l)=>n+Number((metric&&l.metrics?.[metric])||l.amount||0),0);value=`${sum.toLocaleString('ru-RU')} / ${Number(p.rhythm.value).toLocaleString('ru-RU')} ${p.rhythm.unit||''}`}else if(p.rhythm.type==='timesWeek')value=`${new Set(logs.map(l=>l.date)).size} / ${p.rhythm.value}`;else if(p.rhythm.type==='daily')value=`${new Set(logs.map(l=>l.date)).size} / 7`;else{const last=[...(state.practiceLogs||[])].filter(l=>l.practiceId===p.id&&l.date<=selectedDate).sort((a,b)=>b.date.localeCompare(a.date))[0];value=last?`последний раз ${fmt(last.date)}`:'ещё не отмечено'}const line=p.creativeLineId?lineById24(p.creativeLineId):null;return `<div class="rhythm-row"><div><b>${line?`${esc(line.title)} · `:''}${esc(p.name)}</b><small>${rhythmLabel(p.rhythm)}</small></div><strong>${value}</strong></div>`}).join('');
     return rows||'<div class="empty-v2">Пока нет ритмов.</div>';
   };
 
@@ -103,6 +103,7 @@
   state.currencyMilestones=state.currencyMilestones||{};
 
   function ensureRules27(){
+    if(state.characterLegacy)return false;
     let changed=false;
     const clean=state.buffDefinitions.find(b=>b.id==='buff-clean-start'||String(b.title||'').trim().toLowerCase()==='чистый старт');
     if(clean&&clean.startOffsetDays===undefined){clean.startOffsetDays=1;changed=true}
@@ -159,7 +160,7 @@
   }
   function settleDeficitMilestones27(){
     // Do not gamify calorie restriction for new profiles. Existing milestone ledgers are unchanged.
-    if(state.starterRulesVersion||typeof bankBurned!=='function')return false;
+    if(state.characterLegacy||state.starterRulesVersion||typeof bankBurned!=='function')return false;
     const total=Math.max(0,Math.floor(bankBurned())),goldLevel=Math.floor(total/1000),diamondLevel=Math.floor(total/7000);let changed=false;
     let g=Math.max(0,Number(state.currencyMilestones.deficitGold1000||0));
     while(g<goldLevel){g++;changed=ledgerPush27(`deficit-gold:${g}`,`Дефицит · ${g*1000} ккал`,50,0)||changed}state.currencyMilestones.deficitGold1000=Math.max(g,goldLevel);
@@ -264,7 +265,21 @@
     const hits=ids.map(id=>latest28(id,triggerDate,days));if(hits.some(x=>!x))return null;return {signature:`all:${hits.map(x=>x.id||`${x.practiceId}:${x.date}`).sort().join('|')}`,date};
   }
   function award28(b,a){const gold=Math.max(0,Math.round(Number(b.rewardGold||0))),diamonds=Math.max(0,Math.round(Number(b.rewardDiamonds||0)));if(!gold&&!diamonds)return false;const key=`reward:${b.id}:${a.signature}`;if(state.buffClaims.some(x=>x.key===key||x.rewardKey===key))return false;state.wallet.gold=Number(state.wallet.gold||0)+gold;state.wallet.diamonds=Number(state.wallet.diamonds||0)+diamonds;const at=new Date().toISOString(),claim={id:uid(),key,rewardKey:key,buffId:b.id,date:a.date||localDate28(),at,gold,diamonds,signature:a.signature};state.buffClaims.push(claim);state.currencyLedger.push({id:uid(),ledgerKey:`claim:${claim.id}`,date:claim.date,at,kind:'buff',sourceId:b.id,title:`Баф · ${b.title}`,gold,diamonds});return true}
-  function settle28(){const date=localDate28();let changed=backfill28();(state.buffDefinitions||[]).forEach(b=>{const a=activation28(b,date);if(a&&award28(b,a))changed=true});return changed}
+  function settle28(){
+    const date=localDate28();let changed=!state.characterLegacy&&backfill28();
+    (state.buffDefinitions||[]).forEach(b=>{
+      const a=activation28(b,date);if(!a)return;
+      if(state.characterLegacy){
+        // An imported condition can remain visible as active, but old records do
+        // not mint currency again. A new qualifying record can still earn it.
+        const parts=a.signature.slice(a.signature.indexOf(':')+1).split('|');
+        const records=a.signature.startsWith('manual:')?state.states:state.practiceLogs;
+        if(!records.some(row=>row.recordedAfterMigration&&parts.includes(row.id)))return;
+      }
+      if(award28(b,a))changed=true;
+    });
+    return changed;
+  }
   const renderBefore28=render;
   render=function(){if(settle28())save();return renderBefore28()};
   if(settle28())save();
@@ -301,6 +316,7 @@
   }
 
   function syncWriterState29(){
+    if(state.characterLegacy&&!state.practiceLogs.some(l=>l.recordedAfterMigration&&state.practices.find(p=>p.id===l.practiceId)?.creativeLineId==='sentir'))return false;
     const ids=new Set((state.buffDefinitions||[]).map(b=>b.id));
     if(!ids.has('buff-writer')&&!ids.has('buff-writer-strong'))return false;
     const stats=sentirStats29(),strong=ids.has('buff-writer-strong')&&stats.days>=5&&stats.words>=5000,basic=ids.has('buff-writer')&&stats.days>=5;

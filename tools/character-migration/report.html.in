@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src __SCRIPTS__; style-src __STYLES__; connect-src 'none'; img-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>RPG Life · Перенос персонажа</title>
+<style>__CSS__</style>
+</head>
+<body>
+<main>
+<header>
+  <span class="kicker">RPG LIFE · ЛОКАЛЬНЫЙ ИНСТРУМЕНТ</span>
+  <h1>Перенос персонажа</h1>
+  <p>Проверь старое сохранение перед переходом в новый мир. Здесь ничего не отправляется и не записывается в игру, а исходный JSON не меняется.</p>
+</header>
+<section class="panel" aria-labelledby="file-heading">
+  <h2 id="file-heading">Выбери исходную копию</h2>
+  <label for="backup">Сохранение RPG Life (JSON до 4 МБ)</label>
+  <input id="backup" type="file" accept=".json,application/json,text/plain">
+  <p id="file-status" role="status" aria-live="polite">Пока файл не выбран.</p>
+</section>
+<section class="panel" id="report" hidden aria-labelledby="report-heading">
+  <h2 id="report-heading">Что переносится</h2>
+  <p id="timeline"></p>
+  <p id="safety"></p>
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th scope="col">Раздел</th><th scope="col">До</th><th scope="col">После</th></tr></thead>
+    <tbody id="counts"></tbody>
+   </table>
+  </div>
+  <p id="changes"></p>
+  <div class="callout">
+    <strong>Исходник оставь отдельно.</strong> Новый JSON не нужно загружать на публичный стенд или в тестовую базу. Для обратного перехода используй свою исходную копию.
+  </div>
+  <button type="button" id="download" disabled>Скачать отдельный JSON</button>
+  <p id="export-status" role="status" aria-live="polite"></p>
+</section>
+<noscript><p>Для локальной проверки нужен JavaScript. Страница работает без подключения к интернету.</p></noscript>
+</main>
+__INLINE_SCRIPTS__
+</body>
+</html>

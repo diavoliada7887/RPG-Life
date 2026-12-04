@@ -1,6 +1,8 @@
 /* Calorie bank: the visible number is REMAINING deficit to reach the 70,000 kcal goal. */
-function ensureCalorieBank(){
-  const c=bank();
+function ensureCalorieBank(editing=false){
+  const original=bank();
+  // Use defaults for display without rewriting the imported campaign.
+  const c=state.characterLegacy&&!editing?{...original}:original;
   c.dailyTarget=Number(c.dailyTarget)||1700;
   c.foodLogs=c.foodLogs||[];
   c.transactions=c.transactions||[];
@@ -33,7 +35,7 @@ function dayBankDelta(date){
   return food+dayActivityKcal(date);
 }
 function syncFoodTransaction(date){
-  const c=ensureCalorieBank();
+  const c=ensureCalorieBank(true);
   c.transactions=c.transactions.filter(t=>!(t.source==='food'&&t.date===date));
   const f=foodLogFor(date);
   if(!f)return;
@@ -58,6 +60,6 @@ function editBank(){
   openModal(`<div class="modal-head"><div><div class="v2-kicker">${fmt(selectedDate)}</div><h2>Банк калорий</h2></div><button class="close">×</button></div>
   <form id="foodForm"><label>Фактически съедено, ккал<input name="eaten" type="number" min="0" required value="${f?.eaten??''}" placeholder="например 1580"></label><div class="v2-sub">Норма на день: ${c.dailyTarget} ккал. Тренировки и шаги прибавляются к дефициту автоматически.</div><button class="primary">Сохранить день</button></form>
   <hr><form id="bankSettings"><label>Дневная норма<input name="target" type="number" min="1" value="${c.dailyTarget}"></label><label>Полная цель банка<input name="total" type="number" min="1" value="${c.total}"></label><label>Уже снято до начала учёта<input name="base" type="number" min="0" value="${c.baseDone}"></label><button class="soft">Сохранить настройки</button></form>`);
-  document.querySelector('#foodForm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.currentTarget),eaten=Math.max(0,Number(fd.get('eaten'))||0);const old=foodLogFor(selectedDate);if(old)old.eaten=eaten;else c.foodLogs.push({id:uid(),date:selectedDate,eaten});syncFoodTransaction(selectedDate);save();document.querySelector('#modal').close();render()};
-  document.querySelector('#bankSettings').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.currentTarget);c.dailyTarget=Math.max(1,Number(fd.get('target'))||1700);c.total=Math.max(1,Number(fd.get('total'))||70000);c.baseDone=Math.max(0,Number(fd.get('base'))||0);c.foodLogs.forEach(x=>syncFoodTransaction(x.date));save();document.querySelector('#modal').close();render()};
+  document.querySelector('#foodForm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.currentTarget),eaten=Math.max(0,Number(fd.get('eaten'))||0);const target=ensureCalorieBank(true),old=foodLogFor(selectedDate);if(old)old.eaten=eaten;else target.foodLogs.push({id:uid(),date:selectedDate,eaten});syncFoodTransaction(selectedDate);save();document.querySelector('#modal').close();render()};
+  document.querySelector('#bankSettings').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.currentTarget),c=ensureCalorieBank(true);c.dailyTarget=Math.max(1,Number(fd.get('target'))||1700);c.total=Math.max(1,Number(fd.get('total'))||70000);c.baseDone=Math.max(0,Number(fd.get('base'))||0);c.foodLogs.forEach(x=>syncFoodTransaction(x.date));save();document.querySelector('#modal').close();render()};
 }

@@ -66,7 +66,9 @@
         if(typeof v!=='string'||(v!==''&&!/^(?:[A-Za-z0-9_-]+\/)+[A-Za-z0-9_.-]+$/u.test(v)))bad('Недопустимый путь к картинке.');
         return;
       }
-      if(dateFields.has(k)&&(v!==''&&(typeof v!=='string'||!validDate(v))))bad('Некорректная дата в JSON.');
+      // Earlier ledger backfills wrote local noon without a time-zone suffix.
+      const legacyLocalAt=k==='at'&&typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(v)&&validDay(v.slice(0,10));
+      if(dateFields.has(k)&&(v!==''&&(typeof v!=='string'||(!validDate(v)&&!legacyLocalAt))))bad('Некорректная дата в JSON.');
       if(machineFields.test(k)&&(typeof v!=='string'||!/^[-\p{L}\p{N}:_.|/ ]*$/u.test(v)||v.length>300))bad('Недопустимый идентификатор или служебное значение.');
       if(numericFields.has(k)&&typeof v!=='number'&&typeof v!=='boolean'&&
          !(typeof v==='string'&&(v===''||(numericString.test(v)&&Math.abs(Number(v))<=maxNumber))))bad('Некорректное числовое значение в JSON.');
@@ -180,18 +182,19 @@
       doc.body.append(link);link.click();link.remove();win.setTimeout(()=>win.URL.revokeObjectURL(url),1500);
     }
     function button(text,classes='soft'){const e=node('button',text);e.type='button';e.className=classes;return e;}
-    function open() {
+    function open(migrate=false) {
+      const headingText=migrate?'Перенос существующего персонажа':'Восстановление из JSON';
       const dialog=node('dialog');dialog.className='modal';
-      dialog.setAttribute('aria-label','Восстановление из JSON');
-      const heading=node('h2','Восстановление из JSON');
-      const help=node('p','Выберите копию RPG Life до 4 МБ. Файл читается только на этом устройстве. Сначала проверьте содержимое, затем подтвердите замену.');
+      dialog.setAttribute('aria-label',headingText);
+      const heading=node('h2',headingText);
+      const help=node('p',migrate?'Выберите неизменённую копию RPG Life. Проверка сравнит записи и баланс; новая история мира появится поверх старого персонажа. Никаких загрузок в облако.':'Выберите копию RPG Life до 4 МБ. Файл читается только на этом устройстве. Сначала проверьте содержимое, затем подтвердите замену.');
       const file=node('input');file.type='file';file.accept='.json,application/json';file.setAttribute('aria-label','Файл резервной копии JSON');
       const status=node('p');status.setAttribute('role','status');
       const preview=node('div');preview.hidden=true;
       const title=node('p');const contents=node('ul');const actions=node('div');actions.className='modal-actions';
       const check=node('input');check.type='checkbox';
       const label=node('label');label.append(check,doc.createTextNode(' Заменить текущий локальный прогресс этой копией'));
-      const submit=button('Заменить локальный прогресс','primary');submit.disabled=true;
+      const submit=button(migrate?'Перенести персонажа':'Заменить локальный прогресс','primary');submit.disabled=true;
       const close=button('Отмена');close.addEventListener('click',()=>dialog.close());
       const safety=button('Скачать страховку до последнего импорта');
       safety.hidden=true;
@@ -214,12 +217,23 @@
           if(selection!==seq||!dialog.open)return;
           const result=decode(raw,origins), s=result.snapshot;
           const expected=win.localStorage.getItem(STATE);
-          staged={s,expected};
+          const engine=root.RPGCharacterMigration;
+          if(migrate&&!engine)bad('Модуль переноса не загрузился. Восстановление не выполнялось.');
+          const plan=migrate?engine.plan(s):null;
+          if(plan&&!engine.verify(s,plan.candidate).ok)bad('Не удалось подтвердить сохранность всех исходных данных.');
+          if(plan)decode(JSON.stringify(plan.candidate),origins);
+          staged={s:plan?.candidate||s,source:migrate?s:null,expected};
           const rows=[
             'Золото: '+s.wallet.gold.toLocaleString('ru-RU')+'; алмазы: '+s.wallet.diamonds.toLocaleString('ru-RU')+'.',
             'Практик: '+s.practices.length+'; записей практик: '+s.practiceLogs.length+'; творческих записей: '+s.creativeLogs.length+'.',
             'Боссов: '+s.bosses.length+'; достижений: '+s.achievements.length+'; наград: '+s.rewards.length+'.',
           ];
+          if(plan){
+            const r=plan.report;
+            rows.push(r.firstRecordDate?'Дата первой записи: '+r.firstRecordDate+'. Титул: Основатель.':'В копии нет датированных записей.');
+            rows.push('Настройки обновятся для '+r.practicesConverted+' практик; валюты, материалы, журналы и исторические награды совпадают с исходной копией.');
+            rows.push(r.hadWorld?'Уже освоенный мир сохраняется.':'Новый мир откроется без построек, но с прежним персонажем и балансом.');
+          }
           const recent=[...s.practiceLogs,...s.creativeLogs].map(x=>x.date).sort().at(-1);
           if(recent)rows.push('Последняя дата в журналах: '+recent+'.');
           if(s.practices.length)rows.push('Примеры практик: '+s.practices.slice(0,5).map(x=>x.name).join(', ')+'.');
@@ -235,12 +249,17 @@
         committing=true;submit.disabled=true;file.disabled=true;check.disabled=true;close.disabled=true;
         try{
           win.RPGSaveLease.assertActive();
+          if(staged.source&&!root.RPGCharacterMigration.verify(staged.source,staged.s).ok)bad('Сравнение с оригиналом не пройдено.');
           replace(win.localStorage,staged.s,staged.expected);
+          if(staged.source){
+            const saved=JSON.parse(win.localStorage.getItem(STATE));
+            if(!root.RPGCharacterMigration.verify(staged.source,saved).ok)bad('Записанное состояние не совпало с проверенной копией. Используйте страховку до импорта.');
+          }
         }catch(error){
           committing=false;staged=null;check.checked=false;file.value='';file.disabled=false;check.disabled=false;close.disabled=false;preview.hidden=true;
           status.textContent=error.message;return;
         }
-        status.textContent='Локальный прогресс восстановлен. Облачная копия не изменена.';
+        status.textContent=migrate?'Перенос и повторное сравнение прошли. Облачная копия не изменена.':'Локальный прогресс восстановлен. Облачная копия не изменена.';
         win.location.reload();
       });
       dialog.addEventListener('close',()=>{seq++;staged=null;dialog.remove();},{once:true});
@@ -250,14 +269,17 @@
       const card=doc.getElementById('localBackupCardV1');
       if(!card||card.querySelector('#localRestoreBtn'))return;
       const e=button('Восстановить из JSON');e.id='localRestoreBtn';
-      e.addEventListener('click',open);
-      (card.querySelector('.v2-row')||card).append(e);
+      e.addEventListener('click',()=>open());
+      const legacy=button('Перенос существующего персонажа');legacy.id='characterMigrationBtn';
+      legacy.addEventListener('click',()=>open(true));
+      (card.querySelector('.v2-row')||card).append(e,legacy);
     }
     let queued=false;
     function queue(){if(queued)return;queued=true;win.requestAnimationFrame(()=>{queued=false;addEntry();});}
     new win.MutationObserver(queue).observe(doc.getElementById('app'),{childList:true,subtree:true});
     queue();
   }
-  if(typeof module==='object'&&module.exports)module.exports={decode,replace,keys:{STATE,SAFETY,DIRTY,DIRTY_AT},MAX};
-  else mount(root);
+  const api=Object.freeze({decode,replace,keys:{STATE,SAFETY,DIRTY,DIRTY_AT},MAX});
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else{root.RPGLocalRestore=api;mount(root);}
 })(typeof window==='object'?window:globalThis);

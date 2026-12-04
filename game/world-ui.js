@@ -163,10 +163,12 @@
     const log=w.operations.slice().reverse().slice(0,50).map(op=>'<li>'+
       (op.type==='build'?'Построено: '+C.buildings[op.building].title:op.type==='upgrade'?'Улучшено: '+C.upgrades[op.building].title:op.type==='project'?'Совместный проект: '+C.projects[op.project].title:op.type==='trade'?'Обмен материалов у Маяка':op.type==='explore'?'Исследовано: '+C.sites[op.site].title:op.type==='craft'?'Собрана латунная отмычка':op.type==='exhibit'?'На витрине: '+C.sites[op.item].artifact:'Исправлено начисление за практику')+
       ' <small>'+fmt(op.at.slice(0,10))+'</small></li>').join('');
+    const legacy=state.characterLegacy?.version===1&&state.characterLegacy?.title==='Основатель'?state.characterLegacy:null;
+    const chronicle=legacy?'<li class="w-legacy"><strong>Основатель</strong> · '+(legacy.firstRecordDate?'Первая запись: '+esc(legacy.firstRecordDate):'Дата первой записи не указана в копии.')+'</li>':'';
     page().innerHTML='<section class="world"><header class="w-header"><div><div class="w-kicker">RPG LIFE · постоянный мир</div><h1>'+title+'</h1></div>'+wallet()+'</header>'+nav+
       '<p class="w-status" role="status">'+esc(message)+'</p>'+
       (section==='collection'?'<div class="w-nav"><button data-world-collection="artifacts">Артефакты</button><button data-world-collection="people">Обитатели</button></div>'+finds(w):
-       section==='journal'?'<ol class="w-log">'+(log||'<li>Мир ещё не менялся.</li>')+'</ol>':section==='projects'?projectsPage(w):section==='market'?market(w):
+       section==='journal'?'<ol class="w-log">'+(chronicle+log||'<li>Мир ещё не менялся.</li>')+'</ol>':section==='projects'?projectsPage(w):section==='market'?market(w):
        '<div class="w-layout"><div class="w-visual">'+(section==='map'?globe(w)+'<div class="w-zoom"><button data-world-zoom="-25" aria-label="Уменьшить">−</button><output>'+zoom+'%</output><button data-world-zoom="25" aria-label="Увеличить">＋</button></div>':settlement(w))+'</div><aside class="w-side">'+sidebar(w)+'</aside></div>')+'</section>';
     bind();
     page().querySelectorAll('[data-world-house]').forEach(button=>button.onclick=()=>{

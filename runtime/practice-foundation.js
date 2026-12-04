@@ -12,15 +12,17 @@
   const signed13=n=>Math.max(-20,Math.min(20,Math.round(Number(n)||0)));
 
   // One-time migration for the practice already created as "Макияж · Узнавание +1".
-  (state.practices||[]).forEach(p=>{
-    p.resourceEffects=p.resourceEffects||{};
-    if(/^макияж$/i.test(String(p.name||'').trim()) && p.resourceEffects.recognition===undefined){
-      const legacy=Number(p.branches?.presence||0);
-      p.resourceEffects.recognition=legacy>0&&legacy<=5?legacy:1;
-    }
-    if(p.hideFromTimeline===undefined) p.hideFromTimeline=false;
-  });
-  save();
+  if(!state.characterLegacy){
+    (state.practices||[]).forEach(p=>{
+      p.resourceEffects=p.resourceEffects||{};
+      if(/^макияж$/i.test(String(p.name||'').trim()) && p.resourceEffects.recognition===undefined){
+        const legacy=Number(p.branches?.presence||0);
+        p.resourceEffects.recognition=legacy>0&&legacy<=5?legacy:1;
+      }
+      if(p.hideFromTimeline===undefined) p.hideFromTimeline=false;
+    });
+    save();
+  }
 
   const visiblePractice=p=>!p?.hideFromTimeline;
   logsForDate=function(date){return (state.practiceLogs||[]).filter(x=>x.date===date&&visiblePractice(state.practices.find(p=>p.id===x.practiceId)))};
@@ -143,18 +145,20 @@
   const ageDays=(date,start)=>Math.floor((parseDate(date)-parseDate(start))/86400000);
   const isSunday=d=>parseDate(d).getDay()===0;
 
-  // Every practice effect has a lifetime. Existing practices default to one day.
-  (state.practices||[]).forEach(p=>{
-    if(p.resourceEffectDays===undefined) p.resourceEffectDays=1;
-    if(/^макияж$/i.test(String(p.name||'').trim())){
-      p.resourceEffects=p.resourceEffects||{};
-      if(p.resourceEffects.recognition===undefined) p.resourceEffects.recognition=1;
-      if(!p.resourceEffectDays) p.resourceEffectDays=1;
-    }
-  });
-  // Old manual resource baselines are intentionally retired; resources now start from zero.
-  state.resources ||= {};
-  save();
+  if(!state.characterLegacy){
+    // Every practice effect has a lifetime. Existing practices default to one day.
+    (state.practices||[]).forEach(p=>{
+      if(p.resourceEffectDays===undefined) p.resourceEffectDays=1;
+      if(/^макияж$/i.test(String(p.name||'').trim())){
+        p.resourceEffects=p.resourceEffects||{};
+        if(p.resourceEffects.recognition===undefined) p.resourceEffects.recognition=1;
+        if(!p.resourceEffectDays) p.resourceEffectDays=1;
+      }
+    });
+    // Old manual resource baselines are intentionally retired; resources now start from zero.
+    state.resources ||= {};
+    save();
+  }
 
   function activePracticeEffects(date){
     const out={inspiration:0,calm:0,energy:0,recognition:0};
@@ -228,13 +232,15 @@
   const isSunday=d=>parseDate(d).getDay()===0;
 
   state.resources ||= {};
-  (state.practices||[]).forEach(p=>{
-    p.resourceEffects=p.resourceEffects||{};
-    if(p.resourceEffectDays===undefined)p.resourceEffectDays=1;
-    if(p.hideFromTimeline===undefined)p.hideFromTimeline=false;
-    if(/^макияж$/i.test(String(p.name||'').trim())&&p.resourceEffects.recognition===undefined)p.resourceEffects.recognition=1;
-  });
-  save();
+  if(!state.characterLegacy){
+    (state.practices||[]).forEach(p=>{
+      p.resourceEffects=p.resourceEffects||{};
+      if(p.resourceEffectDays===undefined)p.resourceEffectDays=1;
+      if(p.hideFromTimeline===undefined)p.hideFromTimeline=false;
+      if(/^макияж$/i.test(String(p.name||'').trim())&&p.resourceEffects.recognition===undefined)p.resourceEffects.recognition=1;
+    });
+    save();
+  }
 
   function activePracticeEffects(date){
     const out={inspiration:0,calm:0,energy:0,recognition:0},sources=[];
@@ -303,9 +309,11 @@
   const signed=n=>Math.max(-20,Math.min(20,Math.round(Number(n)||0)));
   const coin=()=>'<span class="currency-icon coin-icon" aria-label="золото">G</span>';
 
-  (state.practices||[]).forEach(p=>{if(p.rewardGold===undefined)p.rewardGold=0});
-  (state.practiceLogs||[]).forEach(l=>{if(l.rewardGoldGranted===undefined)l.rewardGoldGranted=0});
-  save();
+  if(!state.characterLegacy){
+    (state.practices||[]).forEach(p=>{if(p.rewardGold===undefined)p.rewardGold=0});
+    (state.practiceLogs||[]).forEach(l=>{if(l.rewardGoldGranted===undefined)l.rewardGoldGranted=0});
+    save();
+  }
 
 
 

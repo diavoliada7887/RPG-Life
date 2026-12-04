@@ -46,7 +46,7 @@
       const raw=document.querySelector('#foodToday')?.value;
       if(raw===''||raw==null)return;
       const eaten=Math.max(0,Number(raw)||0);
-      const c=ensureCalorieBank();
+      const c=ensureCalorieBank(true);
       const old=foodLogFor(selectedDate);
       if(old) old.eaten=eaten; else c.foodLogs.push({id:uid(),date:selectedDate,eaten});
       syncFoodTransaction(selectedDate);

@@ -162,8 +162,10 @@ function latestMealPrepLog(buff,date){
 
   state.buffDefinitions=state.buffDefinitions||[];
   state.buffClaims=state.buffClaims||[];
-  (state.buffDefinitions||[]).forEach(b=>{b.practiceIds=b.practiceIds||[];b.resourceEffects=b.resourceEffects||{};if(b.windowDays===undefined)b.windowDays=1;if(b.rewardGold===undefined)b.rewardGold=0;if(b.rewardDiamonds===undefined)b.rewardDiamonds=0;if(!b.mode)b.mode='all'});
-  save();
+  if(!state.characterLegacy){
+    (state.buffDefinitions||[]).forEach(b=>{b.practiceIds=b.practiceIds||[];b.resourceEffects=b.resourceEffects||{};if(b.windowDays===undefined)b.windowDays=1;if(b.rewardGold===undefined)b.rewardGold=0;if(b.rewardDiamonds===undefined)b.rewardDiamonds=0;if(!b.mode)b.mode='all'});
+    save();
+  }
 
 
   function buffActive(b,date){
@@ -238,8 +240,10 @@ function latestMealPrepLog(buff,date){
   state.buffDefinitions=state.buffDefinitions||[];
   state.buffClaims=state.buffClaims||[];
   state.wallet=state.wallet||{gold:0,diamonds:0};
-  (state.buffDefinitions||[]).forEach(b=>{b.practiceIds=b.practiceIds||[];b.resourceEffects=b.resourceEffects||{};b.imageData=b.imageData||''});
-  save();
+  if(!state.characterLegacy){
+    (state.buffDefinitions||[]).forEach(b=>{b.practiceIds=b.practiceIds||[];b.resourceEffects=b.resourceEffects||{};b.imageData=b.imageData||''});
+    save();
+  }
 
   function buffActive22(b,date){
     if(b.mode==='manual')return (state.states||[]).some(s=>s.type==='buff'&&(s.buffId===b.id||String(s.title||'').trim().toLowerCase()===String(b.title||'').trim().toLowerCase()));
@@ -477,7 +481,7 @@ function latestMealPrepLog(buff,date){
     bind23();
     document.querySelector('#addBuff23')?.addEventListener('click',()=>editBuff23());
     document.querySelectorAll('[data-edit-buff23]').forEach(x=>x.onclick=()=>editBuff23(x.dataset.editBuff23));
-    document.querySelectorAll('[data-toggle-buff23]').forEach(x=>x.onclick=()=>{const b=state.buffDefinitions.find(z=>z.id===x.dataset.toggleBuff23);if(!b)return;const active=buffActive23(b,selectedDate);if(active)state.states=(state.states||[]).filter(s=>!(s.buffId===b.id||String(s.title||'').trim().toLowerCase()===String(b.title||'').trim().toLowerCase()));else{state.states=state.states||[];state.states.push({id:uid(),type:'buff',buffId:b.id,title:b.title,note:b.description||''})}save();render()});
+    document.querySelectorAll('[data-toggle-buff23]').forEach(x=>x.onclick=()=>{const b=state.buffDefinitions.find(z=>z.id===x.dataset.toggleBuff23);if(!b)return;const active=buffActive23(b,selectedDate);if(active)state.states=(state.states||[]).filter(s=>!(s.buffId===b.id||String(s.title||'').trim().toLowerCase()===String(b.title||'').trim().toLowerCase()));else{state.states=state.states||[];state.states.push({id:uid(),type:'buff',buffId:b.id,title:b.title,note:b.description||'',...(state.characterLegacy?{recordedAfterMigration:true}:{})})}save();render()});
     document.querySelectorAll('[data-go-buffs23]').forEach(x=>x.onclick=()=>{view='buffs';render();setTimeout(()=>document.querySelector(`[data-edit-buff23="${x.dataset.goBuffs23}"]`)?.closest('.buff-card23')?.scrollIntoView({behavior:'smooth',block:'center'}),20)});
     document.querySelector('#editCalendarDay23')?.addEventListener('click',calendarEditor23);
   };

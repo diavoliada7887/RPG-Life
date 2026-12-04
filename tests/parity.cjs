@@ -230,6 +230,33 @@ async function verifyWorldPersistence(fixture){
   }finally{scenario.close();}
 }
 
+async function verifyMigrationBoot(legacy){
+  const source=clean(legacy), day='2026-12-04';
+  source.practices.push({
+    id:'test-migrated-partial',name:'Старый чек-лист',rhythm:{type:'soft'},practiceType:'checklist',
+    checkItems:['утро','вечер'],rewardGold:9,branches:{presence:10}
+  });
+  source.practiceLogs.push({
+    id:'test-paid-old-partial',practiceId:'test-migrated-partial',date:day,checks:['утро'],
+    rewardGoldGranted:9
+  });
+  const hof=source.practices.find(p=>p.id==='hof');
+  if(hof)hof.metrics=['Моя задержка, сек'];
+  source.practiceLogs.push({id:'historic-hof',date:day,practiceId:'hof',metrics:{'Задержка, сек':12}});
+  const boss=source.bosses[0];
+  boss.final=[{id:'migrated-task',label:'Одна историческая; задача',done:true}];
+  const bank=source.campaigns.find(c=>c.id==='calbank');
+  delete bank.foodLogs;delete bank.dailyTarget;
+  const M=require('../game/character-migration.js'), expected=M.plan(source).candidate;
+  const scenario=await start(null,expected);
+  try{
+    assert.deepEqual(scenario.errors,[]);
+    const current=scenario.state();
+    for(const key of Object.keys(expected))assert.deepEqual(current[key],expected[key],key);
+  }finally{scenario.close();}
+  console.log('PASS: full migrated app startup does not rewrite paid historical checklist entries, personal metrics, boss tasks, or the calorie bank.');
+}
+
 (async()=>{
   process.chdir(path.join(__dirname,'..'));
   const empty=await start(map.baseline);
@@ -249,6 +276,7 @@ async function verifyWorldPersistence(fixture){
     assert.deepEqual(s.practiceLogs.find(l=>l.id==='historic-fixture'),fixture.practiceLogs.at(-1));
     assert.equal(s.wallet.diamonds,fixture.wallet.diamonds);
   }
+  await verifyMigrationBoot(fixture);
   await verifyWorldPersistence(fixture);
   console.log('PASS: real app practice deletion preserves the building, saves the correction once and declines a stale write.');
   console.log('PASS: 6 screens, '+b.css.length+' CSS rules, practice CRUD and exactly-once grants, arena hit, buff CRUD, reward purchase, calorie bank, JSON download/reopen, mock login/restore/explicit save/network failure/daily backup.');
