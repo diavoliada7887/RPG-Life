@@ -25,3 +25,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - if: startsWith(github.ref, 'refs/heads/game/') || startsWith(github.head_ref, 'game/')
+        run: npx playwright install --with-deps chromium
+      - if: startsWith(github.ref, 'refs/heads/game/') || startsWith(github.head_ref, 'game/')
+        run: npm run test:browser

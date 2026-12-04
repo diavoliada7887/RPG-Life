@@ -79,6 +79,7 @@ async function main(){
     let requests=0;
     try {
       const w=dom.window;
+      w.RPGSaveLease={assertActive(){},active:()=>true};
       const endpoint=async (data,options)=>{
         assert.equal(options?.onConflict,'user_id');
         assert.equal(data.user_id,actor.id);

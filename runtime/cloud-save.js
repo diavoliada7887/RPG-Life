@@ -95,9 +95,11 @@
     saving45=true;paint45('saving');
     try{
       const snapshot=await prepare45(local,user,c);
+      globalThis.RPGSaveLease.assertActive();
       const stamp=new Date().toISOString();
       const result=await timeout45(c.from(TABLE).upsert({user_id:user.id,state:snapshot,updated_at:stamp},{onConflict:'user_id'}),'Сохранение персонажа');
       if(result?.error)throw result.error;
+      if(!globalThis.RPGSaveLease.active())return true;
 
       localStorage.setItem(CLOUD_STAMP,stamp);
       // If something changed locally while the request was in flight, do not lie that the newer state is in cloud.

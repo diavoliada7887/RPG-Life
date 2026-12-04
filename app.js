@@ -46,6 +46,7 @@ function rpgSnapshotConflict(){
   throw new Error(message);
 }
 function writeRpgSnapshot(snapshot,expected=persistedRpgRaw,write=raw=>localStorage.setItem(KEY,raw),reconcile=false){
+  globalThis.RPGSaveLease.assertActive();
   if(rpgWriteBlocked||localStorage.getItem(KEY)!==expected)rpgSnapshotConflict();
   // Until all clients acquire a lock, this detects already-visible changes, not a simultaneous cross-tab CAS.
   const economy=globalThis.RPGWorldEconomy;
@@ -65,6 +66,17 @@ function writeRpgSnapshot(snapshot,expected=persistedRpgRaw,write=raw=>localStor
   state=next;
 }
 const save=()=>writeRpgSnapshot(state,persistedRpgRaw,undefined,true);
+
+// Game UI is still disabled. Any future construction entry point uses this serialized write.
+function commitRpgConstruction(command,expected){
+  globalThis.RPGSaveLease.assertActive();
+  if(expected!==persistedRpgRaw||localStorage.getItem(KEY)!==expected)return {ok:false,reason:'stale-snapshot'};
+  const result=globalThis.RPGWorldEconomy.planBuild(JSON.parse(expected),command);
+  if(!result.ok)return result;
+  writeRpgSnapshot(result.next,expected);
+  render();
+  return result;
+}
 let toastTimer;
 function toast(message){
   const region=document.getElementById('toast');

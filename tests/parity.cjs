@@ -29,6 +29,7 @@ async function start(ref, prior) {
     url:'https://test.invalid/RPG-Life/', runScripts:'dangerously', resources:new LocalFiles(),
     pretendToBeVisual:true, virtualConsole:vc,
     beforeParse(w) {
+      Object.defineProperty(w.navigator,'locks',{value:{request:(_name,_opts,run)=>Promise.resolve().then(run)}});
       let id = 0;
       const RealDate = w.Date;
       w.Date = class extends RealDate { constructor(...args){ super(...(args.length ? args : [date])); } static now(){return date} };
@@ -61,7 +62,7 @@ async function start(ref, prior) {
     },
   });
   const w = dom.window, d = w.document;
-  try { if(d.readyState!=='complete')await new Promise(r=>w.addEventListener('load',r,{once:true})); await pause(); } catch(e) {w.close();throw e;}
+  try { if(d.readyState!=='complete')await new Promise(r=>w.addEventListener('load',r,{once:true})); if(d.querySelector('#rpgWriterGate:not([hidden])'))await new Promise(r=>d.addEventListener('rpg-writer-ready',r,{once:true})); await pause(); } catch(e) {w.close();throw e;}
   function el(s){const x=d.querySelector(s);assert.ok(x,'Missing '+s);return x}
   const submit = s => el(s).dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
   const state = () => clean(w.eval('state'));

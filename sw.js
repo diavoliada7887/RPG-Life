@@ -1,5 +1,5 @@
 // Keep each activated application shell internally coherent during partial deploys.
-const CACHE='rpg-life-shell-8a15a2497e';
+const CACHE='rpg-life-shell-fde3091404';
 const LEGACY='rpg-life-v71-pwa-runtime';
 const SHELL=[
   './','recovery.html','manifest.webmanifest?v=71',
@@ -8,10 +8,11 @@ const SHELL=[
   "theme.css?v=8b8727adae",
   "screens.css?v=400a0debe3",
   "screens-and-responsive.css?v=80de4e7610",
+  "runtime/save-lease.js?v=35f189ec5d",
   "runtime/pwa-install.js?v=5fa7747b9d",
   "game/catalog.js?v=2b4f7d6460",
   "game/economy.js?v=cf66a1ba04",
-  "app.js?v=7008cfeab8",
+  "app.js?v=586b139bab",
   "calorie-bank.js?v=a63e9287f1",
   "rpg-simple-bank.js?v=554f6c5606",
   "runtime/arena-foundation.js?v=902c185a84",
@@ -24,16 +25,16 @@ const SHELL=[
   "runtime/production-calendar.js?v=2aafc0896f",
   "runtime/arena-and-house-migration.js?v=33f3716dd4",
   "runtime/houses-and-reports.js?v=ce439d6035",
-  "runtime/cloud-session.js?v=9276ffd398",
-  "runtime/cloud-save.js?v=d107777000",
+  "runtime/cloud-session.js?v=abbcd1749f",
+  "runtime/cloud-save.js?v=2d936b4f4b",
   "runtime/daily-backup.js?v=9cbb16e2ee",
   "runtime/local-backup.js?v=8324510384",
-  "runtime/local-restore.js?v=d046211605",
+  "runtime/local-restore.js?v=3e4d36e6c5",
 // END GENERATED SHELL
 ];
 const SHELL_HASHES={
 // BEGIN GENERATED HASHES
-  "./": "8f4393169d178db3e4e57cdf3c81d7d86af8b5b4a3efeb067fad19f1524e3fca",
+  "./": "785840254959a2350f333d8caa69d796b11bb620cafe062bf272013c79cb8e8b",
   "recovery.html": "f8359c6233397fe81d29d7c4e530502015d371d2c355994125e888c5faaed88c",
   "manifest.webmanifest?v=71": "091ef9a68b2effc718f747de1aa0502cb3efd0fb60cf24eaf79ce8eb42f14588",
   "assets/app-icon-192.png?v=71": "d7160c913f5d70851a9ae286852efce9b4bfd1979748fd52328812a53fe25dcb",
@@ -41,10 +42,11 @@ const SHELL_HASHES={
   "theme.css?v=8b8727adae": "8b8727adaef9cca864c25f7a711cd0441f5c652c54ee9d0fc7dbdfaaa3b412d9",
   "screens.css?v=400a0debe3": "400a0debe3504f65cc8973162a5545aa07cd7d67b86b33212c48adcb65fccb27",
   "screens-and-responsive.css?v=80de4e7610": "80de4e7610f59011bd2429c4551667eb1b71de06dcc286e4dced56a664e20507",
+  "runtime/save-lease.js?v=35f189ec5d": "35f189ec5db89e673d6d26e1d13c170a971d300e0af3d46e645183bb1912db7c",
   "runtime/pwa-install.js?v=5fa7747b9d": "5fa7747b9d1280b1d804e05101f68309eba76415e58efe06844d7207afdf6d23",
   "game/catalog.js?v=2b4f7d6460": "2b4f7d64604dc9dd261e897e745ff6c36be729b7652b110365466fe8d80a9a8b",
   "game/economy.js?v=cf66a1ba04": "cf66a1ba04d116e2cc235aa853073e4c7d4cbd881f6ce25f64cefcdd4acdba36",
-  "app.js?v=7008cfeab8": "7008cfeab82458a719e163f23c66afefd5b46a929e4afda483985b957933e238",
+  "app.js?v=586b139bab": "586b139bab0cbfef77d304e897c62a903bbd6e2555dca354f2b4cadb4e2b5ab2",
   "calorie-bank.js?v=a63e9287f1": "a63e9287f148abc1da4c6ed6b494e707fc36a7094177939b25efdc24261acf2a",
   "rpg-simple-bank.js?v=554f6c5606": "554f6c5606f2bff7bf1ce4a33f5c54b92ea7e38503669a8205af15edcf44f639",
   "runtime/arena-foundation.js?v=902c185a84": "902c185a8465d221bbf0d9fc1192f23ae4a0d059376636457ecb520b59918b33",
@@ -57,11 +59,11 @@ const SHELL_HASHES={
   "runtime/production-calendar.js?v=2aafc0896f": "2aafc0896f62b5bd5d900e6d40660bbe50f85b82cb4b8a25ae7357c41e17f15a",
   "runtime/arena-and-house-migration.js?v=33f3716dd4": "33f3716dd4edf4a6aea3fefc13c00853fadacdea454e7f7ce7debc0f8ba495c6",
   "runtime/houses-and-reports.js?v=ce439d6035": "ce439d603569115d6fb5dcc8bef3c10f157cd449ea51429d073c3ab4e80e24e3",
-  "runtime/cloud-session.js?v=9276ffd398": "9276ffd398775547a2ba7d006ae563b210e6954b4133af681aa95c7afc6c8391",
-  "runtime/cloud-save.js?v=d107777000": "d107777000ec91cd99479e24f4db0284c42f43dccecfb85f059439104ca5b7ca",
+  "runtime/cloud-session.js?v=abbcd1749f": "abbcd1749f121f8f4dba34e2d8843ca1ca3a4f0de80a050acb340b4e0e0ca44c",
+  "runtime/cloud-save.js?v=2d936b4f4b": "2d936b4f4b45153d426c8fd4191636667e2067ff15d35af0d942bc99cf662cc0",
   "runtime/daily-backup.js?v=9cbb16e2ee": "9cbb16e2eea9aa325905733a95b2c7e93effc7e689f049a703eac16536ad7097",
   "runtime/local-backup.js?v=8324510384": "8324510384b55d9494c0ab0a427aea83d2882bae40f5f1289ff0d54ab829828c",
-  "runtime/local-restore.js?v=d046211605": "d046211605c38ab484bfb0ea3a3c05cede06a302b48d10b0e4862c29119edc4e",
+  "runtime/local-restore.js?v=3e4d36e6c5": "3e4d36e6c54ad619b47e869b9f12d658d083fc3d9ca7bf8d8c84dfd318372d83",
 // END GENERATED HASHES
 };
 const base=new URL('./',self.location.href);

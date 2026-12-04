@@ -267,8 +267,10 @@
       const snapshot=await prepareSnapshotForCloud(localSnapshot);
       const stamp=isoNow();
       const c=await client();
+      globalThis.RPGSaveLease.assertActive();
       const {error}=await c.from(TABLE).upsert({user_id:user.id,state:snapshot,updated_at:stamp},{onConflict:'user_id'});
       if(error)throw error;
+      if(!globalThis.RPGSaveLease.active())return true;
       nativeSetItem.call(localStorage,CLOUD_STAMP,stamp);
       nativeRemoveItem.call(localStorage,DIRTY_KEY);
       nativeRemoveItem.call(localStorage,DIRTY_AT_KEY);

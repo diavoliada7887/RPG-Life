@@ -119,6 +119,7 @@ async function verifyUI(){
     url:'https://test-restore.invalid/RPG-Life/',
     runScripts:'dangerously', resources:new LocalOnly(), pretendToBeVisual:true, virtualConsole,
     beforeParse(w){
+      Object.defineProperty(w.navigator,'locks',{value:{request:(_name,_opts,run)=>Promise.resolve().then(run)}});
       w.TextEncoder=TextEncoder;
       w.CSS={escape:String};
       w.matchMedia=()=>({matches:false});
@@ -132,6 +133,7 @@ async function verifyUI(){
   const w=dom.window,d=w.document;
   try{
     if(d.readyState!=='complete')await new Promise(r=>w.addEventListener('load',r,{once:true}));
+    if(d.querySelector('#rpgWriterGate:not([hidden])'))await new Promise(r=>d.addEventListener('rpg-writer-ready',r,{once:true}));
     for(let i=0;i<30&&!d.querySelector('#localRestoreBtn');i++)await new Promise(r=>setTimeout(r,20));
     const launch=d.querySelector('#localRestoreBtn');
     assert.ok(launch,'restore entry is integrated into the backup card after app boot');

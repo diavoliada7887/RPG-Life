@@ -234,6 +234,7 @@
         if(!staged||!check.checked||committing)return;
         committing=true;submit.disabled=true;file.disabled=true;check.disabled=true;close.disabled=true;
         try{
+          win.RPGSaveLease.assertActive();
           replace(win.localStorage,staged.s,staged.expected);
         }catch(error){
           committing=false;staged=null;check.checked=false;file.value='';file.disabled=false;check.disabled=false;close.disabled=false;preview.hidden=true;
