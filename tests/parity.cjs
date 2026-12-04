@@ -82,7 +82,8 @@ async function simulate(ref, legacy) {
       const restoreButton=comparison.querySelector('#localRestoreBtn');
       if(!ref&&screen==='today')assert.ok(restoreButton,'Local JSON entry is available on Today');
       restoreButton?.remove();
-      comparison.querySelector('#worldEntrance')?.remove(); // New safety action is covered separately; compare original screen unchanged.
+      comparison.querySelector('#worldEntrance')?.remove();
+      if(!ref&&screen==='today')for(const menu of comparison.querySelectorAll('.activity-menus > details'))if(menu.querySelector('summary b')?.textContent==='Работа')menu.remove(); // New safety action is covered separately; compare original screen unchanged.
       out.views[screen]={heading:app.querySelector('h1,h2')?.textContent,html:comparison.innerHTML};
     }
     save('legacy initial');

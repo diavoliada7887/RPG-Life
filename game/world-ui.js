@@ -38,9 +38,32 @@
   function confirmation(cost){
     return '<div class="w-purchase" role="group" aria-label="Подтверждение стройки"><p>Списать '+cost.gold+' золотых и '+cost.material+' материалов?</p><button class="w-action" data-world-confirm>Подтвердить стройку</button><button class="w-action w-quiet" data-world-cancel>Отмена</button></div>';
   }
+  const projectDone=(w,id)=>w.operations.some(o=>o.type==='project'&&o.project===id);
+  function materialChip(k,count,required){
+    const m=C.materials[k];
+    if(!m)return '';
+    return '<span class="w-material '+(required!==undefined&&count<required?'w-short':'')+'" title="'+m.example+'"><svg viewBox="0 0 24 24" aria-hidden="true" style="color:'+m.color+'">'+m.icon+'</svg><span>'+m.name+'</span><b>'+esc(count)+(required!==undefined?' / '+esc(required):'')+'</b></span>';
+  }
   function wallet(){
     return '<div class="w-wallet"><span>◈ <b>'+esc(state.wallet?.gold??0)+'</b> золота</span><span>◇ <b>'+esc(state.wallet?.diamonds??0)+'</b> алмазов</span>'+
-     (house?'<span>▤ <b>'+esc(state.houseResources?.[house]??0)+'</b> материалов</span>':'')+'</div>';
+     (house?materialChip(house,state.houseResources?.[house]??0):'')+'</div>';
+  }
+  function materialLedger(){
+    return '<div class="w-materials" aria-label="Материалы Домов">'+Object.keys(C.materials).map(k=>materialChip(k,state.houseResources?.[k]??0)).join('')+'</div>';
+  }
+  function projectsPage(w){
+    return '<p class="w-project-intro">Базовые здания берут материал своего Дома. Совместные проекты соединяют разные занятия: выбери тот, который тебе сейчас интересен.</p>'+materialLedger()+
+      '<div class="w-items w-projects">'+Object.entries(C.projects).map(([id,p])=>{
+        const ready=projectDone(w,id);
+        const missing=p.requires.filter(x=>!built(w,x));
+        const affordable=Number(state.wallet?.gold??0)>=p.gold&&Object.entries(p.cost).every(([k,n])=>Number(state.houseResources?.[k]??0)>=n);
+        return '<article class="w-item w-project" data-project-card="'+id+'"><div class="w-kicker">'+(ready?'Проект завершён':'Совместный проект')+'</div><h2>'+p.title+'</h2><p>'+p.description+'</p>'+
+          (ready?'<button class="w-action" data-world-project-site="'+p.site+'">Открыть на карте</button>':
+            '<p class="w-price">◈ '+esc(state.wallet?.gold??0)+' / '+p.gold+' золота</p><div class="w-materials">'+Object.entries(p.cost).map(([k,n])=>materialChip(k,state.houseResources?.[k]??0,n)).join('')+'</div>'+
+            (missing.length?'<p class="w-note">Сначала: '+missing.map(x=>C.houses[C.buildings[x].house]+' · '+C.buildings[x].title).join('; ')+'.</p>':'')+
+            (purchase?.kind==='project'&&purchase.id===id?'<div class="w-purchase" role="group" aria-label="Подтверждение проекта"><p>Списать '+p.gold+' золота и материалы, указанные выше?</p><button class="w-action" data-world-confirm>Подтвердить проект</button><button class="w-action w-quiet" data-world-cancel>Отмена</button></div>':
+              '<button class="w-action" data-world-project="'+id+'" '+(missing.length||!affordable?'disabled':'')+'>Собрать проект</button>'))+'</article>';
+      }).join('')+'</div>';
   }
   function globe(w){
     const pins=Object.entries(region).map(([id,[x,y,,]])=>{
@@ -48,7 +71,7 @@
       return '<button class="w-pin" data-world-house="'+id+'" style="--x:'+x+'%;--y:'+y+'%">'+photo(spriteFor(w,first))+'<span>'+C.houses[id]+'</span></button>';
     }).join('');
     const sites=Object.entries(C.sites).filter(([,v])=>v.map).map(([id,v])=>{
-      const visited=w.sites.includes(id),visible=visited||v.buildings.some(k=>siteOpen(w,v,k));
+      const visited=w.sites.includes(id),visible=visited||((!v.requiresProject||projectDone(w,v.requiresProject))&&v.buildings.some(k=>siteOpen(w,v,k)));
       return '<button class="w-pin w-site '+(visible?'w-known':'w-fog')+'" data-world-site="'+id+'" style="--x:'+v.map[0]+'%;--y:'+v.map[1]+'%" aria-label="'+(visible?v.title:'Неизведанная точка: '+v.hint)+'">'+(visited?'✦':visible?'◆':'?')+'<span>'+(visible?v.title:'Туман')+'</span></button>';
     }).join('');
     const bridge=built(w,'smithy'), trail=built(w,'cartography');
@@ -74,7 +97,7 @@
     if(!w.sites.includes(id)){
       if(id==='junction'&&!Object.hasOwn(w.inventory,'workshop-tool'))
         return '<div class="w-kicker">Запертый разъезд</div><h2>'+site.title+'</h2><p>Чтобы открыть старый замок, сначала собери инструмент в мастерской.</p>';
-      const possible=site.buildings.filter(k=>siteOpen(w,site,k));
+      const possible=site.requiresProject&&!projectDone(w,site.requiresProject)?[]:site.buildings.filter(k=>siteOpen(w,site,k));
       options=possible.length?possible.map(k=>'<button class="w-action" data-world-explore="'+id+'" data-world-path="'+k+'">'+(id==='old-road'?'Идти: '+(k==='smithy'?'по мосту':'по тропе'):'Исследовать')+'</button>').join(''):'<p class="w-note">'+site.hint+'</p>';
     }
     return '<div class="w-kicker">Исследование</div><h2>'+site.title+'</h2><p>'+site.description+'</p>'+options+
@@ -94,7 +117,7 @@
     const upgrade=C.upgrades[id], great=level(w,id)===2;
     const canUpgrade=upgrade&&w.sites.includes(upgrade.requiresSite)&&Number(state.wallet?.gold||0)>=upgrade.cost.gold&&Number(state.houseResources?.[house]||0)>=upgrade.cost.material;
     const improvement=done&&upgrade&&!great?
-      '<div class="w-improvement"><div class="w-kicker">Уровень II</div><h2>'+upgrade.title+'</h2><p>'+upgrade.description+'</p><p class="w-price">◈ '+upgrade.cost.gold+' золотых · ▤ '+upgrade.cost.material+' материалов</p>'+
+      '<div class="w-improvement"><div class="w-kicker">Уровень II</div><h2>'+upgrade.title+'</h2><p>'+upgrade.description+'</p><p class="w-price">◈ '+upgrade.cost.gold+' золотых</p>'+materialChip(house,state.houseResources?.[house]??0,upgrade.cost.material)+
       (purchase?.kind==='upgrade'&&purchase.id===id?confirmation(upgrade.cost):
         '<button class="w-action" data-world-upgrade="'+id+'" '+(canUpgrade?'':'disabled')+'>Улучшить</button>')+
       (!w.sites.includes(upgrade.requiresSite)?'<p class="w-note">Сначала исследуй: '+C.sites[upgrade.requiresSite].title+'.</p>':canUpgrade?'':'<p class="w-note">Пока не хватает золота или материалов.</p>')+'</div>':'';
@@ -107,7 +130,7 @@
 
     return '<div class="w-kicker">'+(great?'Уровень II · построено':done?'Уровень I · построено':'Участок')+'</div><h2>'+(great?upgrade.title:spec.title)+'</h2><div class="w-blueprint">'+photo(spriteFor(w,id))+'</div><p>'+(great?upgrade.description:labels[id])+'</p>'+
       (done?extra+actions.map(([key])=>sitePanel(w,key)).join('')+improvement:
-        '<p class="w-price">◈ '+spec.cost.gold+' золотых · ▤ '+spec.cost.material+' материалов</p>'+
+        '<div class="w-price">◈ '+spec.cost.gold+' золотых '+materialChip(house,state.houseResources?.[house]??0,spec.cost.material)+'</div>'+
         (purchase?.id===id?confirmation(spec.cost):
         '<button class="w-action" data-world-buy="'+id+'" '+(missing||noGold||noMaterial?'disabled':'')+'>Построить</button>')+
         (missing?'<p class="w-note">Сначала: '+C.buildings[spec.requires].title+'.</p>':noGold||noMaterial?'<p class="w-note">Не хватает '+[noGold?'золота':'',noMaterial?'материалов':''].filter(Boolean).join(' и ')+'. Их приносят практики выбранного Владения.</p>':''));
@@ -123,15 +146,15 @@
   function draw(){
     const w=current();
     if(!w){page().textContent='Версия мира не поддерживается.';return;}
-    const title=section==='town'?C.houses[house]:section==='collection'?'Сокровищница':section==='journal'?'Журнал мира':'Земли семи Домов';
-    const nav='<div class="w-nav"><button data-world-page="map">Карта</button><button data-world-page="collection">Сокровищница</button><button data-world-page="journal">Журнал</button></div>';
+    const title=section==='town'?C.houses[house]:section==='collection'?'Сокровищница':section==='journal'?'Журнал мира':section==='projects'?'Совместные проекты':'Земли семи Домов';
+    const nav='<div class="w-nav"><button data-world-page="map">Карта</button><button data-world-page="projects">Проекты Домов</button><button data-world-page="collection">Сокровищница</button><button data-world-page="journal">Журнал</button></div>';
     const log=w.operations.slice().reverse().slice(0,50).map(op=>'<li>'+
-      (op.type==='build'?'Построено: '+C.buildings[op.building].title:op.type==='upgrade'?'Улучшено: '+C.upgrades[op.building].title:op.type==='explore'?'Исследовано: '+C.sites[op.site].title:op.type==='craft'?'Собрана латунная отмычка':op.type==='exhibit'?'На витрине: '+C.sites[op.item].artifact:'Исправлено начисление за практику')+
+      (op.type==='build'?'Построено: '+C.buildings[op.building].title:op.type==='upgrade'?'Улучшено: '+C.upgrades[op.building].title:op.type==='project'?'Совместный проект: '+C.projects[op.project].title:op.type==='explore'?'Исследовано: '+C.sites[op.site].title:op.type==='craft'?'Собрана латунная отмычка':op.type==='exhibit'?'На витрине: '+C.sites[op.item].artifact:'Исправлено начисление за практику')+
       ' <small>'+fmt(op.at.slice(0,10))+'</small></li>').join('');
     page().innerHTML='<section class="world"><header class="w-header"><div><div class="w-kicker">RPG LIFE · постоянный мир</div><h1>'+title+'</h1></div>'+wallet()+'</header>'+nav+
       '<p class="w-status" role="status">'+esc(message)+'</p>'+
       (section==='collection'?'<div class="w-nav"><button data-world-collection="artifacts">Артефакты</button><button data-world-collection="people">Обитатели</button></div>'+finds(w):
-       section==='journal'?'<ol class="w-log">'+(log||'<li>Мир ещё не менялся.</li>')+'</ol>':
+       section==='journal'?'<ol class="w-log">'+(log||'<li>Мир ещё не менялся.</li>')+'</ol>':section==='projects'?projectsPage(w):
        '<div class="w-layout"><div class="w-visual">'+(section==='map'?globe(w)+'<div class="w-zoom"><button data-world-zoom="-25" aria-label="Уменьшить">−</button><output>'+zoom+'%</output><button data-world-zoom="25" aria-label="Увеличить">＋</button></div>':settlement(w))+'</div><aside class="w-side">'+sidebar(w)+'</aside></div>')+'</section>';
     bind();
     page().querySelectorAll('[data-world-house]').forEach(button=>button.onclick=()=>{
@@ -163,6 +186,13 @@
       purchase={id:button.dataset.worldUpgrade,kind:'upgrade',raw:localStorage.getItem(KEY)};
       message='';draw();page().querySelector('[data-world-confirm]')?.focus();
     });
+    page().querySelectorAll('[data-world-project]').forEach(button=>button.onclick=()=>{
+      purchase={id:button.dataset.worldProject,kind:'project',raw:localStorage.getItem(KEY)};
+      message='';draw();page().querySelector('[data-world-confirm]')?.focus();
+    });
+    page().querySelectorAll('[data-world-project-site]').forEach(button=>button.onclick=()=>{
+      purchase=null;section='map';house=null;selected=button.dataset.worldProjectSite;message='';draw();
+    });
     const cancel=page().querySelector('[data-world-cancel]');
     if(cancel)cancel.onclick=()=>{
       purchase=null;draw();page().querySelector('[data-world-buy],[data-world-upgrade]')?.focus();
@@ -171,7 +201,14 @@
     if(confirmButton)confirmButton.onclick=()=>{
       if(!purchase)return;
       const {id,kind,raw}=purchase;purchase=null;
-      if(kind==='upgrade'){
+      if(kind==='project'){
+        doAction(()=>{
+          if(raw!==localStorage.getItem(KEY))return {ok:false,reason:'stale-snapshot'};
+          const result=E.planProject(JSON.parse(raw),{id,at:new Date().toISOString()});
+          if(result.ok)writeRpgSnapshot(result.next,raw);
+          return result;
+        },'Открыто на карте: '+C.sites[C.projects[id].site].title+'.');
+      }else if(kind==='upgrade'){
         doAction(()=>{
           if(raw!==localStorage.getItem(KEY))return {ok:false,reason:'stale-snapshot'};
           const result=E.planUpgrade(JSON.parse(raw),{id,at:new Date().toISOString()});

@@ -77,7 +77,8 @@ const mockCode = '('+mock.toString()+')('+[accounts,password,endpoint,key].map(v
 const fixedCsp = "default-src 'self'; connect-src data: blob:; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'";
 const meta = (extra='') => '<meta http-equiv="Content-Security-Policy" content="'+fixedCsp+extra+'">';
 const banner = '<aside style="background:#152c37;color:#fff;padding:.85rem 1rem;font:600 .92rem/1.4 system-ui;text-align:center"><strong>ТЕСТОВАЯ КОПИЯ</strong> · только вымышленные данные · имитация облака · <a style="color:#d4eef9" href="/">инструкция</a></aside>';
-const worldPreview = process.env.RPG_QA_WORLD==='1';
+const materialsPreview=process.env.RPG_QA_MATERIALS==='1';
+const worldPreview = process.env.RPG_QA_WORLD==='1'||materialsPreview;
 const seedWorld = `(function(){
   if(!state.practices.some(p=>p.id==='qa-estate-practice')){
     state.practices.push({
@@ -87,6 +88,34 @@ const seedWorld = `(function(){
     });
     save();render();
   }
+})();`;
+const seedMaterials=`(function(){
+  const init='rpg-materials-season-1-initialized';
+  if(localStorage.getItem(init))return;
+  // This script runs only in the new isolated test origin. Subsequent visits never overwrite it.
+  state.practices=[];
+  state.practiceLogs=[];state.creativeLogs=[];state.creativePractices=[];
+  state.creativeLines=[{id:'qa-arts',title:'Мастерская',kind:'line',types:['Этюд']}];
+  state.projects=[];state.bosses=[];state.states=[];state.achievements=[];
+  state.wallet={gold:0,diamonds:0};state.currencyLedger=[];state.houseResourceLedger=[];
+  state.houseResources=Object.fromEntries(Object.keys(RPGWorldCatalog.houses).map(id=>[id,0]));
+  for(const campaign of state.campaigns||[]) {campaign.baseDone=0;campaign.transactions=[];}
+  const examples=[
+    ['home','infrastructure','Готовка на неделю',24,3],
+    ['english','study','Полноценная практика английского',25,4],
+    ['drawing','creative','Творческий этюд',20,3],
+    ['body','health','Движение в своём темпе',18,2],
+    ['calm','presence','Практика внимания',15,2],
+    ['work','work','Завершённый рабочий шаг',24,3],
+    ['public','publicity','Поделиться опытом',20,2]
+  ];
+  for(const [id,house,name,rewardGold,qty] of examples){
+    state.practices.push({id:'qa-material-'+id, name, practiceType:'standard',
+      branches:{[house]:10},housePrimary:house,rewardGold,
+      houseResourceRewards:{[house]:qty},rhythm:{type:'soft'},metrics:[],variants:[],
+      ...(id==='drawing'?{creativeLineId:'qa-arts'}:{})});
+  }
+  save();localStorage.setItem(init,'1');render();
 })();`;
 const landing = [
 '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'+meta()+'<title>RPG Life · тест перед слиянием</title><style>',
@@ -161,7 +190,7 @@ async function main(){
   put('index.html',html.replace(/<head\b[^>]*>/i,m=>m+'\n  '+meta()).replace(/<body\b[^>]*>/i,m=>m+'\n  '+banner).replace(/^(\s*)<script src=/m,'$1<script src="qa-mock.js" defer></script>\n  <script src='));
   assert.ok(load('index.html').includes('qa-mock.js" defer'));
   if(worldPreview){
-    put('qa-world-seed.js',seedWorld);
+    put('qa-world-seed.js',materialsPreview?seedMaterials:seedWorld);
     put('index.html',load('index.html').replace('</body>','<script src="qa-world-seed.js" type="application/x-rpg-bootstrap" defer></script></body>'));
   }
   const recovery=load('recovery.html');
@@ -175,7 +204,10 @@ async function main(){
   }
   assert.match(load('index.html'),/connect-src data: blob:/);
   assert.match(load('sw.js'),/qa-mock\.js\?v=/);
-  fs.writeFileSync(path.join(out,'index.html'),worldPreview?landing
+  fs.writeFileSync(path.join(out,'index.html'),materialsPreview?landing
+    .replaceAll('тест перед слиянием','Семь Домов · с нуля')
+    .replace('<section class="card"><h2>Проверить JSON на телефоне','<section class="card"><h2>С чего начать</h2><p>Открой «День» и отметь вымышленную «Готовку на неделю»: 24 золота и 3 дерева. За полноценную практику английского начисляются звёздные чернила; за этюд — цветостекло. Это пробные настройки, их можно менять шестерёнкой рядом с практикой.</p><p>Затем открой «Мир». Обычные здания берут материал своего Дома; в «Проектах Домов» увидишь общие рецепты и чего ещё не хватает. Начальный баланс в этой копии нулевой.</p></section><section class="card"><h2>Проверить JSON на телефоне')
+    :worldPreview?landing
     .replaceAll('тест перед слиянием','Земли семи Домов')
     .replace('<section class="card"><h2>Проверить JSON на телефоне','<section class="card"><h2>Как сыграть</h2><ol><li>В «Дне» открой «Инфраструктуру» и отметь вымышленную практику «Забота об Усадьбе».</li><li>Открой «Мир», выбери Усадьбу, участок «Жилой дом» и нажми «Построить», затем «Подтвердить стройку» в той же панели.</li><li>Построй пруд и исследуй заводь. Кувшинка и Лида появятся в «Сокровищнице».</li></ol><p>Мир не выдаёт отдельного стартового кошелька. 60 золотых и 5 материалов за тестовую практику начисляются только после обычной записи.</p></section><section class="card"><h2>Проверить JSON на телефоне')
     :landing);

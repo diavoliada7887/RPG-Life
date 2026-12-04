@@ -6,7 +6,7 @@ const pct=(a,b)=>b?clamp(Math.round((Number(a)||0)/Number(b)*100)):0;
 const fmt=d=>new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric'}).format(new Date(d+'T12:00:00'));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const branchMeta={health:{name:'Здоровье',icon:'✚'},presence:{name:'Присутствие',icon:'✦'},work:{name:'Работа',icon:'⚒'},creative:{name:'Творчество',icon:'✒'},study:{name:'Обучение',icon:'⌁'},publicity:{name:'Публичность',icon:'◉'},infrastructure:{name:'Инфраструктура',icon:'⌂'}};
-const practiceBranches=Object.fromEntries(Object.entries(branchMeta).filter(([k])=>!['work','creative'].includes(k)));
+const practiceBranches=Object.fromEntries(Object.entries(branchMeta).filter(([k])=>k!=='creative'));
 
 function fresh(){return {
  wallet:{gold:0,diamonds:0},

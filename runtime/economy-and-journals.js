@@ -271,7 +271,7 @@
 
   function deleteLedger33(id){
     const x=state.currencyLedger.find(r=>r.id===id);if(!x)return;
-    if(x.kind==='world-build'||x.kind==='world-upgrade'){toast('Расход строительства нельзя отменить через журнал начислений.');return;}
+    if(['world-build','world-upgrade','world-project'].includes(x.kind)){toast('Расход строительства нельзя отменить через журнал начислений.');return;}
     const gold=Number(x.gold||0),diamonds=Number(x.diamonds||0);
     if(!confirm(`Удалить начисление${gold?` ${gold>0?'+':''}${gold} золота`:''}${diamonds?` ${diamonds>0?'+':''}${diamonds} алмазов`:''}? Баланс изменится обратно.`))return;
     state.wallet.gold=Math.max(0,Number(state.wallet.gold||0)-gold);

@@ -116,3 +116,32 @@ for(const [id,prerequisite,finalSite] of [['greenhouse','glass-orchard','frost-g
  assert.deepEqual(final.next.wallet,outcome.next.wallet);
 }
 console.log('PASS: three durable improvements from existing saves, real single spending, three gated expeditions.');
+const {planProject}=require('../game/economy.js');
+const {projects,materials}=require('../game/catalog.js');
+assert.equal(Object.keys(materials).length,7);
+assert.equal(new Set(Object.values(materials).map(x=>x.icon)).size,7);
+assert.deepEqual(new Set(Object.values(projects).flatMap(x=>Object.keys(x.cost))),new Set(Object.keys(houses)));
+for(const [id,spec] of Object.entries(projects)){
+ const stock=Object.fromEntries(Object.keys(houses).map(k=>[k,20]));
+ let snapshot={...old,wallet:{gold:500,diamonds:4},houseResources:stock};
+ assert.equal(planProject(snapshot,{id,at}).reason,'prerequisite');
+ for(const building of spec.requires){
+  const first=buildings[building].requires;
+  if(first&&!snapshot.world?.buildings[first])snapshot=planBuild(snapshot,{id:first,at}).next;
+  snapshot=planBuild(snapshot,{id:building,at}).next;
+ }
+ const source=spec.requires[0], required=Object.keys(spec.cost)[0];
+ assert.equal(planExplore(snapshot,{id:spec.site,path:source,at}).reason,'project-locked');
+ const short={...snapshot,houseResources:{...snapshot.houseResources,[required]:0}};
+ const before=JSON.stringify(short);
+ assert.equal(planProject(short,{id,at}).reason,'insufficient-resources');
+ assert.equal(JSON.stringify(short),before);
+ const completed=planProject(snapshot,{id,at});assert.ok(completed.ok);
+ assert.equal(completed.next.wallet.gold,snapshot.wallet.gold-spec.gold);
+ for(const [house,quantity] of Object.entries(spec.cost))assert.equal(completed.next.houseResources[house],snapshot.houseResources[house]-quantity);
+ assert.equal(planProject(completed.next,{id,at}).reason,'already-project');
+ const visited=planExplore(completed.next,{id:spec.site,path:source,at});
+ assert.ok(visited.ok&&readWorld(JSON.parse(JSON.stringify(visited.next))));
+ assert.deepEqual(visited.next.wallet,completed.next.wallet);
+}
+console.log('PASS: seven distinctly named resources, three optional cross-house projects, atomic spending and unlocks.');

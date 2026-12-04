@@ -14,6 +14,7 @@
   const isTime=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value)&&
     Number.isFinite(Date.parse(value))&&new Date(value).toISOString().replace('.000Z','Z')===value.replace('.000Z','Z');
   const buildKey=id=>'world:build:'+id+':1';
+  const projectKey=id=>'world:project:'+id;
   const upgradeKey=id=>'world:upgrade:'+id+':2';
   function readWorld(snapshot) {
     if (!object(snapshot)) return null;
@@ -25,9 +26,9 @@
     const discovered=new Map(), people=new Set();
     let exhibit=null, workshopTool=null;
     function sameSet(values,expected){return values.length===expected.size&&new Set(values).size===values.length&&values.every(x=>expected.has(x));}
-    const built=new Map(), upgraded=new Set();
+    const built=new Map(), upgraded=new Set(), projects=new Set();
     const ids=new Set();
-    const worldRows=(Array.isArray(snapshot.currencyLedger)?snapshot.currencyLedger:[]).filter(r=>r?.kind==='world-build'||r?.kind==='world-upgrade');
+    const worldRows=(Array.isArray(snapshot.currencyLedger)?snapshot.currencyLedger:[]).filter(r=>r?.kind==='world-build'||r?.kind==='world-upgrade'||r?.kind==='world-project');
     const ledger=new Map(worldRows.map(r=>[r.ledgerKey,r]));
     if(ledger.size!==worldRows.length)return null;
     const running={};
@@ -48,9 +49,17 @@
           upgraded.add(op.building);
         }else if(built.has(op.building))return null;
         built.set(op.building,op);
+      } else if(op.type==='project'){
+        if(!exact(op,['type','id','project','at','cost'])||!own(catalog.projects,op.project)||
+           op.id!==projectKey(op.project)||projects.has(op.project)||!isAmountMap(op.cost))return null;
+        const spec=catalog.projects[op.project], receipt=ledger.get(op.id);
+        if(!exact(op.cost,['gold',...Object.keys(spec.cost)])||!spec.requires.every(id=>built.has(id))||
+           !receipt||receipt.kind!=='world-project'||receipt.id!==op.id||receipt.sourceId!==op.project||receipt.gold!==-op.cost.gold||receipt.at!==op.at)return null;
+        projects.add(op.project);
       } else if(op.type==='explore'){
         if(!exact(op,['id','type','site','path','at'])||!own(catalog.sites,op.site)||op.id!=='world:explore:'+op.site||
-           !catalog.sites[op.site].buildings.includes(op.path)||!built.has(op.path)||built.get(op.path).level<catalog.sites[op.site].minimumLevel||discovered.has(op.site))return null;
+           !catalog.sites[op.site].buildings.includes(op.path)||!built.has(op.path)||built.get(op.path).level<catalog.sites[op.site].minimumLevel||discovered.has(op.site)||
+           (catalog.sites[op.site].requiresProject&&!projects.has(catalog.sites[op.site].requiresProject)))return null;
         discovered.set(op.site,op);
         if(catalog.sites[op.site].person)people.add(catalog.sites[op.site].person);
       } else if(op.type==='craft'){
@@ -70,7 +79,7 @@
         }
       } else return null;
     }
-    if (ledger.size!==built.size+upgraded.size||Object.keys(w.buildings).length!==built.size||
+    if (ledger.size!==built.size+upgraded.size+projects.size||Object.keys(w.buildings).length!==built.size||
         !Object.entries(w.buildings).every(([id,b])=>built.has(id)&&exact(b,['level','at'])&&b.level===built.get(id).level&&b.at===built.get(id).at)||
         !buckets.every(k=>(w.corrections[k]||0)===(running[k]||0))) return null;
     if(!sameSet(w.sites,discovered)||!sameSet(w.territories,discovered)||!sameSet(w.characters,people)||
@@ -116,7 +125,8 @@
     for(const op of world.operations) if(op.type==='build'||op.type==='upgrade') {
       spent.gold=(spent.gold||0)+op.cost.gold;
       spent[op.house]=(spent[op.house]||0)+op.cost.material;
-    } else if(op.type==='practice-adjustment')for(const [k,q] of Object.entries(op.opened))spent[k]=Math.max(0,(spent[k]||0)-q);
+    } else if(op.type==='project')for(const [k,q] of Object.entries(op.cost))spent[k]=(spent[k]||0)+q;
+    else if(op.type==='practice-adjustment')for(const [k,q] of Object.entries(op.opened))spent[k]=Math.max(0,(spent[k]||0)-q);
     const wallet={...next.wallet}, houseResources={...next.houseResources}, corrections={...world.corrections}, opened={}, paid={};
     for(const k of buckets) {
       const a=amount(k==='gold'?before.wallet?.gold:before.houseResources?.[k]??0);
@@ -203,12 +213,31 @@
       world:{...world,buildings:{...world.buildings,[id]:{level:2,at}},operations:[...world.operations,operation]}
     }};
   }
+  function planProject(snapshot,command){
+    if(!object(snapshot)||!object(command)||!own(catalog.projects,command.id)||!isTime(command.at))return rejected('invalid-command');
+    const {id,at}=command, w=readWorld(snapshot), spec=catalog.projects[id], key=projectKey(id);
+    if(!w||!object(snapshot.wallet)||!object(snapshot.houseResources)||!Array.isArray(snapshot.currencyLedger))return rejected('unknown-world-save');
+    if(w.operations.some(op=>op.id===key)||snapshot.currencyLedger.some(op=>op?.ledgerKey===key))return rejected('already-project');
+    if(!spec.requires.every(building=>own(w.buildings,building)))return rejected('prerequisite');
+    const gold=amount(snapshot.wallet.gold), available={...snapshot.houseResources};
+    if(!nonnegative(gold)||Object.keys(spec.cost).some(k=>!nonnegative(amount(available[k]??0))))return rejected('invalid-balance');
+    if(gold<spec.gold||Object.entries(spec.cost).some(([k,q])=>amount(available[k]??0)<q))return rejected('insufficient-resources');
+    for(const [k,q] of Object.entries(spec.cost))available[k]=amount(available[k])-q;
+    const operation={id:key,type:'project',project:id,at,cost:{gold:spec.gold,...spec.cost}};
+    return {ok:true,operation,next:{...snapshot,
+      wallet:{...snapshot.wallet,gold:gold-spec.gold},houseResources:available,
+      currencyLedger:[...snapshot.currencyLedger,{id:key,ledgerKey:key,kind:'world-project',sourceId:id,
+        title:'Совместный проект · '+spec.title,date:at.slice(0,10),at,gold:-spec.gold,diamonds:0}],
+      world:{...w,operations:[...w.operations,operation]}
+    }};
+  }
   function planExplore(snapshot,command){
     if(!object(snapshot)||!object(command)||!own(catalog.sites,command.id)||!isTime(command.at))return rejected('invalid-command');
     const {id,path,at}=command, spec=catalog.sites[id], w=readWorld(snapshot);
     if(!w)return rejected('unknown-world-save');
     if(w.sites.includes(id))return rejected('already-explored');
     if(!spec.buildings.includes(path)||!own(w.buildings,path)||w.buildings[path].level<spec.minimumLevel)return rejected('prerequisite');
+    if(spec.requiresProject&&!w.operations.some(op=>op.id===projectKey(spec.requiresProject)))return rejected('project-locked');
     if(id==='junction'&&!own(w.inventory,'workshop-tool'))return rejected('missing-tool');
     const operation={id:'world:explore:'+id,type:'explore',site:id,path,at};
     const characters=spec.person&&!w.characters.includes(spec.person)?[...w.characters,spec.person]:w.characters;
@@ -244,5 +273,5 @@
     catch {return rejected('storage-error');}
     return result;
   }
-  return Object.freeze({planBuild,planUpgrade,planExplore,planCraft,planExhibit,commitBuild,readWorld,reconcilePractice});
+  return Object.freeze({planBuild,planUpgrade,planProject,planExplore,planCraft,planExhibit,commitBuild,readWorld,reconcilePractice});
 });
