@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict');
+const {houses,buildings}=require('../game/catalog.js');
+const {planBuild,commitBuild,readWorld}=require('../game/economy.js');
+const at='2026-12-04T08:30:00Z', key='rpg-life-v4';
+const old={wallet:{gold:80,diamonds:4},houseResources:{work:7,infrastructure:4,study:3},
+  practices:[{id:'sample'}],houseResourceLedger:[{sourceLogId:'sample',granted:{work:2}}],
+  currencyLedger:[{ledgerKey:'practice:sample',gold:25}]};
+const original=JSON.stringify(old);
+assert.equal(Object.keys(houses).length,7);
+assert.equal(Object.keys(buildings).length,11);
+assert.equal(readWorld(old).version,1); assert.equal(JSON.stringify(old),original);
+const forge=planBuild(old,{id:'smithy',at});
+assert.equal(forge.ok,true); assert.equal(forge.next.wallet.gold,40); assert.equal(forge.next.wallet.diamonds,4);
+assert.equal(forge.next.houseResources.work,4); assert.equal(forge.next.world.buildings.smithy.level,1);
+assert.deepEqual(forge.next.houseResourceLedger,old.houseResourceLedger);
+assert.equal(forge.next.currencyLedger.at(-1).gold,-40);
+assert.equal(JSON.stringify(old),original);
+assert.equal(planBuild(forge.next,{id:'smithy',at}).reason,'already-built');
+assert.equal(planBuild(forge.next,{id:'pantry',at}).reason,'prerequisite');
+assert.equal(planBuild(forge.next,{id:'cartography',at}).ok,true,'Both routes can eventually coexist');
+assert.equal(planBuild({...old,wallet:{gold:0}},{id:'smithy',at}).reason,'insufficient-resources');
+assert.equal(planBuild({...old,world:{version:2}},{id:'smithy',at}).reason,'unknown-world-save');
+assert.equal(planBuild(old,{id:'__proto__',at}).reason,'invalid-command');
+let value=original,fail=false,writes=0;
+const storage={getItem:k=>{assert.equal(k,key);return value},setItem:(k,v)=>{assert.equal(k,key);if(fail)throw Error('quota');value=v;writes++}};
+assert.equal(commitBuild(storage,key,'stale',{id:'smithy',at}).reason,'stale-snapshot');
+fail=true; assert.equal(commitBuild(storage,key,original,{id:'smithy',at}).reason,'storage-error');
+assert.equal(value,original); assert.equal(writes,0);
+fail=false; assert.equal(commitBuild(storage,key,original,{id:'smithy',at}).ok,true);
+assert.equal(JSON.parse(value).world.buildings.smithy.level,1);
+assert.equal(commitBuild(storage,key,value,{id:'smithy',at}).reason,'already-built'); assert.equal(writes,1);
+console.log('PASS: shared balances, preserved history, prerequisites, stale snapshots, duplicate purchases, schema version and quota failure.');
