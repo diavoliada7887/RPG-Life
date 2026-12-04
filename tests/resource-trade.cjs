@@ -1,0 +1,53 @@
+const assert=require('node:assert/strict');
+const {planTrade,planBuild,readWorld,reconcilePractice}=require('../game/economy.js');
+const {fee}=require('../game/resource-trade.js');
+const at='2026-12-04T08:30:00Z';
+const old={wallet:{gold:130,diamonds:6},houseResources:{work:20,study:4,publicity:2},
+  practiceLogs:[],currencyLedger:[],houseResourceLedger:[]};
+const req={id:'try-1',from:'work',to:'study',at};
+assert.equal(planTrade(old,req).reason,'prerequisite');
+const port=planBuild(old,{id:'signalTower',at}).next;
+assert.equal(planTrade(port,{...req,to:'work'}).reason,'invalid-command');
+assert.equal(planTrade(port,{...req,to:'__proto__'}).reason,'invalid-command');
+const broken={...port,houseResources:{...port.houseResources,work:3}};
+const serial=JSON.stringify(broken);
+assert.equal(planTrade(broken,req).reason,'insufficient-resources');
+assert.equal(JSON.stringify(broken),serial);
+const trade=planTrade(port,req);
+assert.ok(trade.ok);
+assert.equal(port.houseResources.work,20);
+assert.equal(trade.next.houseResources.work,16);
+assert.equal(trade.next.houseResources.study,5);
+assert.equal(trade.next.wallet.gold,95);
+assert.equal(trade.next.wallet.diamonds,6);
+assert.equal(planTrade(trade.next,req).reason,'already-traded');
+assert.ok(readWorld(JSON.parse(JSON.stringify(trade.next))));
+const loop=planTrade(trade.next,{id:'try-2',from:'study',to:'work',at});
+assert.ok(loop.ok);
+assert.deepEqual(loop.next.houseResources,{work:17,study:1,publicity:0});
+assert.equal(loop.next.wallet.gold,90);
+assert.ok(fee.output<fee.material);
+const forged=structuredClone(loop.next);forged.currencyLedger.at(-1).materialCredits.work=2;
+assert.equal(readWorld(forged),null);
+const noTower=structuredClone(trade.next);delete noTower.world.buildings.signalTower;
+noTower.world.operations.shift();noTower.currencyLedger.shift();
+assert.equal(readWorld(noTower),null,'a receipt cannot precede tower');
+const noReceipt={...trade.next,currencyLedger:trade.next.currencyLedger.slice(0,-1)};
+assert.equal(readWorld(noReceipt),null);
+
+const credits={...old,houseResources:{...old.houseResources,study:8},practiceLogs:[{id:'earned-study',rewardGoldGranted:0}],
+  houseResourceLedger:[{sourceLogId:'earned-study',granted:{study:8}}]};
+const history=planBuild(planBuild(credits,{id:'signalTower',at}).next,{id:'library',at}).next;
+const debt=reconcilePractice(history,{...history,practiceLogs:[],houseResourceLedger:[]},at);
+assert.equal(debt.world.corrections.study,8);
+const paid=planTrade(debt,{id:'repay',from:'work',to:'study',at});
+assert.ok(paid.ok);
+assert.equal(paid.next.houseResources.study,0);
+assert.equal(paid.next.world.corrections.study,7);
+assert.equal(paid.operation.paid,1);
+assert.ok(readWorld(paid.next));
+const spent={...trade.next,practiceLogs:[{id:'earned-ore',rewardGoldGranted:0}],
+  houseResources:{...trade.next.houseResources,work:0},houseResourceLedger:[{sourceLogId:'earned-ore',granted:{work:4}}]};
+const reversed=reconcilePractice(spent,{...spent,practiceLogs:[],houseResourceLedger:[]},at);
+assert.equal(reversed.world.corrections.work,4,'trade debits count as material previously spent');
+console.log('PASS: trade needs a signal tower, transparent loss-making rate, atomic/idempotent receipt, correction repayment and strict replay.');

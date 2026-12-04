@@ -75,7 +75,7 @@ async function simulate(ref, legacy) {
   const out={snapshots:[], views:{}, css:[]};
   const save = name => out.snapshots.push({name,state:state()});
   try {
-    out.css=[...d.styleSheets].filter(sheet=>sheet!==d.querySelector('link[href^="game/world.css"]')?.sheet).flatMap(sheet=>[...sheet.cssRules].map(r=>r.cssText));
+    out.css=[...d.styleSheets].filter(sheet=>![d.querySelector('link[href^="game/world.css"]')?.sheet,d.querySelector('link[href^="game/practice-editor.css"]')?.sheet].includes(sheet)).flatMap(sheet=>[...sheet.cssRules].map(r=>r.cssText));
     for(const screen of ['today','branches','battles','buffs','rewards','year']){
       nav(screen);await pause(); const app=el('#app');
       const comparison=app.cloneNode(true);

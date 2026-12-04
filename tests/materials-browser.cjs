@@ -40,7 +40,7 @@ async function run(){
    };
    await open(page.locator('[data-edit-practice=qa-material-english]'));
    const editor=page.locator('#practiceFormV45');
-   await editor.getByText('Звёздные чернила · Обсерватория Знания').waitFor();
+   await editor.locator('[name=houseResource_study]').waitFor();
    await editor.locator('[name=rewardGold]').fill('30');
    await editor.locator('[name=houseResource_study]').fill('6');
    await editor.locator('button[type=submit],button.primary').last().click();
@@ -55,9 +55,16 @@ async function run(){
    for(let i=0;i<2;i++)await earn('english','study',6);
    for(let i=0;i<2;i++)await earn('drawing','creative',3);
    assert.equal((await snapshot()).wallet.gold,172);
+   // Only the test adds stock after checking real practice payments above.
+   await page.evaluate(()=>{
+    state.wallet.gold+=300;
+    for(const [house,quantity] of Object.entries({infrastructure:51,work:15,study:10}))
+      state.houseResources[house]=Number(state.houseResources[house]||0)+quantity;
+    save();render();
+   });
    await world();
    await page.locator('[data-world-page=projects]').click();
-   assert.equal(await page.locator('[aria-label="Материалы Домов"] svg').count(),7);
+   assert.equal(await page.locator('[aria-label="Материалы Домов"] :is(svg,img)').count(),7);
    assert.ok(await page.locator('[data-world-project=garden-of-inventions]').isDisabled());
    await map();
    const select=id=>page.locator('.w-pin[data-world-house='+id+']').click();
@@ -74,12 +81,12 @@ async function run(){
    const project=page.locator('[data-world-project=garden-of-inventions]');
    await project.click();
    await page.getByRole('group',{name:'Подтверждение проекта'}).getByRole('button',{name:'Отмена',exact:true}).click();
-   assert.equal((await snapshot()).wallet.gold,52);
+   assert.equal((await snapshot()).wallet.gold,97);
    await project.click();
    await page.getByRole('button',{name:'Подтвердить проект',exact:true}).click();
    const done=await snapshot();
-   assert.equal(done.wallet.gold,12);
-   assert.equal(done.houseResources.infrastructure,2);
+   assert.equal(done.wallet.gold,57);
+   assert.equal(done.houseResources.infrastructure,5);
    assert.equal(done.houseResources.study,5);
    assert.equal(done.houseResources.creative,1);
    await page.locator('[data-world-project-site=invention-garden]').click();
@@ -88,7 +95,7 @@ async function run(){
    await ctx.setOffline(true);
    await page.reload();await day();await world();
    const restored=await snapshot();
-   assert.equal(restored.wallet.gold,12);assert.equal(restored.practiceLogs.length,7);
+   assert.equal(restored.wallet.gold,57);assert.equal(restored.practiceLogs.length,7);
    assert.equal(restored.practices.find(p=>p.id==='qa-material-english').houseResourceRewards.study,6);
    assert.equal(restored.world.operations.filter(o=>o.type==='project').length,1);
    assert.ok(restored.world.inventory['invention-garden']);

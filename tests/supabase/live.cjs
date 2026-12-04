@@ -69,7 +69,7 @@ async function main(){
   const {planBuild,planExplore,readWorld}=require('../../game/economy.js');
   const persistedWorld=value=>{
     const command={at:'2026-01-02T03:04:05.000Z'};
-    const home=planBuild({...state(value+45),houseResources:{infrastructure:3}},{...command,id:'homestead'}).next;
+    const home=planBuild({...state(value+90),houseResources:{infrastructure:14}},{...command,id:'homestead'}).next;
     const pond=planBuild(home,{...command,id:'pond'}).next;
     const w=planExplore(pond,{...command,id:'pond-shore',path:'pond'}).next;
     assert.ok(readWorld(w));

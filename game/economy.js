@@ -1,7 +1,7 @@
 (function (root, factory) {
-  if (typeof module==='object' && module.exports) module.exports=factory(require('./catalog.js'));
-  else root.RPGWorldEconomy=factory(root.RPGWorldCatalog);
-})(globalThis, function (catalog) {
+  if (typeof module==='object' && module.exports) module.exports=factory(require('./catalog.js'),require('./resource-trade.js'));
+  else root.RPGWorldEconomy=factory(root.RPGWorldCatalog,root.RPGResourceTrade);
+})(globalThis, function (catalog,trade) {
   'use strict';
   const own=(obj,key)=>Object.hasOwn(obj,key);
   const object=value=>value!==null && typeof value==='object' && !Array.isArray(value);
@@ -16,6 +16,27 @@
   const buildKey=id=>'world:build:'+id+':1';
   const projectKey=id=>'world:project:'+id;
   const upgradeKey=id=>'world:upgrade:'+id+':2';
+  const materialBill=(house,cost)=>({[house]:cost.material,...(cost.other||{})});
+  // Old saves only charged the home material. Accept those exact released
+  // receipts for buildings which acquired a cross-house bill in this version.
+  const legacySolo={
+    'build:greenhouse':[40,3],
+    'upgrade:greenhouse':[95,7], 'upgrade:smithy':[110,8], 'upgrade:signalTower':[125,9]
+  };
+  function validBuildCost(cost,house,allowedOther,legacy){
+    if(exact(cost,['gold','material']))return nonnegative(cost.gold)&&nonnegative(cost.material)&&
+      (!allowedOther||(legacy&&cost.gold===legacy[0]&&cost.material===legacy[1]));
+    return exact(cost,['gold','material','other'])&&nonnegative(cost.gold)&&nonnegative(cost.material)&&
+      exact(cost.other,Object.keys(allowedOther||{}))&&Object.keys(cost.other).length>0&&
+      Object.entries(cost.other).every(([key,v])=>own(catalog.houses,key)&&key!==house&&nonnegative(v)&&v>0);
+  }
+  function chargeBuilding(snapshot,house,cost){
+    const bill=materialBill(house,cost), balances={...snapshot.houseResources}, gold=amount(snapshot.wallet.gold);
+    if(!nonnegative(gold)||Object.keys(bill).some(k=>!nonnegative(amount(balances[k]??0))))return {reason:'invalid-balance'};
+    if(gold<cost.gold||Object.entries(bill).some(([k,q])=>amount(balances[k]??0)<q))return {reason:'insufficient-resources'};
+    for(const [k,q] of Object.entries(bill))balances[k]=amount(balances[k]??0)-q;
+    return {wallet:{...snapshot.wallet,gold:gold-cost.gold},houseResources:balances};
+  }
   function readWorld(snapshot) {
     if (!object(snapshot)) return null;
     if (!own(snapshot,'world')) return blank();
@@ -26,9 +47,9 @@
     const discovered=new Map(), people=new Set();
     let exhibit=null, workshopTool=null;
     function sameSet(values,expected){return values.length===expected.size&&new Set(values).size===values.length&&values.every(x=>expected.has(x));}
-    const built=new Map(), upgraded=new Set(), projects=new Set();
+    const built=new Map(), upgraded=new Set(), projects=new Set(), trades=new Set();
     const ids=new Set();
-    const worldRows=(Array.isArray(snapshot.currencyLedger)?snapshot.currencyLedger:[]).filter(r=>r?.kind==='world-build'||r?.kind==='world-upgrade'||r?.kind==='world-project');
+    const worldRows=(Array.isArray(snapshot.currencyLedger)?snapshot.currencyLedger:[]).filter(r=>r?.kind==='world-build'||r?.kind==='world-upgrade'||r?.kind==='world-project'||r?.kind==='world-trade');
     const ledger=new Map(worldRows.map(r=>[r.ledgerKey,r]));
     if(ledger.size!==worldRows.length)return null;
     const running={};
@@ -39,9 +60,12 @@
         const upgrade=op.type==='upgrade',level=upgrade?2:1,kind=upgrade?'world-upgrade':'world-build';
         if (!exact(op,['type','id','building','house','level','at','cost'])||!own(catalog.buildings,op.building)||
             op.id!==(upgrade?upgradeKey(op.building):buildKey(op.building))||
-            !exact(op.cost,['gold','material'])||!nonnegative(op.cost.gold)||!nonnegative(op.cost.material)||op.level!==level) return null;
-        const spec=catalog.buildings[op.building], receipt=ledger.get(op.id);
-        if (op.house!==spec.house||(spec.requires&&!built.has(spec.requires))||
+            op.level!==level) return null;
+        const spec=catalog.buildings[op.building], receipt=ledger.get(op.id), current=upgrade?catalog.upgrades[op.building]?.cost:spec.cost;
+        if (!current||!validBuildCost(op.cost,spec.house,current.other,legacySolo[op.type+':'+op.building])||
+            (!upgrade&&spec.requiresSite&&!discovered.has(spec.requiresSite))||
+            (op.cost.other&&(!object(receipt?.materialCharges)||!exact(receipt.materialCharges,Object.keys(materialBill(spec.house,op.cost)))||!Object.entries(materialBill(spec.house,op.cost)).every(([k,n])=>receipt.materialCharges[k]===n)))||
+            op.house!==spec.house||(spec.requires&&!built.has(spec.requires))||
             !receipt||receipt.kind!==kind||receipt.id!==op.id||receipt.sourceId!==op.building||receipt.gold!==-op.cost.gold||receipt.at!==op.at) return null;
         if(upgrade){
           if(!own(catalog.upgrades,op.building)||built.get(op.building)?.level!==1||
@@ -56,6 +80,11 @@
         if(!exact(op.cost,['gold',...Object.keys(spec.cost)])||!spec.requires.every(id=>built.has(id))||
            !receipt||receipt.kind!=='world-project'||receipt.id!==op.id||receipt.sourceId!==op.project||receipt.gold!==-op.cost.gold||receipt.at!==op.at)return null;
         projects.add(op.project);
+      } else if(op.type==='trade'){
+        const current=typeof op.to==='string'&&own(running,op.to)?running[op.to]:0;
+        if(!trade.validateTradeReceipt(op,ledger.get(op.id),built.has('signalTower'),current))return null;
+        if(op.paid){const remaining=current-op.paid;if(remaining)running[op.to]=remaining;else delete running[op.to];}
+        trades.add(op.id);
       } else if(op.type==='explore'){
         if(!exact(op,['id','type','site','path','at'])||!own(catalog.sites,op.site)||op.id!=='world:explore:'+op.site||
            !catalog.sites[op.site].buildings.includes(op.path)||!built.has(op.path)||built.get(op.path).level<catalog.sites[op.site].minimumLevel||discovered.has(op.site)||
@@ -79,7 +108,7 @@
         }
       } else return null;
     }
-    if (ledger.size!==built.size+upgraded.size+projects.size||Object.keys(w.buildings).length!==built.size||
+    if (ledger.size!==built.size+upgraded.size+projects.size+trades.size||Object.keys(w.buildings).length!==built.size||
         !Object.entries(w.buildings).every(([id,b])=>built.has(id)&&exact(b,['level','at'])&&b.level===built.get(id).level&&b.at===built.get(id).at)||
         !buckets.every(k=>(w.corrections[k]||0)===(running[k]||0))) return null;
     if(!sameSet(w.sites,discovered)||!sameSet(w.territories,discovered)||!sameSet(w.characters,people)||
@@ -124,8 +153,12 @@
     const spent={};
     for(const op of world.operations) if(op.type==='build'||op.type==='upgrade') {
       spent.gold=(spent.gold||0)+op.cost.gold;
-      spent[op.house]=(spent[op.house]||0)+op.cost.material;
+      for(const [k,q] of Object.entries(materialBill(op.house,op.cost)))spent[k]=(spent[k]||0)+q;
     } else if(op.type==='project')for(const [k,q] of Object.entries(op.cost))spent[k]=(spent[k]||0)+q;
+    else if(op.type==='trade'){
+      spent.gold=(spent.gold||0)+trade.fee.gold;
+      spent[op.from]=(spent[op.from]||0)+trade.fee.material;
+    }
     else if(op.type==='practice-adjustment')for(const [k,q] of Object.entries(op.opened))spent[k]=Math.max(0,(spent[k]||0)-q);
     const wallet={...next.wallet}, houseResources={...next.houseResources}, corrections={...world.corrections}, opened={}, paid={};
     for(const k of buckets) {
@@ -168,21 +201,18 @@
     const transactionId=buildKey(id);
     if (own(world.buildings,id) || world.operations.some(x=>x?.id===transactionId) ||
         snapshot.currencyLedger.some(x=>x?.ledgerKey===transactionId)) return rejected('already-built');
-    const spec=catalog.buildings[id], {gold,material}=spec.cost;
-    if (spec.requires && !own(world.buildings,spec.requires)) return rejected('prerequisite');
+    const spec=catalog.buildings[id], {gold,material,other}=spec.cost;
+    if ((spec.requires&&!own(world.buildings,spec.requires))||(spec.requiresSite&&!world.sites.includes(spec.requiresSite))) return rejected('prerequisite');
     if (experience<spec.experience) return rejected('experience');
-    const goldBalance=amount(snapshot.wallet.gold);
-    const materialBalance=own(snapshot.houseResources,spec.house)?amount(snapshot.houseResources[spec.house]):0;
-    if (!nonnegative(goldBalance) || !nonnegative(materialBalance)) return rejected('invalid-balance');
-    if (goldBalance<gold || materialBalance<material) return rejected('insufficient-resources');
-    const operation={id:transactionId,type:'build',building:id,house:spec.house,level:1,at,cost:{gold,material}};
+    const charge=chargeBuilding(snapshot,spec.house,spec.cost);
+    if(charge.reason)return rejected(charge.reason);
+    const operation={id:transactionId,type:'build',building:id,house:spec.house,level:1,at,cost:{gold,material,...(other?{other:{...other}}:{})}};
     const next={
       ...snapshot,
-      wallet:{...snapshot.wallet,gold:goldBalance-gold},
-      houseResources:{...snapshot.houseResources,[spec.house]:materialBalance-material},
+      ...charge,
       currencyLedger:[...snapshot.currencyLedger,{
         id:transactionId,ledgerKey:transactionId,kind:'world-build',sourceId:id,
-        title:'Строительство · '+spec.title,date:at.slice(0,10),at,gold:-gold,diamonds:0
+        title:'Строительство · '+spec.title,date:at.slice(0,10),at,gold:-gold,diamonds:0,...(other?{materialCharges:materialBill(spec.house,spec.cost)}:{})
       }],
       world:{
         ...world,
@@ -198,18 +228,16 @@
     if(!world||!object(snapshot.wallet)||!object(snapshot.houseResources)||!Array.isArray(snapshot.currencyLedger))return rejected('unknown-world-save');
     if(world.buildings[id]?.level===2)return rejected('already-upgraded');
     if(world.buildings[id]?.level!==1||!world.sites.includes(spec.requiresSite))return rejected('prerequisite');
-    const goldBalance=amount(snapshot.wallet.gold), materialBalance=amount(snapshot.houseResources[house]??0);
-    if(!nonnegative(goldBalance)||!nonnegative(materialBalance))return rejected('invalid-balance');
-    const {gold,material}=spec.cost;
-    if(goldBalance<gold||materialBalance<material)return rejected('insufficient-resources');
+    const {gold,material,other}=spec.cost;
+    const charge=chargeBuilding(snapshot,house,spec.cost);
+    if(charge.reason)return rejected(charge.reason);
     const transactionId=upgradeKey(id);
     if(snapshot.currencyLedger.some(x=>x?.ledgerKey===transactionId))return rejected('already-upgraded');
-    const operation={id:transactionId,type:'upgrade',building:id,house,level:2,at,cost:{gold,material}};
+    const operation={id:transactionId,type:'upgrade',building:id,house,level:2,at,cost:{gold,material,...(other?{other:{...other}}:{})}};
     return {ok:true,operation,next:{
-      ...snapshot,wallet:{...snapshot.wallet,gold:goldBalance-gold},
-      houseResources:{...snapshot.houseResources,[house]:materialBalance-material},
+      ...snapshot,...charge,
       currencyLedger:[...snapshot.currencyLedger,{id:transactionId,ledgerKey:transactionId,kind:'world-upgrade',
-        sourceId:id,title:'Улучшение · '+spec.title,date:at.slice(0,10),at,gold:-gold,diamonds:0}],
+        sourceId:id,title:'Улучшение · '+spec.title,date:at.slice(0,10),at,gold:-gold,diamonds:0,...(other?{materialCharges:materialBill(house,spec.cost)}:{})}],
       world:{...world,buildings:{...world.buildings,[id]:{level:2,at}},operations:[...world.operations,operation]}
     }};
   }
@@ -230,6 +258,11 @@
         title:'Совместный проект · '+spec.title,date:at.slice(0,10),at,gold:-spec.gold,diamonds:0}],
       world:{...w,operations:[...w.operations,operation]}
     }};
+  }
+  function planTrade(snapshot,command){
+    const w=readWorld(snapshot);
+    if(!w)return rejected('unknown-world-save');
+    return trade.planTrade(snapshot,command,w);
   }
   function planExplore(snapshot,command){
     if(!object(snapshot)||!object(command)||!own(catalog.sites,command.id)||!isTime(command.at))return rejected('invalid-command');
@@ -273,5 +306,5 @@
     catch {return rejected('storage-error');}
     return result;
   }
-  return Object.freeze({planBuild,planUpgrade,planProject,planExplore,planCraft,planExhibit,commitBuild,readWorld,reconcilePractice});
+  return Object.freeze({materialBill,planBuild,planUpgrade,planProject,planTrade,planExplore,planCraft,planExhibit,commitBuild,readWorld,reconcilePractice});
 });

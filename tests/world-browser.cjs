@@ -30,6 +30,14 @@ async function run(){
       await page.addInitScript(()=>{window.confirm=()=>{throw new Error('Native confirm is blocked here');};});
       const capture=async name=>{if(screen)await page.screenshot({path:join(screen,viewport.width+'-'+name+'.png'),fullPage:true});};
       const current=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('rpg-life-v4')));
+      // Controlled supplement for expensive construction paths in the isolated
+      // fixture only. Practice submission and spending still go through the UI.
+      const seedStock=(gold,materials)=>page.evaluate(({gold,materials})=>{
+        state.wallet.gold+=gold;
+        for(const [house,quantity] of Object.entries(materials))
+          state.houseResources[house]=Number(state.houseResources[house]||0)+quantity;
+        save();render();
+      },{gold,materials});
       const world=()=>page.locator('.top-tabs [data-nav=world]').click();
       const estate=()=>page.locator('.w-pin[data-world-house=infrastructure]').click();
       const site=id=>page.locator('.w-pin[data-world-building='+id+']').click();
@@ -57,14 +65,14 @@ async function run(){
         await scene.waitFor();
         await page.waitForFunction(()=>document.querySelector('.w-town .w-region-scene').naturalWidth>0);
         lands.add(await scene.getAttribute('src'));
-        assert.equal(await page.locator('.w-town .w-slot').count(),1);
+        assert.equal(await page.locator('.w-town .w-slot').count(),house==='study'?2:1);
         await page.locator('[data-world-page=map]').click();
       }
       assert.equal(lands.size,6);
       await capture('map');
       await estate();
       await page.waitForFunction(()=>document.querySelector('.w-town .w-land').naturalWidth>0);
-      assert.equal(await page.locator('.w-town .w-slot').count(),5);
+      assert.equal(await page.locator('.w-town .w-slot').count(),6);
       await site('homestead');
       assert.ok(await page.locator('[data-world-buy=homestead]').isDisabled());
       await capture('estate-before');
@@ -76,13 +84,14 @@ async function run(){
       await form.locator('button[type=submit],button.primary').last().click();
       await page.waitForFunction(()=>JSON.parse(localStorage.getItem('rpg-life-v4')).houseResources.infrastructure>=5);
       assert.equal((await current()).wallet.gold,openingGold+60);
+      await seedStock(150,{infrastructure:40});
       await world();
       if(await page.locator('.w-atlas').count())await estate();
       await site('homestead');await buy('homestead');
       await site('pond');await buy('pond');
       await page.waitForFunction(()=>document.querySelector('.w-building[data-world-building=pond] img')?.naturalWidth>0);
-      assert.equal((await current()).wallet.gold,openingGold+15);
-      assert.equal((await current()).houseResources.infrastructure,2);
+      assert.equal((await current()).wallet.gold,openingGold+120);
+      assert.equal((await current()).houseResources.infrastructure,31);
       assert.equal(await page.locator('.w-town .w-built').count(),2);
       await capture('estate-after');
       await page.locator('[data-world-explore=pond-shore]').click();
@@ -118,7 +127,7 @@ async function run(){
       assert.deepEqual(persisted.world.trophies,['pond-shore']);
       assert.ok(persisted.world.inventory['workshop-tool']);
       assert.equal(persisted.world.characters[0],'gardener');
-      assert.equal(persisted.wallet.gold,openingGold+15);
+      assert.equal(persisted.wallet.gold,openingGold+45);
       if(viewport.width===1280){
         await page.locator('.top-tabs [data-nav=today]').click();
         const downloadPromise=page.waitForEvent('download');
@@ -144,7 +153,8 @@ async function run(){
         console.log('PASS export and actual JSON UI restore into independent browser profile');
       }
       // A stage-one world and its collection already survived a cold reload above.
-      // Continue it, earning the upgrade in the existing Day UI rather than injecting a balance.
+      // Exercise continuing to record practices after reload, then supplement
+      // the fixture with the remaining cross-house construction stock.
       for(let i=0;i<2;i++){
         const previous=(await current()).houseResources.infrastructure;
         await page.locator('.top-tabs [data-nav=today]').click();
@@ -155,6 +165,7 @@ async function run(){
       }
       await world();
       if(await page.locator('.w-atlas').count())await estate();
+      await seedStock(250,{infrastructure:40,work:15,study:16});
       await site('greenhouse');await buy('greenhouse');
       const upgrade=page.locator('[data-world-upgrade=greenhouse]');
       assert.ok(await upgrade.isDisabled());
@@ -169,6 +180,7 @@ async function run(){
       assert.equal(changed.world.buildings.greenhouse.level,2);
       assert.equal(changed.wallet.gold,prior.wallet.gold-95);
       assert.equal(changed.houseResources.infrastructure,prior.houseResources.infrastructure-7);
+      assert.equal(changed.houseResources.study,prior.houseResources.study-6);
       assert.deepEqual(changed.world.trophies,persisted.world.trophies);
       assert.ok(changed.world.inventory['workshop-tool']);
       await page.waitForFunction(()=>document.querySelector('[data-world-building=greenhouse].w-upgraded img')?.naturalWidth>0);

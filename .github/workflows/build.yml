@@ -33,3 +33,5 @@ jobs:
         run: RPG_QA_WORLD=1 node tests/qa-site/build.cjs /tmp/rpg-world-playable-dist && npm run test:world
       - if: startsWith(github.ref, 'refs/heads/game/') || startsWith(github.head_ref, 'game/')
         run: RPG_QA_MATERIALS=1 node tests/qa-site/build.cjs /tmp/rpg-materials-dist && npm run test:materials
+      - if: startsWith(github.ref, 'refs/heads/game/economy-world') || github.head_ref == 'game/economy-world'
+        run: RPG_QA_RECIPES=1 node tests/qa-site/build.cjs /tmp/rpg-recipe-dist && npm run test:recipes

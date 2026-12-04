@@ -41,6 +41,11 @@
 
     const uniquePractice=new Set();
     (state.practiceLogs||[]).forEach(log=>{
+      if(log.recipeAward){
+        const p=(state.practices||[]).find(x=>x.id===log.practiceId);
+        for(const [house,n] of Object.entries(log.recipeAward.experience||{}))add(log.date,house,Number(n)||0,p?.name||'Практика');
+        return;
+      }
       const token=`${log.date}:${log.practiceId}`;if(uniquePractice.has(token))return;uniquePractice.add(token);
       const p=(state.practices||[]).find(x=>x.id===log.practiceId);if(!p)return;
       const pk=primary44(p),sk=secondary44(p);
@@ -237,6 +242,7 @@
       document.querySelectorAll('[data-house-resource-row45]').forEach(row=>{const k=row.dataset.houseResourceRow45;row.hidden=!(k===a||(b&&b!==a&&k===b))});
     };
     mainSel?.addEventListener('change',refreshResourceRows);secondSel?.addEventListener('change',refreshResourceRows);refreshResourceRows();
+    globalThis.RPGPracticeEditor?.mount(form,p);
 
     form.onsubmit=e=>{
       e.preventDefault();
@@ -258,6 +264,7 @@
         resourceEffects:effects,resourceEffectDays:Math.max(1,Math.min(365,Number(f.get('resourceEffectDays'))||1)),
         hideFromTimeline:f.get('hideFromTimeline')==='on'
       });
+      globalThis.RPGPracticeEditor?.collect(form,target);
       if(target.id==='steps')target.calorieRule={amount:Number(f.get('stepAmount'))||10000,kcal:Number(f.get('stepKcal'))||0};
       if(!p)state.practices.push(target);
       save();document.querySelector('#modal')?.close();render();
@@ -267,7 +274,7 @@
 
   function grantMap45(p){return configuredRewardMap45(p)}
   function grantLog45(log,p){
-    if(!log||!p||state.houseResourceLedger.some(x=>x.sourceLogId===log.id))return false;
+    if(!log||!p||p.rewardRecipe||state.houseResourceLedger.some(x=>x.sourceLogId===log.id))return false;
     const rewards=grantMap45(p),granted={};
     Object.entries(rewards).forEach(([k,v])=>{const amount=safeNum45(v,0,999);if(!HOUSE45[k]||!amount)return;state.houseResources[k]=Number(state.houseResources[k]||0)+amount;granted[k]=amount});
     if(!Object.keys(granted).length){log.houseResourceGranted={};return false}
@@ -282,7 +289,7 @@
     logBefore45(id,logId);
     const form=document.querySelector('#logFormV17')||document.querySelector('#logForm')||document.querySelector('#checkPracticeForm37')||document.querySelector('#checkPracticeForm36');
     if(!form||logId)return;
-    const p=(state.practices||[]).find(x=>x.id===id),map=p?grantMap45(p):{},bits=Object.entries(map).filter(([k,v])=>HOUSE45[k]&&Number(v)>0).map(([k,v])=>`${HOUSE45[k].icon} +${Number(v)}`);
+    const p=(state.practices||[]).find(x=>x.id===id),map=p?(p.rewardRecipe?.materials||grantMap45(p)):{},bits=Object.entries(map).filter(([k,v])=>HOUSE45[k]&&Number(v)>0).map(([k,v])=>`${HOUSE45[k].icon} +${Number(v)}`);
     if(bits.length){
       const head=document.querySelector('#modal .modal-head > div');
       if(head&&!head.querySelector('.practice-house-reward45'))head.insertAdjacentHTML('beforeend',`<div class="practice-house-reward45">Ресурс: ${bits.join(' · ')}</div>`);

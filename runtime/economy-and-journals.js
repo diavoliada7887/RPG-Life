@@ -108,10 +108,13 @@
   function resourceTotals31(date){
     const out={inspiration:0,calm:0,energy:0,recognition:0};
     (state.practices||[]).forEach(p=>{
+      if(p.rewardRecipe)return;
       const days=Math.max(1,Number(p.resourceEffectDays||1));
       if(!latest31(p.id,date,days))return;
       Object.keys(out).forEach(k=>out[k]+=Number(p.resourceEffects?.[k]||0));
     });
+    const savedEffects=globalThis.RPGPracticeRecipes?.activeEffects(state.practiceLogs,date)||{};
+    Object.keys(out).forEach(k=>out[k]+=Number(savedEffects[k]||0));
     (state.buffDefinitions||[]).filter(b=>buffActive31(b,date)).forEach(b=>Object.keys(out).forEach(k=>out[k]+=Number(b.resourceEffects?.[k]||0)));
     Object.keys(out).forEach(k=>out[k]=signed31(out[k]));return out;
   }
@@ -271,7 +274,7 @@
 
   function deleteLedger33(id){
     const x=state.currencyLedger.find(r=>r.id===id);if(!x)return;
-    if(['world-build','world-upgrade','world-project'].includes(x.kind)){toast('Расход строительства нельзя отменить через журнал начислений.');return;}
+    if(['world-build','world-upgrade','world-project','world-trade'].includes(x.kind)){toast('Расход строительства нельзя отменить через журнал начислений.');return;}
     const gold=Number(x.gold||0),diamonds=Number(x.diamonds||0);
     if(!confirm(`Удалить начисление${gold?` ${gold>0?'+':''}${gold} золота`:''}${diamonds?` ${diamonds>0?'+':''}${diamonds} алмазов`:''}? Баланс изменится обратно.`))return;
     state.wallet.gold=Math.max(0,Number(state.wallet.gold||0)-gold);

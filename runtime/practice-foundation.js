@@ -345,7 +345,7 @@
       if(existing){
         bankRemoveByRef(existing.id);Object.assign(existing,data);if(data.kcal)bankAdd(data.kcal,`${p.name}: расход`,data.date,'practice',existing.id);
       }else{
-        const reward=Math.max(0,Math.round(Number(p.rewardGold||0))),row={id:uid(),...data,rewardGoldGranted:reward};
+        const reward=p.rewardRecipe?0:Math.max(0,Math.round(Number(p.rewardGold||0))),row={id:uid(),...data,rewardGoldGranted:reward};
         state.practiceLogs.push(row);if(data.kcal)bankAdd(data.kcal,`${p.name}: расход`,data.date,'practice',row.id);
         if(reward)state.wallet.gold=Number(state.wallet.gold||0)+reward;
       }
@@ -357,7 +357,7 @@
   todayLog=function(){
     const pLogs=(state.practiceLogs||[]).filter(l=>l.date===selectedDate).map(l=>{
       const p=state.practices.find(x=>x.id===l.practiceId),quiet=!!p?.hideFromTimeline,reward=Number(l.rewardGoldGranted||0);
-      return `<div class="today-event ${quiet?'quiet-today-event':''}"><span>${branchMeta[Object.keys(p?.branches||{})[0]]?.icon||'•'}</span><div class="today-event-main"><b>${esc(p?.name||'Практика')}${quiet?' <em class="quiet-mark">тихо</em>':''}</b><small>${esc(logDetails(l))}${reward?` · +${reward} золота`:''}</small></div><div class="event-actions"><button data-edit-log="${l.id}">✎</button><button data-delete-log="${l.id}">×</button></div></div>`;
+      return `<div class="today-event ${quiet?'quiet-today-event':''}"><span>${branchMeta[Object.keys(p?.branches||{})[0]]?.icon||'•'}</span><div class="today-event-main"><b>${esc(p?.name||'Практика')}${quiet?' <em class="quiet-mark">тихо</em>':''}</b><small>${esc(logDetails(l))}${reward?` · +${reward} золота`:''}${l.recipeAward?.reason==='reward-cap'?' · лимит игровой награды; запись сохранена':l.recipeAward?.reason==='incomplete'?' · критерий награды пока не выполнен':''}</small></div><div class="event-actions"><button data-edit-log="${l.id}">✎</button><button data-delete-log="${l.id}">×</button></div></div>`;
     });
     const cLogs=creativeForDate(selectedDate).map(l=>{const line=state.creativeLines.find(x=>x.id===l.lineId);return `<div class="today-event creative-event"><span>✒</span><div class="today-event-main"><b>${esc(line?.title||'Творчество')} · ${esc(l.type)}</b><small>${esc([l.amount?`${l.amount} ${l.unit||''}`:'',l.significance==='breakthrough'?'ПРОРЫВ':'',l.note||''].filter(Boolean).join(' · '))}</small></div><div class="event-actions"><button data-edit-creative="${l.id}">✎</button><button data-delete-creative="${l.id}">×</button></div></div>`});
     return [...pLogs,...cLogs].join('')||'<div class="empty-v2">Этот день пока не описан.</div>';

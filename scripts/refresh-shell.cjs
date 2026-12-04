@@ -9,7 +9,9 @@ const assetPattern = /(<script src="|<link rel="stylesheet" href=")([^"?]+)(?:\?
 const index = read('index.html');
 const nextIndex = index.replace(assetPattern,(_,lead,file,end)=>lead+file+'?v='+hash(fs.readFileSync(file))+end);
 const worldAssets=fs.existsSync('assets/world')?fs.readdirSync('assets/world').filter(f=>/\.webp$/.test(f)).sort().map(f=>'assets/world/'+f):[];
-const entries = [...worldAssets, ...[...nextIndex.matchAll(assetPattern)].map(m=>m[2]+'?v='+hash(fs.readFileSync(m[2])))];
+const iconDir='assets/rpg/resource-icons';
+const resourceIcons=fs.existsSync(iconDir)?fs.readdirSync(iconDir).filter(f=>/\.png$/i.test(f)).sort().map(f=>iconDir+'/'+f):[];
+const entries = [...worldAssets,...resourceIcons, ...[...nextIndex.matchAll(assetPattern)].map(m=>m[2]+'?v='+hash(fs.readFileSync(m[2])))];
 const sw=read('sw.js');
 const shellPattern=/(\/\/ BEGIN GENERATED SHELL\n)[\s\S]*?(\/\/ END GENERATED SHELL)/;
 assert.match(sw,shellPattern);

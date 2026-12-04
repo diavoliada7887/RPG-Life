@@ -50,11 +50,14 @@ function writeRpgSnapshot(snapshot,expected=persistedRpgRaw,write=raw=>localStor
   if(rpgWriteBlocked||localStorage.getItem(KEY)!==expected)rpgSnapshotConflict();
   // Until all clients acquire a lock, this detects already-visible changes, not a simultaneous cross-tab CAS.
   const economy=globalThis.RPGWorldEconomy;
+  const recipes=globalThis.RPGPracticeRecipes;
   let previous;
-  if(reconcile&&economy&&Object.hasOwn(snapshot,'world')){
+  if(reconcile&&(recipes||economy)){
     try{previous=JSON.parse(expected);}catch{}
   }
-  const next=previous?economy.reconcilePractice(previous,snapshot,new Date().toISOString()):snapshot;
+  const at=new Date().toISOString();
+  const accrued=reconcile&&recipes?recipes.applyNewLogs(previous,snapshot,at):snapshot;
+  const next=previous&&economy?economy.reconcilePractice(previous,accrued,at):accrued;
   if(economy&&Object.hasOwn(next,'world')&&!economy.readWorld(next))throw new Error('Состояние игрового мира не сохранено: неверный формат.');
   const raw=JSON.stringify(next);
   if(localStorage.getItem(KEY)!==expected)rpgSnapshotConflict();

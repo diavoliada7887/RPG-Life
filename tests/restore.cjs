@@ -54,7 +54,7 @@ assert.throws(()=>decode(json(wrap({...persistent,currencyLedger:[]}))),/игр�
 
 const {planUpgrade,planExplore}=require('../game/economy.js');
 const stamp='2026-12-03T08:01:00Z';
-const oldEstate=planBuild({...sample,wallet:{gold:170,diamonds:4},houseResources:{infrastructure:14},currencyLedger:[]},{id:'homestead',at:stamp}).next;
+const oldEstate=planBuild({...sample,wallet:{gold:405,diamonds:4},houseResources:{infrastructure:59,work:15,study:16},currencyLedger:[]},{id:'homestead',at:stamp}).next;
 const plainGreenhouse=planBuild(oldEstate,{id:'greenhouse',at:stamp}).next;
 const seeds=planExplore(plainGreenhouse,{id:'glass-orchard',path:'greenhouse',at:stamp}).next;
 const winterGarden=planUpgrade(seeds,{id:'greenhouse',at:stamp}).next;

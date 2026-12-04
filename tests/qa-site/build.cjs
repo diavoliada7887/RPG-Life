@@ -78,7 +78,8 @@ const fixedCsp = "default-src 'self'; connect-src data: blob:; worker-src 'self'
 const meta = (extra='') => '<meta http-equiv="Content-Security-Policy" content="'+fixedCsp+extra+'">';
 const banner = '<aside style="background:#152c37;color:#fff;padding:.85rem 1rem;font:600 .92rem/1.4 system-ui;text-align:center"><strong>ТЕСТОВАЯ КОПИЯ</strong> · только вымышленные данные · имитация облака · <a style="color:#d4eef9" href="/">инструкция</a></aside>';
 const materialsPreview=process.env.RPG_QA_MATERIALS==='1';
-const worldPreview = process.env.RPG_QA_WORLD==='1'||materialsPreview;
+const recipesPreview=process.env.RPG_QA_RECIPES==='1';
+const worldPreview = process.env.RPG_QA_WORLD==='1'||materialsPreview||recipesPreview;
 const seedWorld = `(function(){
   if(!state.practices.some(p=>p.id==='qa-estate-practice')){
     state.practices.push({
@@ -116,6 +117,56 @@ const seedMaterials=`(function(){
       ...(id==='drawing'?{creativeLineId:'qa-arts'}:{})});
   }
   save();localStorage.setItem(init,'1');render();
+})();`;
+const seedRecipes=`(function(){
+  const init='rpg-recipes-test-initialized';
+  const definitions=[
+    ['strength','health','Силовая тренировка',20,{health:8,presence:2},{energy:2},'fixed',1,'Минут',true],
+    ['meditation','presence','Медитация',10,{presence:4,creative:3},{calm:3},'fixed',1,'Минут',false],
+    ['english','study','Английский язык, 30 минут',20,{study:8,publicity:2},{},'minutes',30,'Минут',false],
+    ['food','infrastructure','Приготовление еды на несколько дней',30,{infrastructure:10,health:3},{calm:2},'fixed',1,'Минут',false],
+    ['art','creative','Творческая работа',25,{creative:8,study:2},{inspiration:3},'fixed',1,'Минут',false],
+    ['program','work','Разработка программы',30,{work:8,study:4},{},'fixed',1,'Минут',false],
+    ['public','publicity','Публичная деятельность',15,{publicity:5,creative:3},{},'fixed',1,'Минут',false],
+    ['decor','infrastructure','Обустройство дома',20,{infrastructure:6,presence:3},{},'fixed',1,'Минут',false]
+  ];
+  function newCharacter(){
+    const snapshot=fresh();
+    // Fresh fixture is created after legacy boot; preserve the shape of its normalized containers, not their data.
+    for(const [key,value] of Object.entries(state))if(!Object.hasOwn(snapshot,key)&&key!=='world')
+      snapshot[key]=Array.isArray(value)?[]:value&&typeof value==='object'?{}:value;
+    snapshot.wallet={gold:0,diamonds:0};snapshot.currencyLedger=[];snapshot.houseResourceLedger=[];
+    snapshot.houseResources=Object.fromEntries(Object.keys(RPGWorldCatalog.houses).map(id=>[id,0]));
+    snapshot.projects=[];snapshot.bosses=[];snapshot.states=[];snapshot.achievements=[];
+    snapshot.creativeLines=[{id:'qa-recipe-art',title:'Произведения',kind:'line',types:['Этюд']}];
+    snapshot.creativePractices=[];
+    for(const campaign of snapshot.campaigns||[]) {campaign.baseDone=0;campaign.transactions=[];}
+    snapshot.practices=definitions.map(([id,house,name,gold,materials,effects,mode,unitSize,metric,sensitive])=>({
+      id:'qa-recipe-'+id, name, practiceType:'standard', branches:{[house]:10}, housePrimary:house,
+      ...(id==='art'?{creativeLineId:'qa-recipe-art'}:{}),rhythm:{type:'soft'},metrics:mode==='minutes'?[metric]:[],
+      variants:[],rewardGold:gold,rewardRecipe:{version:1,mode,metric,unitSize,gold,materials,effects,
+        experience:{[house]:2},effectDays:1,maxUnitsPerDay:0,difficulty:'ordinary',suggestedMinutes:30,
+        weeklyTarget:2,description:'Редактируемый пример для тестового мира.',completion:mode==='minutes'?'Один блок из 30 минут':'Записать завершённое занятие.',sensitive}
+    }));
+    return snapshot;
+  }
+  if(!localStorage.getItem(init)){
+    writeRpgSnapshot(newCharacter());
+    localStorage.setItem(init,'1');render();
+  }
+  const reset=document.querySelector('[data-qa-recipe-reset]');
+  if(reset)reset.onclick=()=>{
+    const check=document.querySelector('[data-qa-recipe-reset-check]');
+    const status=document.querySelector('[data-qa-recipe-reset-status]');
+    if(!check.checked){status.textContent='Сначала подтверди сброс тестового персонажа.';return;}
+    try{
+      const raw=localStorage.getItem(KEY);
+      localStorage.setItem('rpg-qa-recipe-before-reset',raw);
+      writeRpgSnapshot(newCharacter(),raw);
+      status.textContent='Тестовый персонаж создан заново. Предыдущий снимок оставлен страховкой.';
+      check.checked=false;view='today';render();
+    }catch(error){status.textContent=error.message;}
+  };
 })();`;
 const landing = [
 '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'+meta()+'<title>RPG Life · тест перед слиянием</title><style>',
@@ -190,8 +241,10 @@ async function main(){
   put('index.html',html.replace(/<head\b[^>]*>/i,m=>m+'\n  '+meta()).replace(/<body\b[^>]*>/i,m=>m+'\n  '+banner).replace(/^(\s*)<script src=/m,'$1<script src="qa-mock.js" defer></script>\n  <script src='));
   assert.ok(load('index.html').includes('qa-mock.js" defer'));
   if(worldPreview){
-    put('qa-world-seed.js',materialsPreview?seedMaterials:seedWorld);
-    put('index.html',load('index.html').replace('</body>','<script src="qa-world-seed.js" type="application/x-rpg-bootstrap" defer></script></body>'));
+    put('qa-world-seed.js',recipesPreview?seedRecipes:materialsPreview?seedMaterials:seedWorld);
+    let html=load('index.html').replace('</body>','<script src="qa-world-seed.js" type="application/x-rpg-bootstrap" defer></script></body>');
+    if(recipesPreview)html=html.replace('</aside>','</aside><details class="v2-card"><summary>Инструменты тестового стенда</summary><p>Сброс относится только к этому стенду.</p><label><input type="checkbox" data-qa-recipe-reset-check> Подтверждаю сброс вымышленного персонажа</label> <button type="button" class="soft" data-qa-recipe-reset>Начать с нуля</button><p role="status" data-qa-recipe-reset-status></p></details>');
+    put('index.html',html);
   }
   const recovery=load('recovery.html');
   const hashes=[...recovery.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(m=> " 'sha256-"+createHash('sha256').update(m[1]).digest('base64')+"'").join('');
@@ -204,7 +257,10 @@ async function main(){
   }
   assert.match(load('index.html'),/connect-src data: blob:/);
   assert.match(load('sw.js'),/qa-mock\.js\?v=/);
-  fs.writeFileSync(path.join(out,'index.html'),materialsPreview?landing
+  fs.writeFileSync(path.join(out,'index.html'),recipesPreview?landing
+    .replaceAll('тест перед слиянием','Рецепты и Владения')
+    .replace('<section class="card"><h2>Проверить JSON на телефоне','<section class="card"><h2>С чего начать</h2><ol><li>В «Дне» можно отметить Английский (30 минут) или Медитацию. Проверь материалы и состояния; это разные вещи.</li><li>Шестерёнка рядом с практикой открывает редактирование. Включи расширенный рецепт, выбери режим и установи свои награды.</li><li>В «Мире» уйди в Обсерваторию: 20 золота и 8 мнемокристаллов за библиотеку.</li></ol><p>Баланс в этой копии нулевой, существующие стенды не сбрасываются. Вверху тестовой версии есть подтверждаемый сброс.</p></section><section class="card"><h2>Проверить JSON на телефоне')
+    :materialsPreview?landing
     .replaceAll('тест перед слиянием','Семь Домов · с нуля')
     .replace('<section class="card"><h2>Проверить JSON на телефоне','<section class="card"><h2>С чего начать</h2><p>Открой «День» и отметь вымышленную «Готовку на неделю»: 24 золота и 3 дерева. За полноценную практику английского начисляются звёздные чернила; за этюд — цветостекло. Это пробные настройки, их можно менять шестерёнкой рядом с практикой.</p><p>Затем открой «Мир». Обычные здания берут материал своего Дома; в «Проектах Домов» увидишь общие рецепты и чего ещё не хватает. Начальный баланс в этой копии нулевой.</p></section><section class="card"><h2>Проверить JSON на телефоне')
     :worldPreview?landing
