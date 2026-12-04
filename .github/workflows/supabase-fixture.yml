@@ -1,0 +1,43 @@
+name: Isolated Supabase regression
+
+on:
+  push:
+    branches:
+      - 'refactor/**'
+    paths:
+      - 'tests/supabase/**'
+      - '.github/workflows/supabase-fixture.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Run two-account check against disposable Auth, Database and Storage
+        shell: bash
+        run: |
+          set -euo pipefail
+          isolated_dir="$(mktemp -d)"
+          cd "$isolated_dir"
+          trap 'supabase stop --no-backup >/dev/null 2>&1 || true' EXIT
+          supabase --version
+          supabase init
+          mkdir -p supabase/migrations
+          cp "$GITHUB_WORKSPACE/tests/supabase/policies.sql" supabase/migrations/20261204000000_rpg_fixture.sql
+          # Locally mocked inbox and management/UI containers are not needed.
+          supabase start -x studio,postgres-meta,imgproxy,edge-runtime,logflare,vector,realtime,supavisor >"$isolated_dir/start.log" 2>&1 || {
+            grep -Ei 'error|fail|unhealthy|not found|migration' "$isolated_dir/start.log" | tail -35 || true
+            exit 1
+          }
+          RPG_SUPABASE_DIR="$isolated_dir" node "$GITHUB_WORKSPACE/tests/supabase/live.cjs"
