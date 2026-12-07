@@ -1,0 +1,11 @@
+.buff-template-library{margin-top:16px}
+.buff-template-library h2{margin:0}
+.buff-template-library .v2-sub{margin:6px 0 12px}
+.buff-template-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+.buff-template-card{min-width:0;display:grid;grid-template-rows:auto 1fr auto auto;gap:6px;padding:12px;border:1px solid #d6c6e7;border-radius:14px;background:#faf5ff;color:#4f3d64}
+.buff-template-card h3{margin:0;display:flex;align-items:center;gap:6px;font-size:1rem}
+.buff-template-card img{width:26px;height:26px;object-fit:contain;flex:0 0 26px}
+.buff-template-card p{margin:0;line-height:1.35}
+.buff-template-card button{min-height:44px;justify-self:start}
+.buff-template-added{min-height:44px;display:flex;align-items:center;font-weight:650}
+.buff-template-form .primary{min-height:44px}

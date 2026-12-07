@@ -208,6 +208,7 @@
     const start=weekStart38(date);let count=0;
     for(let i=0;i<7;i++){
       const d=shift38(start,i);if(d>date)break;
+      if(globalThis.RPGBuffTemplates&&!RPGBuffTemplates.countsOn(b,d))continue;
       const hit=b.mode==='any'?ids.some(id=>completedLog38(id,d)):ids.every(id=>completedLog38(id,d));
       if(hit)count++;
     }
@@ -268,9 +269,49 @@
   }
   function thumb38(b){return `<div class="buff-thumb23">${b.imageData?`<img src="${esc(b.imageData)}" alt="">`:'✦'}</div>`}
 
+  function buffTemplates38(){
+    const library=globalThis.RPGBuffTemplates;if(!library)return '';
+    const cards=Object.entries(library.catalog).map(([key,b])=>{
+      const added=state.buffDefinitions.some(x=>x.id===library.id(key));
+      return `<article class="buff-template-card" data-buff-template-card="${key}">
+        <h3><img src="assets/rpg/resource-icons/${b.house}.png" alt="">${esc(b.title)}</h3>
+        <p>${esc(b.description)}</p><p><small>${b.days} дня из 7 · +${b.gold} золота раз в неделю</small></p>
+        ${added?'<span class="buff-template-added">Уже добавлен</span>':`<button class="soft" type="button" data-buff-template="${key}" aria-label="Настроить: ${esc(b.title)}">Настроить</button>`}
+      </article>`;
+    }).join('');
+    return `<section class="v2-card buff-template-library"><h2 class="v2-title">Готовые бафы</h2><p class="v2-sub">Выбери только те, которые тебе нравятся, и привяжи к своим практикам. Пропуски не штрафуются.</p><div class="buff-template-grid">${cards}</div></section>`;
+  }
+
+  function addBuffTemplate38(key){
+    const library=globalThis.RPGBuffTemplates;
+    if(!library||!Object.hasOwn(library.catalog,key))return;
+    const preset=library.catalog[key],id=library.id(key);
+    if(state.buffDefinitions.some(x=>x.id===id))return;
+    const practices=(state.practices||[]).filter(p=>!p.archived).slice().sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+    const match=practices.find(p=>p.templateId===preset.template||p.id===preset.template);
+    const options=practices.map(p=>`<option value="${esc(p.id)}" ${p.id===match?.id?'selected':''}>${esc(p.name)}</option>`).join('');
+    openModal(`<div class="modal-head"><div><div class="v2-kicker">Готовый баф</div><h2>${esc(preset.title)}</h2></div><button class="close" type="button" aria-label="Закрыть">×</button></div>
+      <p>${esc(preset.description)} Например: ${esc(preset.example)}.</p>
+      <p>${preset.days} разных дней за неделю (понедельник–воскресенье) принесут <strong>+${preset.gold} золота</strong> один раз за эту неделю. Считаются дни с даты добавления.</p>
+      ${practices.length?`<form id="buffTemplateForm" class="buff-template-form"><label>Какая практика включает баф?<select name="practice" required><option value="">Выбери практику…</option>${options}</select></label><p data-buff-template-status role="status"></p><button class="primary">Добавить баф</button></form>`:'<p>Сначала добавь свою практику или возьми шаблон в разделе «День → Библиотека практик».</p>'}`);
+    const form=document.querySelector('#buffTemplateForm');
+    if(!form)return;
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const p=state.practices.find(x=>x.id===form.elements.namedItem('practice').value&&!x.archived);
+      if(!p||state.buffDefinitions.some(x=>x.id===id))return;
+      const buff={id,title:preset.title,description:preset.description,practiceIds:[p.id],mode:'any',conditionKind:'daysPerWeek',
+        requiredDays:preset.days,windowDays:1,startDate:localDate38(),startOffsetDays:0,rewardGold:preset.gold,rewardDiamonds:0,
+        imageData:'assets/rpg/resource-icons/'+preset.house+'.png'};
+      state.buffDefinitions.push(buff);
+      try{save()}catch(error){state.buffDefinitions=state.buffDefinitions.filter(b=>b!==buff);form.querySelector('[data-buff-template-status]').textContent=error.message||'Не удалось сохранить баф.';return;}
+      document.querySelector('#modal').close();render();
+    };
+  }
+
   buffsView=function(){
     const cards=(state.buffDefinitions||[]).map(b=>{const active=buffActive38(b,selectedDate);return `<article class="buff-card23 ${active?'active':''}">${thumb38(b)}<div class="buff-main23"><div class="buff-head23"><div><span class="buff-status23">${active?'✦ Активен':'○ Не активен'}</span><h3>${esc(b.title)}</h3></div><div class="buff-actions23">${b.mode==='manual'?`<button class="${active?'ghost':'primary'}" data-toggle-buff38="${esc(b.id)}">${active?'Снять':'Активировать'}</button>`:''}<button class="icon-button23" data-edit-buff38="${b.id}" title="Изменить">⚙</button></div></div>${b.description?`<p>${esc(b.description)}</p>`:''}<details class="buff-rule-details23"><summary>Условие и награда <span>▾</span></summary><div><small>Условие</small><p>${esc(ruleText38(b))}</p><small>Награда</small><strong>${effect38(b)}</strong></div></details></div></article>`}).join('');
-    return `<div class="v2-wrap"><div class="v2-row"><div><div class="v2-kicker">Конструктор</div><h1 class="v2-title">Бафы</h1></div><button class="primary" id="addBuff38">＋ Баф</button></div><div class="buff-page-grid23">${cards||'<div class="v2-card">Пока бафов нет.</div>'}</div></div>`;
+    return `<div class="v2-wrap"><div class="v2-row"><div><div class="v2-kicker">Конструктор</div><h1 class="v2-title">Бафы</h1></div><button class="primary" id="addBuff38">＋ Баф</button></div><div class="buff-page-grid23">${cards||'<div class="v2-card">Пока бафов нет.</div>'}</div>${buffTemplates38()}</div>`;
   };
 
   function editBuff38(id=null){
@@ -326,6 +367,7 @@
   bind=function(){
     bindBefore38();
     document.querySelector('#addBuff38')?.addEventListener('click',()=>editBuff38());
+    document.querySelectorAll('[data-buff-template]').forEach(button=>button.onclick=()=>addBuffTemplate38(button.dataset.buffTemplate));
     document.querySelectorAll('[data-edit-buff38]').forEach(x=>x.onclick=()=>editBuff38(x.dataset.editBuff38));
     document.querySelectorAll('[data-toggle-buff38]').forEach(button=>button.onclick=()=>{
       const b=state.buffDefinitions.find(x=>x.id===button.dataset.toggleBuff38);

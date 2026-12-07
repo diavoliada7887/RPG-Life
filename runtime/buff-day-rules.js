@@ -25,6 +25,7 @@
     const start=weekStart41(date);let count=0;
     for(let i=0;i<7;i++){
       const d=shift41(start,i);if(d>date)break;
+      if(globalThis.RPGBuffTemplates&&!RPGBuffTemplates.countsOn(b,d))continue;
       const hit=b.mode==='any'?ids.some(id=>completed41(id,d)):ids.every(id=>completed41(id,d));
       if(hit)count++;
     }

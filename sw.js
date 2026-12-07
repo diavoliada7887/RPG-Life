@@ -1,5 +1,5 @@
 // Keep each activated application shell internally coherent during partial deploys.
-const CACHE='rpg-life-shell-aea437fafa';
+const CACHE='rpg-life-shell-353e03a047';
 const LEGACY='rpg-life-v71-pwa-runtime';
 const SHELL=[
   './','recovery.html','manifest.webmanifest?v=71',
@@ -50,6 +50,7 @@ const SHELL=[
   "game/practice-editor.css?v=11bb00e16b",
   "game/boss-chests.css?v=1bbf2f1c89",
   "game/calorie-bank-help.css?v=8ba7e85dad",
+  "game/buff-templates.css?v=18c77e4098",
   "runtime/save-lease.js?v=35f189ec5d",
   "runtime/pwa-install.js?v=5fa7747b9d",
   "game/catalog.js?v=bc7666c82f",
@@ -57,7 +58,7 @@ const SHELL=[
   "game/economy.js?v=2ebec4f99d",
   "game/practice-recipes.js?v=902821aa44",
   "game/practice-templates.js?v=0ad4f38f46",
-  "game/context-help.js?v=d4cbf31a94",
+  "game/context-help.js?v=8ce0c2ab0a",
   "game/practice-editor.js?v=fe0bd446df",
   "app.js?v=1eb4cb9810",
   "calorie-bank.js?v=a63e9287f1",
@@ -68,8 +69,9 @@ const SHELL=[
   "runtime/buff-and-calendar-foundation.js?v=eb55d1eacf",
   "runtime/creative-and-buff-rules.js?v=6598346d1c",
   "runtime/economy-and-journals.js?v=0aa74c81bc",
-  "runtime/rewards-and-state-guards.js?v=470922ef51",
-  "runtime/buff-day-rules.js?v=e8940a230e",
+  "game/buff-templates.js?v=bf2a0cac66",
+  "runtime/rewards-and-state-guards.js?v=9c5e9819ac",
+  "runtime/buff-day-rules.js?v=e9bde89acd",
   "runtime/production-calendar.js?v=2aafc0896f",
   "runtime/arena-and-house-migration.js?v=33f3716dd4",
   "runtime/houses-and-reports.js?v=3410827f33",
@@ -83,7 +85,7 @@ const SHELL=[
 ];
 const SHELL_HASHES={
 // BEGIN GENERATED HASHES
-  "./": "95784cb26bd0a1513ae4a4328853c7b436c04cf20ae95bbafbc9a971dc522f38",
+  "./": "ffc49f248b5d085133d3ca80919ef9c812634e48dc850de6c0f47f3a7ee1e73b",
   "recovery.html": "f8359c6233397fe81d29d7c4e530502015d371d2c355994125e888c5faaed88c",
   "manifest.webmanifest?v=71": "091ef9a68b2effc718f747de1aa0502cb3efd0fb60cf24eaf79ce8eb42f14588",
   "assets/app-icon-192.png?v=71": "d7160c913f5d70851a9ae286852efce9b4bfd1979748fd52328812a53fe25dcb",
@@ -133,6 +135,7 @@ const SHELL_HASHES={
   "game/practice-editor.css?v=11bb00e16b": "11bb00e16ba6d4166969e038d3cdea7b1dfa5cce017169ef0757774d4b891fa0",
   "game/boss-chests.css?v=1bbf2f1c89": "1bbf2f1c896816850b9f80ec3544dd720938d48a2023285ea09415281c19fe1b",
   "game/calorie-bank-help.css?v=8ba7e85dad": "8ba7e85dad7170f735c987d294f00be55f9a5e9d4e25e37da597d9e6d1b8d1a7",
+  "game/buff-templates.css?v=18c77e4098": "18c77e4098f98ebbceecb9dd8732c41c18f97e01a9ac8dca99b9df48a27751c9",
   "runtime/save-lease.js?v=35f189ec5d": "35f189ec5db89e673d6d26e1d13c170a971d300e0af3d46e645183bb1912db7c",
   "runtime/pwa-install.js?v=5fa7747b9d": "5fa7747b9d1280b1d804e05101f68309eba76415e58efe06844d7207afdf6d23",
   "game/catalog.js?v=bc7666c82f": "bc7666c82f4d353ddddce7c0980a9568c9c77a0f44eb94bc040c7d23df69b970",
@@ -140,7 +143,7 @@ const SHELL_HASHES={
   "game/economy.js?v=2ebec4f99d": "2ebec4f99d5be8bdd40c07bcf5ee0bfc1547e551ce99325b5240d068f091d296",
   "game/practice-recipes.js?v=902821aa44": "902821aa44ed780f6f242e01dfbd5652cde5c35c684a73663011bfacb3c56e19",
   "game/practice-templates.js?v=0ad4f38f46": "0ad4f38f46e65e7ad2d77f61626d1d3408f4a157bea5957bde259b48c97a6025",
-  "game/context-help.js?v=d4cbf31a94": "d4cbf31a945d8a661da7a605c275992b9c9fbefc00ded1e065dcd17e732fc00b",
+  "game/context-help.js?v=8ce0c2ab0a": "8ce0c2ab0a368bafaafac8b7edf11dde4aed4155e425d42d96739b41f53421bd",
   "game/practice-editor.js?v=fe0bd446df": "fe0bd446dfe6f19350886ae90b8f1997c41dbef7a5681f7d100d032e47dbf47c",
   "app.js?v=1eb4cb9810": "1eb4cb9810d2dc88a9a949ba207619a3d25c7773cdbd719207b7ccf1e8cb29a9",
   "calorie-bank.js?v=a63e9287f1": "a63e9287f148abc1da4c6ed6b494e707fc36a7094177939b25efdc24261acf2a",
@@ -151,8 +154,9 @@ const SHELL_HASHES={
   "runtime/buff-and-calendar-foundation.js?v=eb55d1eacf": "eb55d1eacf6307ec147b355f5ffc1973cf73971d283059d6a59d15d1212af0bc",
   "runtime/creative-and-buff-rules.js?v=6598346d1c": "6598346d1c14a2c843e215ff65856639bda729569f272d670d92d1b5ff8879b7",
   "runtime/economy-and-journals.js?v=0aa74c81bc": "0aa74c81bc7a188594c17fadc443530f5635241eb7d7ca3c47d8580ae836e105",
-  "runtime/rewards-and-state-guards.js?v=470922ef51": "470922ef51b36df1b48d7711593c0901a25711c335941606103bd130d7d3f5ae",
-  "runtime/buff-day-rules.js?v=e8940a230e": "e8940a230e890507898e48e6e6103e7522cf674bfe245ba68e779163c4131c57",
+  "game/buff-templates.js?v=bf2a0cac66": "bf2a0cac662a5885d4631b16fccd9ed73327abdae73df3f75cc814563dcd786c",
+  "runtime/rewards-and-state-guards.js?v=9c5e9819ac": "9c5e9819ac3e53d1c551d1b751187c6eeda8efd75e7223f457a99769f96114d0",
+  "runtime/buff-day-rules.js?v=e9bde89acd": "e9bde89acd75a3d6cdf112fd35880dfe400f56e02d8f192d273e346e9d97a98f",
   "runtime/production-calendar.js?v=2aafc0896f": "2aafc0896f62b5bd5d900e6d40660bbe50f85b82cb4b8a25ae7357c41e17f15a",
   "runtime/arena-and-house-migration.js?v=33f3716dd4": "33f3716dd4edf4a6aea3fefc13c00853fadacdea454e7f7ce7debc0f8ba495c6",
   "runtime/houses-and-reports.js?v=3410827f33": "3410827f3313bfd5938d9c796e1dfe8edcab23047d3cd93ab9304db58e25f1af",
