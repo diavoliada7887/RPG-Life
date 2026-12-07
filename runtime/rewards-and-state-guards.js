@@ -267,14 +267,14 @@
     if(Number(b.rewardDiamonds||0))rewards.push(`${diamond38()} +${Number(b.rewardDiamonds)}`);
     return rewards.join(' · ')||'Без валютной награды';
   }
-  function thumb38(b){return `<div class="buff-thumb23">${b.imageData?`<img src="${esc(b.imageData)}" alt="">`:'✦'}</div>`}
+  function thumb38(b){const img=globalThis.RPGBuffTemplates?.imageFor(b)??b.imageData;return `<div class="buff-thumb23">${img?`<img src="${esc(img)}" alt="">`:'✦'}</div>`}
 
   function buffTemplates38(){
     const library=globalThis.RPGBuffTemplates;if(!library)return '';
     const cards=Object.entries(library.catalog).map(([key,b])=>{
       const added=state.buffDefinitions.some(x=>x.id===library.id(key));
       return `<article class="buff-template-card" data-buff-template-card="${key}">
-        <h3><img src="assets/rpg/resource-icons/${b.house}.png" alt="">${esc(b.title)}</h3>
+        <h3><img src="${library.picture(key)}" alt="">${esc(b.title)}</h3>
         <p>${esc(b.description)}</p><p><small>${b.days} дня из 7 · +${b.gold} золота раз в неделю</small></p>
         ${added?'<span class="buff-template-added">Уже добавлен</span>':`<button class="soft" type="button" data-buff-template="${key}" aria-label="Настроить: ${esc(b.title)}">Настроить</button>`}
       </article>`;
@@ -302,7 +302,7 @@
       if(!p||state.buffDefinitions.some(x=>x.id===id))return;
       const buff={id,title:preset.title,description:preset.description,practiceIds:[p.id],mode:'any',conditionKind:'daysPerWeek',
         requiredDays:preset.days,windowDays:1,startDate:localDate38(),startOffsetDays:0,rewardGold:preset.gold,rewardDiamonds:0,
-        imageData:'assets/rpg/resource-icons/'+preset.house+'.png'};
+        imageData:library.picture(key)};
       state.buffDefinitions.push(buff);
       try{save()}catch(error){state.buffDefinitions=state.buffDefinitions.filter(b=>b!==buff);form.querySelector('[data-buff-template-status]').textContent=error.message||'Не удалось сохранить баф.';return;}
       document.querySelector('#modal').close();render();
@@ -315,22 +315,36 @@
   };
 
   function editBuff38(id=null){
-    const b=id?state.buffDefinitions.find(x=>x.id===id):null,selected=new Set(b?.practiceIds||[]);let imageData=b?.imageData||'';
+    const b=id?state.buffDefinitions.find(x=>x.id===id):null,selected=new Set(b?.practiceIds||[]);let imageData=(globalThis.RPGBuffTemplates?.imageFor(b)??b?.imageData)||'';let pickedCreature=false;
     const allPractices=()=>state.practices.filter(p=>!selected.has(p.id));
-    openModal(`<div class="modal-head"><div><div class="v2-kicker">Конструктор бафа</div><h2>${b?'Изменить':'Новый баф'}</h2></div><button class="close">×</button></div><form id="buffForm38"><label>Название<input name="title" required value="${esc(b?.title||'')}"></label><label>Описание<textarea name="description">${esc(b?.description||'')}</textarea></label><section class="buff-section23"><h3>Когда срабатывает</h3><div class="buff-mode23"><label><input type="radio" name="mode" value="all" ${(b?.mode||'all')==='all'?'checked':''}><span>Все</span></label><label><input type="radio" name="mode" value="any" ${b?.mode==='any'?'checked':''}><span>Любая</span></label><label><input type="radio" name="mode" value="manual" ${b?.mode==='manual'?'checked':''}><span>Вручную</span></label></div><label>Тип условия<select name="conditionKind"><option value="daysPerWeek" ${(b?.conditionKind||(b?'recentWindow':'daysPerWeek'))==='daysPerWeek'?'selected':''}>Ритм · N дней из недели</option><option value="recentWindow" ${(b?.conditionKind||(b?'recentWindow':'daysPerWeek'))==='recentWindow'?'selected':''}>Хотя бы раз за последние N дней</option></select></label><div class="form-grid"><label>Нужно дней из 7<input name="requiredDays" type="number" min="1" max="7" value="${Math.max(1,Math.min(7,Number(b?.requiredDays||1)))}"><small>Например 5 = баф включится только после пяти подходящих дней этой недели.</small></label><label>Окно для режима «хотя бы раз»<input name="windowDays" type="number" min="1" max="365" value="${Math.max(1,Number(b?.windowDays||1))}"></label></div><div id="chips38" class="chips23"></div><div class="picker23"><select id="practiceSelect38"></select><button class="soft" type="button" id="addPractice38">＋ Добавить</button></div></section><section class="buff-section23"><h3>Изображение</h3><div id="buffImagePreview38">${thumb38({imageData})}</div><label>Выбрать PNG<input id="buffImage38" type="file" accept="image/png"></label><small id="buffImageError38" role="status"></small></section><section class="buff-section23"><h3>Награда</h3><div class="form-grid"><label>${gold38()} Золото<input name="rewardGold" type="number" min="0" value="${Number(b?.rewardGold||0)}"></label><label>${diamond38()} Алмазы<input name="rewardDiamonds" type="number" min="0" value="${Number(b?.rewardDiamonds||0)}"></label></div></section><div class="modal-actions">${b?'<button type="button" class="danger-soft" id="deleteBuff38">Удалить</button>':''}<button class="primary">Сохранить</button></div></form>`);
+    const library=globalThis.RPGBuffTemplates;
+    const wardrobe=library?`<div class="buff-creature-picker" role="group" aria-label="Сказочные существа">${Object.entries(library.creatures).map(([key,title])=>`<button class="soft" type="button" data-buff-creature="${key}" aria-label="${esc(title)}" aria-pressed="${imageData===library.creaturePath(key)}"><img src="${library.creaturePath(key)}" alt=""><span>${esc(title)}</span></button>`).join('')}</div>`:'';
+
+    openModal(`<div class="modal-head"><div><div class="v2-kicker">Конструктор бафа</div><h2>${b?'Изменить':'Новый баф'}</h2></div><button class="close">×</button></div><form id="buffForm38"><label>Название<input name="title" required value="${esc(b?.title||'')}"></label><label>Описание<textarea name="description">${esc(b?.description||'')}</textarea></label><section class="buff-section23"><h3>Когда срабатывает</h3><div class="buff-mode23"><label><input type="radio" name="mode" value="all" ${(b?.mode||'all')==='all'?'checked':''}><span>Все</span></label><label><input type="radio" name="mode" value="any" ${b?.mode==='any'?'checked':''}><span>Любая</span></label><label><input type="radio" name="mode" value="manual" ${b?.mode==='manual'?'checked':''}><span>Вручную</span></label></div><label>Тип условия<select name="conditionKind"><option value="daysPerWeek" ${(b?.conditionKind||(b?'recentWindow':'daysPerWeek'))==='daysPerWeek'?'selected':''}>Ритм · N дней из недели</option><option value="recentWindow" ${(b?.conditionKind||(b?'recentWindow':'daysPerWeek'))==='recentWindow'?'selected':''}>Хотя бы раз за последние N дней</option></select></label><div class="form-grid"><label>Нужно дней из 7<input name="requiredDays" type="number" min="1" max="7" value="${Math.max(1,Math.min(7,Number(b?.requiredDays||1)))}"><small>Например 5 = баф включится только после пяти подходящих дней этой недели.</small></label><label>Окно для режима «хотя бы раз»<input name="windowDays" type="number" min="1" max="365" value="${Math.max(1,Number(b?.windowDays||1))}"></label></div><div id="chips38" class="chips23"></div><div class="picker23"><select id="practiceSelect38"></select><button class="soft" type="button" id="addPractice38">＋ Добавить</button></div></section><section class="buff-section23"><h3>Изображение</h3><div id="buffImagePreview38">${thumb38({imageData})}</div>${wardrobe}<label>Загрузить свой PNG<input id="buffImage38" type="file" accept="image/png"></label><small id="buffImageError38" role="status"></small></section><section class="buff-section23"><h3>Награда</h3><div class="form-grid"><label>${gold38()} Золото<input name="rewardGold" type="number" min="0" value="${Number(b?.rewardGold||0)}"></label><label>${diamond38()} Алмазы<input name="rewardDiamonds" type="number" min="0" value="${Number(b?.rewardDiamonds||0)}"></label></div></section><div class="modal-actions">${b?'<button type="button" class="danger-soft" id="deleteBuff38">Удалить</button>':''}<button class="primary">Сохранить</button></div></form>`);
     const chips=document.querySelector('#chips38'),sel=document.querySelector('#practiceSelect38');const sync=()=>{chips.innerHTML=[...selected].map(pid=>{const p=state.practices.find(x=>x.id===pid);return p?`<span class="practice-chip23">${esc(p.name)}<button type="button" data-remove38="${p.id}">×</button></span>`:''}).join('')||'<span class="practice-chip23 empty">Пока ничего не выбрано</span>';sel.innerHTML='<option value="">Выбрать практику…</option>'+allPractices().sort((a,z)=>a.name.localeCompare(z.name,'ru')).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')};sync();
     document.querySelector('#addPractice38').onclick=()=>{if(sel.value){selected.add(sel.value);sync()}};chips.onclick=e=>{const x=e.target.closest('[data-remove38]');if(x){selected.delete(x.dataset.remove38);sync()}};
     const form=document.querySelector('#buffForm38');
     const imageInput=form.querySelector('#buffImage38');
+    const creatureButtons=[...form.querySelectorAll('[data-buff-creature]')];
+    const preview=form.querySelector('#buffImagePreview38');
+    const repaintArt=()=>{
+      preview.innerHTML=thumb38({imageData});
+      creatureButtons.forEach(button=>button.setAttribute('aria-pressed',String(imageData===library.creaturePath(button.dataset.buffCreature))));
+    };
+    creatureButtons.forEach(button=>button.onclick=()=>{
+      imageData=library.creaturePath(button.dataset.buffCreature);pickedCreature=true;
+      imageInput.value='';
+      form.querySelector('#buffImageError38').textContent='';
+      repaintArt();
+    });
     imageInput.onchange=()=>{
       const file=imageInput.files[0];if(!file)return;
-      const preview=form.querySelector('#buffImagePreview38');
       const status=form.querySelector('#buffImageError38');
       const submit=form.querySelector('.modal-actions .primary');
       status.textContent='';
       if(file.type!=='image/png'||file.size>8*1024*1024){status.textContent='Выбери PNG не больше 8 МБ.';imageInput.value='';return}
-      submit.disabled=true;
-      const finish=message=>{status.textContent=message;submit.disabled=false};
+      submit.disabled=true;creatureButtons.forEach(button=>button.disabled=true);
+      const finish=message=>{status.textContent=message;submit.disabled=false;creatureButtons.forEach(button=>button.disabled=false);};
       const reader=new FileReader();
       reader.onerror=()=>finish('Не удалось прочитать изображение.');
       reader.onload=()=>{
@@ -344,13 +358,13 @@
           const ctx=canvas.getContext('2d');
           if(!ctx){finish('Не удалось подготовить изображение.');return}
           ctx.drawImage(img,0,0,canvas.width,canvas.height);
-          imageData=canvas.toDataURL('image/png');preview.innerHTML=thumb38({imageData});finish('');
+          imageData=canvas.toDataURL('image/png');pickedCreature=false;repaintArt();finish('');
         };
         img.src=reader.result;
       };
       reader.readAsDataURL(file);
     };
-    form.onsubmit=e=>{e.preventDefault();const f=new FormData(e.currentTarget),target=b||{id:uid()};Object.assign(target,{title:String(f.get('title')||'').trim(),description:String(f.get('description')||''),mode:f.get('mode')||'all',conditionKind:f.get('conditionKind')||'daysPerWeek',requiredDays:Math.max(1,Math.min(7,Number(f.get('requiredDays'))||1)),windowDays:Math.max(1,Math.min(365,Number(f.get('windowDays'))||1)),practiceIds:[...selected],rewardGold:Math.max(0,Math.round(Number(f.get('rewardGold'))||0)),rewardDiamonds:Math.max(0,Math.round(Number(f.get('rewardDiamonds'))||0)),imageData});if(!b)state.buffDefinitions.push(target);save();document.querySelector('#modal').close();render()};
+    form.onsubmit=e=>{e.preventDefault();const f=new FormData(e.currentTarget),target=b||{id:uid()};Object.assign(target,{title:String(f.get('title')||'').trim(),description:String(f.get('description')||''),mode:f.get('mode')||'all',conditionKind:f.get('conditionKind')||'daysPerWeek',requiredDays:Math.max(1,Math.min(7,Number(f.get('requiredDays'))||1)),windowDays:Math.max(1,Math.min(365,Number(f.get('windowDays'))||1)),practiceIds:[...selected],rewardGold:Math.max(0,Math.round(Number(f.get('rewardGold'))||0)),rewardDiamonds:Math.max(0,Math.round(Number(f.get('rewardDiamonds'))||0)),imageData});if(pickedCreature){delete target.imagePath;delete target.imageUrl;}if(!b)state.buffDefinitions.push(target);save();document.querySelector('#modal').close();render()};
     document.querySelector('#deleteBuff38')?.addEventListener('click',()=>{if(confirm('Удалить баф?')){state.buffDefinitions=state.buffDefinitions.filter(x=>x.id!==b.id);save();document.querySelector('#modal').close();render()}});
   }
 

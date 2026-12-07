@@ -96,7 +96,7 @@
     if(Number(b.rewardDiamonds||0))bits.push(`+${Number(b.rewardDiamonds)} алмазов`);
     return bits.join(' · ')||((offset41(b)>0)?'действует со следующего дня':'активен по условию');
   }
-  function thumb41(b){return `<span class="active-buff-thumb27">${b.imageData?`<img src="${b.imageData}" alt="">`:'✦'}</span>`}
+  function thumb41(b){const img=globalThis.RPGBuffTemplates?.imageFor(b)??b.imageData;return `<span class="active-buff-thumb27">${img?`<img src="${esc(img)}" alt="">`:'✦'}</span>`}
 
   function repaintBuffCards41(){
     const date=typeof selectedDate==='string'?selectedDate:localDate41();

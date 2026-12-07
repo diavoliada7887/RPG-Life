@@ -31,6 +31,8 @@ async function run(){
    const buffNav=p.locator('.top-tabs [data-nav=buffs]');
    await buffNav.click();
    assert.equal(await p.locator('[data-buff-template-card]').count(),5);
+   await p.waitForFunction(()=>[...document.querySelectorAll('.buff-template-card img')].every(i=>i.naturalWidth===120));
+   assert.match(await p.locator('[data-buff-template-card=easy-stride] img').getAttribute('src'),/01-moss-hare/);
    assert.ok(await p.locator('.buff-template-library').evaluate(el=>el.scrollWidth<=el.clientWidth));
    if(process.env.RPG_BUFF_SCREENSHOT&&viewport.width===320)await p.locator('.buff-template-library').screenshot({path:process.env.RPG_BUFF_SCREENSHOT});
    const id='buff-template-easy-stride';
@@ -52,6 +54,33 @@ async function run(){
    assert.deepEqual(added.wallet,before.wallet);
    assert.equal(added.buffDefinitions.find(b=>b.id===id).startDate,'2026-12-09');
    assert.equal(await picker.count(),0);
+   assert.match(added.buffDefinitions.find(b=>b.id===id).imageData,/01-moss-hare/);
+   const portrait=()=>card.locator('.buff-thumb23 img').getAttribute('src');
+   await p.evaluate(id=>{
+     const b=state.buffDefinitions.find(x=>x.id===id);
+     b.imageData='assets/rpg/resource-icons/health.png';save();render();
+   },id);
+   assert.match(await portrait(),/01-moss-hare/);
+   await p.evaluate(id=>{
+     const b=state.buffDefinitions.find(x=>x.id===id);
+     b.imageData='assets/rpg/spirit_buff_01.png';b.imagePath='fake/buffs/old.png';save();render();
+   },id);
+   assert.match(await portrait(),/spirit_buff_01/);
+   const edit=card.locator('[data-edit-buff38]');
+   await edit.click();
+   const editor=p.locator('#buffForm38');
+   assert.equal(await editor.locator('[data-buff-creature]').count(),8);
+   await p.waitForFunction(()=>[...document.querySelectorAll('.buff-creature-picker img')].every(i=>i.naturalWidth===120));
+   const moth=editor.getByRole('button',{name:'Лунная мотылька',exact:true});
+   await moth.click();
+   assert.equal(await moth.getAttribute('aria-pressed'),'true');
+   await p.locator('#modal .close').click();
+   assert.match(await portrait(),/spirit_buff_01/);
+   await edit.click();
+   await moth.click();
+   await editor.getByRole('button',{name:'Сохранить',exact:true}).click();
+   await p.waitForFunction(id=>JSON.parse(localStorage.getItem('rpg-life-v4')).buffDefinitions.some(b=>b.id===id&&b.imageData.includes('08-moon-moth')&&!b.imagePath),id);
+   assert.match(await portrait(),/08-moon-moth/);
    const inject=dates=>p.evaluate(({dates,practice})=>{
      dates.forEach((date,i)=>state.practiceLogs.push({id:'buff-fixture-'+date+'-'+i,practiceId:practice,date,metrics:{},options:[]}));
      save();render();
@@ -72,11 +101,13 @@ async function run(){
    await p.reload();
    await buffNav.click();
    await card.waitFor();
+   await p.waitForFunction(()=>[...document.querySelectorAll('.buff-template-card img')].every(i=>i.naturalWidth===120));
+   assert.match(await portrait(),/08-moon-moth/);
    assert.equal((await snapshot()).buffClaims.filter(b=>b.buffId===id).length,1);
    assert.deepEqual((await snapshot()).wallet,earned.wallet);
    assert.deepEqual(errors,[]);assert.deepEqual(forbidden,[]);
    await ctx.close();
-   console.log('PASS',viewport.width,'5 optional buffs; cancel, no old log or duplicate-day credit, exactly-once reward, offline');
+   console.log('PASS',viewport.width,'5 creature cards, 8 selectable portraits, existing art preserved, save, offline, weekly reward');
   }
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 }
