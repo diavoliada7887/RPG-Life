@@ -1,5 +1,5 @@
 // Keep each activated application shell internally coherent during partial deploys.
-const CACHE='rpg-life-shell-87db8b4253';
+const CACHE='rpg-life-shell-64a261459b';
 const LEGACY='rpg-life-v71-pwa-runtime';
 const SHELL=[
   './','recovery.html','manifest.webmanifest?v=71',
@@ -66,9 +66,9 @@ const SHELL=[
   "game/resource-trade.js?v=ff97baba3c",
   "game/economy.js?v=2ebec4f99d",
   "game/practice-recipes.js?v=902821aa44",
-  "game/practice-templates.js?v=c4045811a3",
+  "game/practice-templates.js?v=0e0423ec58",
   "game/context-help.js?v=8ce0c2ab0a",
-  "game/practice-editor.js?v=0f5c147c01",
+  "game/practice-editor.js?v=5096be1aab",
   "app.js?v=e62dd5be00",
   "calorie-bank.js?v=a63e9287f1",
   "rpg-simple-bank.js?v=2fa4b4a19d",
@@ -95,7 +95,7 @@ const SHELL=[
 ];
 const SHELL_HASHES={
 // BEGIN GENERATED HASHES
-  "./": "13fe15c4b22160c7e01195aebcc8c5ca1d16853bb3084ff873b7da00b68ad727",
+  "./": "8ff63f70b911d1b8332dfc66223cc64c23ca0cbaea48d60ccedaa89b8bc37044",
   "recovery.html": "f8359c6233397fe81d29d7c4e530502015d371d2c355994125e888c5faaed88c",
   "manifest.webmanifest?v=71": "091ef9a68b2effc718f747de1aa0502cb3efd0fb60cf24eaf79ce8eb42f14588",
   "assets/app-icon-192.png?v=71": "d7160c913f5d70851a9ae286852efce9b4bfd1979748fd52328812a53fe25dcb",
@@ -161,9 +161,9 @@ const SHELL_HASHES={
   "game/resource-trade.js?v=ff97baba3c": "ff97baba3c21073a8f3536c62fc9732b37c46def83e122fd3ad0b9d5c88daaef",
   "game/economy.js?v=2ebec4f99d": "2ebec4f99d5be8bdd40c07bcf5ee0bfc1547e551ce99325b5240d068f091d296",
   "game/practice-recipes.js?v=902821aa44": "902821aa44ed780f6f242e01dfbd5652cde5c35c684a73663011bfacb3c56e19",
-  "game/practice-templates.js?v=c4045811a3": "c4045811a3bf27d14e5189593dd0fd14fc39dfdfe0ca43f2ca7b7f620809b96f",
+  "game/practice-templates.js?v=0e0423ec58": "0e0423ec58c1d7caa2e43575c20b32689ec604a302f60d4107ad32e68c246de8",
   "game/context-help.js?v=8ce0c2ab0a": "8ce0c2ab0a368bafaafac8b7edf11dde4aed4155e425d42d96739b41f53421bd",
-  "game/practice-editor.js?v=0f5c147c01": "0f5c147c019fee15ed20c78a335f4ff244aa1887d4d58c86e2627f67be9fe684",
+  "game/practice-editor.js?v=5096be1aab": "5096be1aab39b89954e5e3947bd71979b2412a19db894fb2d90f6ff75f3bae8f",
   "app.js?v=e62dd5be00": "e62dd5be0042ce7f0816d678e2dcc85ee1780d7fe2ac09d5aede22cbc6dfd56d",
   "calorie-bank.js?v=a63e9287f1": "a63e9287f148abc1da4c6ed6b494e707fc36a7094177939b25efdc24261acf2a",
   "rpg-simple-bank.js?v=2fa4b4a19d": "2fa4b4a19d1ffaca6c2f851deaa727db59e93ea44068bf3c5a1ec6255d4144c9",

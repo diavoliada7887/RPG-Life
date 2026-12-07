@@ -2,7 +2,7 @@
   'use strict';
   const HOUSE_KEYS=['health','presence','work','creative','study','publicity','infrastructure'];
   const MATERIAL_NAMES={health:'Живокамень',presence:'Тихостекло',work:'Горновая руда',creative:'Искронить',study:'Мнемокристалл',publicity:'Эхоянтарь',infrastructure:'Древесина'};
-  const MODES=[['fixed','Фиксированная награда'],['minutes','По времени'],['volume','По объёму'],['checklist','Чек-лист'],['once','Разовое достижение'],['goal','Накопительная цель']];
+  const MODES=[['fixed','Фиксированная награда'],['minutes','По времени'],['volume','По объёму'],['once','Разовое достижение'],['goal','Накопительная цель']];
   const RHYTHMS=[['soft','Без расписания'],['timesWeek','Несколько раз в неделю'],['daily','Ежедневно'],['everyDays','Раз в несколько дней'],['weeklyAmount','Объём за неделю']];
   const modeKeys=new Set(MODES.map(([code])=>code));
   const measured=mode=>['minutes','volume','goal'].includes(mode);
@@ -29,7 +29,11 @@
       <section class="rpg-practice-variants" aria-label="Варианты с галочками">
         <label>Варианты выполнения<textarea name="variantList" rows="2" placeholder="Ноги, Пресс, Спина"></textarea></label>
         <small>Через запятую или точку с запятой. Если нужен расход, укажи «Ноги|150». При записи можно отметить несколько галочек.</small>
-        <label data-check-items hidden>Обязательные пункты чек-листа<input name="checkItems" maxlength="1000" placeholder="Пункт 1; пункт 2; пункт 3"><small>Нужны только для режима «Чек-лист», когда для награды важно выполнить все пункты.</small></label>
+      </section>
+      <section class="rpg-practice-variants" aria-label="Составная практика">
+        <label class="rpg-practice-check"><input name="compoundPractice" type="checkbox"><strong>Составная практика</strong></label>
+        <small>Для практики из нескольких отдельных дел, а не для выбора её варианта.</small>
+        <label data-check-items hidden>Пункты составной практики<input name="checkItems" maxlength="1000" placeholder="Витамин А; Омега; Магний"><small>Раздели пункты точкой с запятой. Можно сохранить часть; для награды нужно отметить все пункты.</small></label>
       </section>
       <section class="rpg-practice-rewards" aria-label="Награда за выполнение">
         <div class="rpg-practice-rewards-head"><div class="context-help-title"><strong>Награда за выполнение</strong>${root.RPGHelp?.button('practice')||''}</div><label class="rpg-practice-gold"><span><img src="assets/currency-gold.png" alt=""> Золото</span><input name="rewardGold" type="number" min="0" max="99999" value="0" inputmode="numeric"></label></div>
@@ -46,7 +50,7 @@
         <div class="rpg-practice-advanced">
           <div class="rpg-practice-fields">
             <label>Основное Владение<select name="housePrimary" id="housePrimary45"></select></label>
-            <label>Как начислять<select name="recipeMode"></select></label>
+            <label data-recipe-mode>Как начислять<select name="recipeMode"></select></label>
           </div>
           <div class="rpg-practice-fields" data-recipe-measured hidden>
             <label>Название показателя<input name="recipeMetric" maxlength="80" placeholder="Например, страницы"></label>
@@ -110,7 +114,7 @@
   }
 
   function recipeFor(form,prior){
-    const mode=modeKeys.has(field(form,'recipeMode'))?field(form,'recipeMode'):'fixed';
+    const mode=checked(form,'compoundPractice')?'checklist':(modeKeys.has(field(form,'recipeMode'))?field(form,'recipeMode'):'fixed');
     const rawPrimary=field(form,'housePrimary'),primary=HOUSE_KEYS.includes(rawPrimary)?rawPrimary:'health';
     const materials=Object.fromEntries(HOUSE_KEYS.map(k=>[k,number(field(form,'recipeMaterial_'+k),999)]).filter(([,n])=>n));
     const sensitive=checked(form,'recipeSensitive');
@@ -153,6 +157,7 @@
     form.querySelector('[data-recipe-measured]').hidden=!measured(mode);
     form.querySelector('[data-recipe-unit-label]').textContent=mode==='goal'?'Целевой общий объём':mode==='minutes'?'Минут в полном блоке':'Размер блока';
     form.querySelector('[data-check-items]').hidden=mode!=='checklist';
+    form.querySelector('[data-recipe-mode]').hidden=mode==='checklist';
     const checkItems=find(form,'checkItems');
     checkItems.required=mode==='checklist';
     checkItems.setCustomValidity(mode==='checklist'&&!list(checkItems.value).length?'Добавь хотя бы один пункт чек-листа.':'');
@@ -180,7 +185,8 @@
     set(form,'rhythmValue',rhythm.value??1);
     set(form,'unit',rhythm.unit);
     set(form,'housePrimary',primary);
-    set(form,'recipeMode',prior?.mode||(practice?.practiceType==='checklist'?'checklist':'fixed'));
+    set(form,'recipeMode',modeKeys.has(prior?.mode)?prior.mode:'fixed');
+    find(form,'compoundPractice').checked=prior?.mode==='checklist'||(!prior&&practice?.practiceType==='checklist');
     set(form,'recipeMetric',prior?.metric);
     set(form,'recipeUnitSize',prior?.unitSize??30);
     set(form,'recipeMaxUnits',prior?.maxUnitsPerDay??0);
