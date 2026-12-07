@@ -78,7 +78,7 @@ async function simulate(ref, legacy) {
   const out={snapshots:[], views:{}, css:[]};
   const save = name => out.snapshots.push({name,state:state()});
   try {
-    out.css=[...d.styleSheets].filter(sheet=>![d.querySelector('link[href^="game/world.css"]')?.sheet,d.querySelector('link[href^="game/practice-editor.css"]')?.sheet,d.querySelector('link[href^="game/practice-templates.css"]')?.sheet,d.querySelector('link[href^="game/boss-chests.css"]')?.sheet].includes(sheet)).flatMap(sheet=>[...sheet.cssRules].map(r=>r.cssText));
+    out.css=[...d.styleSheets].filter(sheet=>![d.querySelector('link[href^="game/world.css"]')?.sheet,d.querySelector('link[href^="game/practice-editor.css"]')?.sheet,d.querySelector('link[href^="game/practice-templates.css"]')?.sheet,d.querySelector('link[href^="game/boss-chests.css"]')?.sheet,d.querySelector('link[href^="game/calorie-bank-help.css"]')?.sheet].includes(sheet)).flatMap(sheet=>[...sheet.cssRules].map(r=>r.cssText));
     if(!ref){
       assert.equal(d.querySelector('[data-nav=branches],[data-go=branches]'),null,'The redundant Houses screen is not in player navigation');
       assert.ok(d.querySelector('.top-tabs [data-nav=world]'),'World remains available');
