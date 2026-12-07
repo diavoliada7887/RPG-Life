@@ -80,6 +80,7 @@ const banner = '<aside style="background:#152c37;color:#fff;padding:.85rem 1rem;
 const materialsPreview=process.env.RPG_QA_MATERIALS==='1';
 const recipesPreview=process.env.RPG_QA_RECIPES==='1';
 const bossPreview=recipesPreview&&process.env.RPG_QA_BOSS==='1';
+const vitaminsPreview=recipesPreview&&process.env.RPG_QA_VITAMINS==='1';
 const worldPreview = process.env.RPG_QA_WORLD==='1'||materialsPreview||recipesPreview;
 const seedWorld = `(function(){
   if(!state.practices.some(p=>p.id==='qa-estate-practice')){
@@ -120,6 +121,16 @@ const seedMaterials=`(function(){
   save();localStorage.setItem(init,'1');render();
 })();`;
 const seedRecipes=`(function(){
+  function withExample(snapshot){
+    if(!${vitaminsPreview}||snapshot.practices.some(p=>p.templateId==='vitamins'||p.id==='qa-vitamins-example'||String(p.name||'').trim().toLowerCase()==='витамины'))return snapshot;
+    const example=RPGPracticeTemplates.create('vitamins','qa-vitamins-example');
+    return {...snapshot,practices:[example,...snapshot.practices]};
+  }
+  if(${vitaminsPreview}&&!localStorage.getItem('rpg-qa-vitamins-seeded-v1')){
+    const next=withExample(state);
+    if(next!==state){writeRpgSnapshot(next);render();}
+    localStorage.setItem('rpg-qa-vitamins-seeded-v1','1');
+  }
   const createBoss=document.querySelector('[data-qa-chest-boss]');
   if(createBoss)createBoss.onclick=()=>{
     try{
@@ -137,7 +148,7 @@ const seedRecipes=`(function(){
     try{
       const raw=localStorage.getItem(KEY);
       localStorage.setItem('rpg-qa-recipe-before-reset',raw);
-      writeRpgSnapshot(fresh(),raw);
+      writeRpgSnapshot(withExample(fresh()),raw);
       location.reload();
     }catch(error){status.textContent=error.message;}
   };
@@ -234,7 +245,7 @@ async function main(){
   assert.match(load('sw.js'),/qa-mock\.js\?v=/);
   fs.writeFileSync(path.join(out,'index.html'),recipesPreview?landing
     .replaceAll('тест перед слиянием','Первый день')
-    .replace('<section class="card"><h2>Проверить JSON на телефоне','<section class="card"><h2>С чего начать</h2><ol><li>В «Дне» уже есть 19 практик. Отметь тренировку, чтение или что-то из своего дня. Настраивать награды заранее не нужно.</li><li>Шестерёнка меняет название, критерий и награду. Свой навык можно добавить из библиотеки шаблонов.</li><li>После записи нажми «В игровой мир». Библиотека Обсерватории стоит 20 золота и 8 мнемокристаллов: один раз отметь «Развитие навыка» или два раза «Чтение» в разные дни.</li></ol><p>Этот стенд начинается с нуля и не подключён к рабочей базе. Старые стенды не сбрасываются.</p></section><section class="card"><h2>Проверить JSON на телефоне')
+    .replace('<section class="card"><h2>Проверить JSON на телефоне','<section class="card"><h2>С чего начать</h2><ol><li>В «Дне» уже есть готовые практики. '+(vitaminsPreview?'В «Здоровье» открой «Витамины» и попробуй галочки. ':'')+'Отметь тренировку, чтение или что-то из своего дня. Настраивать награды заранее не нужно.</li><li>Шестерёнка меняет название, критерий и награду. Свой навык можно добавить из библиотеки шаблонов.</li><li>После записи нажми «В игровой мир». Библиотека Обсерватории стоит 20 золота и 8 мнемокристаллов: один раз отметь «Развитие навыка» или два раза «Чтение» в разные дни.</li></ol><p>Этот стенд начинается с нуля и не подключён к рабочей базе. Старые стенды не сбрасываются.</p></section><section class="card"><h2>Проверить JSON на телефоне')
     :materialsPreview?landing
     .replaceAll('тест перед слиянием','Семь Домов · с нуля')
     .replace('<section class="card"><h2>Проверить JSON на телефоне','<section class="card"><h2>С чего начать</h2><p>Открой «День» и отметь вымышленную «Готовку на неделю»: 24 золота и 3 дерева. За полноценную практику английского начисляются звёздные чернила; за этюд — цветостекло. Это пробные настройки, их можно менять шестерёнкой рядом с практикой.</p><p>Затем открой «Мир». Обычные здания берут материал своего Дома; в «Проектах Домов» увидишь общие рецепты и чего ещё не хватает. Начальный баланс в этой копии нулевой.</p></section><section class="card"><h2>Проверить JSON на телефоне')
