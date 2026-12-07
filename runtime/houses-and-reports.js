@@ -313,7 +313,11 @@
     const before=new Set((state.practiceLogs||[]).map(x=>x.id)),dateAtOpen=selectedDate;
     logBefore45(id,logId);
     const form=document.querySelector('#logFormV17')||document.querySelector('#logForm')||document.querySelector('#checkPracticeForm37')||document.querySelector('#checkPracticeForm36');
-    if(!form||logId)return;
+    if(!form)return;
+    for(const options of form.querySelectorAll('.option-grid')){
+      options.classList.replace('option-grid','rpg-option-checks');
+    }
+    if(logId)return;
     const p=(state.practices||[]).find(x=>x.id===id),map=p?(p.rewardRecipe?.materials||grantMap45(p)):{},bits=Object.entries(map).filter(([k,v])=>HOUSE45[k]&&Number(v)>0).map(([k,v])=>`${HOUSE45[k].icon} +${Number(v)}`);
     if(bits.length){
       const head=document.querySelector('#modal .modal-head > div');

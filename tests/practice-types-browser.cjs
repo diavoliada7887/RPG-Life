@@ -56,6 +56,22 @@ async function run(){
    await log.getByRole('checkbox',{name:'Маслом',exact:true}).check();
    await log.getByRole('button',{name:'Отметить выполнение'}).click();
    assert.deepEqual((await snapshot()).practiceLogs.find(l=>l.practiceId===p2.id).options,['Маслом']);
+   await p.evaluate(()=>{
+     const legacy={id:'legacy-drawing',name:'Старый рисунок',practiceType:'standard',rewardGold:0,
+       housePrimary:'creative',branches:{creative:10},variants:[{name:'Карандашом',kcal:0},{name:'Маслом',kcal:0}],metrics:[],rhythm:{type:'soft'}};
+     writeRpgSnapshot({...state,practices:[...state.practices,legacy]});render();
+   });
+   const legacy=p.locator('[data-practice=legacy-drawing]');
+   const legacyGroup=p.locator('details.activity-menu').filter({has:legacy});
+   if(!await legacyGroup.evaluate(el=>el.open))await legacyGroup.locator('summary').click();
+   await legacy.click();
+   for(const name of ['Карандашом','Маслом']){
+     const box=log.getByRole('checkbox',{name,exact:true});
+     assert.equal(await box.evaluate(e=>{const s=getComputedStyle(e);return s.opacity==='1'&&s.pointerEvents!=='none'&&s.appearance==='auto'}),true);
+     await box.check();
+   }
+   await log.getByRole('button',{name:'Сохранить',exact:true}).click();
+   assert.deepEqual((await snapshot()).practiceLogs.find(l=>l.practiceId==='legacy-drawing').options,['Карандашом','Маслом']);
    assert.deepEqual(errors,[]);assert.deepEqual(forbidden,[]);
    await ctx.close();
    console.log('PASS',viewport.width,'training examples, comma-separated custom options, deduplication, per-log choice');

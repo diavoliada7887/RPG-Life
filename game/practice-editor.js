@@ -28,7 +28,7 @@
       </div>
       <section class="rpg-practice-variants" aria-label="Варианты с галочками">
         <strong>Варианты выполнения</strong>
-        <small>У каждой практики свои варианты. Например, у тренировки: ноги, пресс, спина. У рисунка: карандашом, маслом, диджитал. При записи отметь один или несколько вариантов.</small>
+        <small>У каждой практики свои варианты. Например, у тренировки: ноги, пресс, спина. У рисунка: карандашом, маслом, диджитал. При записи эти варианты появятся с галочками. Можно выбрать несколько.</small>
         <div class="rpg-variant-bulk"><label>Список через запятую<input type="text" name="variantBulk" maxlength="4000" placeholder="Ноги, пресс, спина"></label><button type="button" class="soft" data-variant-bulk-add>Добавить список</button></div>
         <div data-variant-list></div>
         <button type="button" class="soft" data-variant-add>＋ Добавить вариант</button>

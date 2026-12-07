@@ -35,10 +35,10 @@
 .rpg-variant-row input[data-variant-kcal]{flex:0 0 min(82px,26%);width:0}
 .rpg-variant-row button{min-width:44px;min-height:44px}
 .rpg-option-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:7px}
-#logFormV17 .rpg-option-checks label{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-height:44px;padding:7px 10px;margin:0;border:1px solid #dfd1e4;border-radius:12px;background:#fff;color:#51405f;cursor:pointer}
-#logFormV17 .rpg-option-checks label:has(input:checked){background:#f0e2fa;border-color:#946aaa}
-#logFormV17 .rpg-option-checks input{position:static;opacity:1;pointer-events:auto;flex:0 0 17px;width:17px;height:17px;min-height:0;margin:0;padding:0;accent-color:#795292}
-#logFormV17 .rpg-option-checks span{overflow-wrap:anywhere}
+#modal .rpg-option-checks label{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-height:44px;padding:7px 10px;margin:0;border:1px solid #dfd1e4;border-radius:12px;background:#fff;color:#51405f;cursor:pointer}
+#modal .rpg-option-checks label:has(input:checked){background:#f0e2fa;border-color:#946aaa}
+#modal .rpg-option-checks input{appearance:auto;position:static;opacity:1;pointer-events:auto;flex:0 0 17px;width:17px;height:17px;min-height:0;margin:0;padding:0;accent-color:#795292}
+#modal .rpg-option-checks span{overflow-wrap:anywhere}
 .rpg-variant-bulk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end}
 #practiceFormV45 .rpg-variant-bulk label{margin:0}
 .rpg-variant-bulk button{min-height:44px}
