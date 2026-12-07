@@ -40,3 +40,8 @@ assert.equal(templates.create('skill','test-three').name,'Развитие на�
 assert.deepEqual(two.metrics,[]);
 assert.equal(templates.create('constructor'),null);
 console.log('PASS: 19 universal practices, 7 Houses, daily safeguards, and separate editable copies');
+const vitamins=templates.create('vitamins');
+assert.equal(vitamins.name,'Витамины');
+assert.deepEqual(vitamins.variants.map(v=>v.name),['Витамин А','Омега','Магний']);
+assert.equal(vitamins.rewardGold,0);
+assert.ok(!starting.some(p=>p.id==='vitamins'),'Example is opt-in');

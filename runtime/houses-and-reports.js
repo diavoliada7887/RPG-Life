@@ -278,8 +278,8 @@
       <form id="logFormV17">
       ${criterion?`<p class="v2-sub">${esc(criterion)}</p>`:''}
       ${rewards?`<p class="practice-reward-caption">Награда${unit}</p><div class="practice-reward-icons">${rewards}</div>`:''}
-      ${checklist?`<fieldset class="option-field"><legend>Что сделано?</legend><div class="option-grid">${(p.checkItems||[]).map(item=>`<label><input type="checkbox" name="check" value="${esc(item)}" ${old?.checks?.includes(item)?'checked':''}><span>${esc(item)}</span></label>`).join('')}</div></fieldset>`:''}
-      ${(p.variants||[]).length?`<fieldset class="option-field"><legend>Что именно?</legend><div class="option-grid">${p.variants.map(item=>`<label><input type="checkbox" name="opt" value="${esc(item.name)}" ${old?.options?.includes(item.name)?'checked':''}><span>${esc(item.name)}</span></label>`).join('')}</div></fieldset>`:''}
+      ${checklist?`<fieldset class="option-field"><legend>Что сделано?</legend><div class="rpg-option-checks">${(p.checkItems||[]).map(item=>`<label><input type="checkbox" name="check" value="${esc(item)}" ${old?.checks?.includes(item)?'checked':''}><span>${esc(item)}</span></label>`).join('')}</div></fieldset>`:''}
+      ${(p.variants||[]).length?`<fieldset class="option-field"><legend>Что именно?</legend><div class="rpg-option-checks">${p.variants.map(item=>`<label><input type="checkbox" name="opt" value="${esc(item.name)}" ${old?.options?.includes(item.name)?'checked':''}><span>${esc(item.name)}</span></label>`).join('')}</div></fieldset>`:''}
       ${metrics.map((key,i)=>{
         const numeric=(measured&&key===recipe.metric)||p.metricTypes?.[key]!=='text';
         return `<label>${esc(key)}<input name="m${i}" value="${esc(old?.metrics?.[key]??'')}" type="${numeric?'number':'text'}" ${numeric?'min="0" step="any"':''}></label>`;

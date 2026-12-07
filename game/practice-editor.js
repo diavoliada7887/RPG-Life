@@ -22,10 +22,17 @@
       <label>Название<input name="name" required maxlength="250"></label>
       <label>Что считается выполнением<textarea name="recipeCompletion" rows="2" maxlength="600" placeholder="Например, прочитать главу или 20 минут книги"></textarea></label>
       <div class="rpg-practice-fields">
-        <label>Желаемый ритм<select name="rhythmType"></select></label>
+        <label>Желаемое количество <small>(объём, раз в неделю, раз в 10 дней)</small><select name="rhythmType"></select></label>
         <label data-rhythm-number hidden><span>Число</span><input name="rhythmValue" type="number" min="1" max="100000" value="1"></label>
         <label data-rhythm-unit hidden>Единица измерения<input name="unit" maxlength="80"></label>
       </div>
+      <section class="rpg-practice-variants" aria-label="Варианты с галочками">
+        <strong>Варианты с галочками</strong>
+        <small>Добавь по одному варианту. При записи появятся галочки: отметишь только то, что сделала. Например: витамин А, омега, магний.</small>
+        <div data-variant-list></div>
+        <button type="button" class="soft" data-variant-add>＋ Добавить вариант</button>
+        <label data-check-items hidden>Обязательные пункты чек-листа<input name="checkItems" maxlength="1000" placeholder="Пункт 1; пункт 2; пункт 3"><small>Нужны только для режима «Чек-лист», когда для награды важно выполнить все пункты.</small></label>
+      </section>
       <section class="rpg-practice-rewards" aria-label="Награда за выполнение">
         <div class="rpg-practice-rewards-head"><div class="context-help-title"><strong>Награда за выполнение</strong>${root.RPGHelp?.button('practice')||''}</div><label class="rpg-practice-gold"><span><img src="assets/currency-gold.png" alt=""> Золото</span><input name="rewardGold" type="number" min="0" max="99999" value="0" inputmode="numeric"></label></div>
         <div class="rpg-practice-materials"></div>
@@ -47,7 +54,6 @@
             <label>Название показателя<input name="recipeMetric" maxlength="80" placeholder="Например, страницы"></label>
             <label><span data-recipe-unit-label>Объём награждаемой единицы</span><input name="recipeUnitSize" type="number" min="1" max="100000" value="30"></label>
           </div>
-          <label data-check-items hidden>Пункты чек-листа<input name="checkItems" maxlength="1000" placeholder="Пункт 1; пункт 2; пункт 3"></label>
           <div class="rpg-practice-fields">
             <label>Лимит награждаемых единиц в день<input name="recipeMaxUnits" type="number" min="0" max="1000" value="0"><small>0 = без своего лимита. После лимита записи сохраняются.</small></label>
             <label>Дополнительные показатели записи<input name="metrics" placeholder="Через точку с запятой" maxlength="1000"></label>
@@ -55,7 +61,6 @@
           <label class="rpg-practice-check"><input type="checkbox" name="recipeSensitive"><span>Не больше одной награды в день<small>Подходит для питания, сна, восстановления и тренировок.</small></span></label>
           <label class="rpg-practice-check"><input type="checkbox" name="hideFromTimeline"><span>Не отмечать в общем календаре и неделе<small>Практика по-прежнему даёт награду.</small></span></label>
           <label>Описание для истории<textarea name="recipeDescription" rows="2" maxlength="600"></textarea></label>
-          <label data-legacy-variants hidden>Варианты дневной записи и расход<input name="variants" placeholder="Вариант|200; вариант|150"></label>
           <div class="rpg-practice-fields" data-legacy-steps hidden>
             <label>Шагов в правиле<input name="stepAmount" type="number" min="1" value="10000"></label>
             <label>ккал за это количество<input name="stepKcal" type="number" value="0"></label>
@@ -74,6 +79,34 @@
     label.append(icon,make('span',MATERIAL_NAMES[key]),qty);
     remove.type='button';remove.dataset.materialRemove=key;remove.setAttribute('aria-label','Убрать ресурс: '+MATERIAL_NAMES[key]);row.append(label,remove);
     return row;
+  }
+
+  const sourceVariant=new WeakMap();
+  function variantRow(item,showKcal){
+    const row=make('div',null,'rpg-variant-row');
+    row.dataset.variantRow='';
+    const name=make('input'),remove=make('button','×','soft');
+    name.type='text';name.placeholder='Например, магний';name.maxLength=250;name.value=item?.name||'';
+    name.dataset.variantName='';name.setAttribute('aria-label','Название варианта');
+    row.append(name);
+    if(showKcal){
+      const kcal=make('input');kcal.type='number';kcal.step='any';kcal.value=String(item?.kcal||0);kcal.dataset.variantKcal='';
+      kcal.setAttribute('aria-label','Расход, ккал');kcal.title='Расход, ккал';row.append(kcal);
+    }
+    remove.type='button';remove.dataset.variantRemove='';remove.setAttribute('aria-label','Удалить вариант');
+    row.append(remove);sourceVariant.set(row,item);return row;
+  }
+
+  function variantsFrom(form){
+    const seen=new Set(),variants=[];
+    for(const row of form.querySelectorAll('[data-variant-row]')){
+      const name=clean(row.querySelector('[data-variant-name]').value,250),key=name.toLocaleLowerCase('ru-RU');
+      if(!name||seen.has(key))continue;
+      const previous=sourceVariant.get(row),kcal=row.querySelector('[data-variant-kcal]');
+      variants.push({...previous,name,kcal:kcal?(Number(kcal.value)||0):(previous?.kcal||0)});
+      seen.add(key);
+    }
+    return variants;
   }
 
   function recipeFor(form,prior){
@@ -106,7 +139,7 @@
       rewardRecipe:recipe,rewardGold:recipe.gold,houseResourceRewards:{...recipe.materials},branches:branchMap,rhythm:readRhythm(form),
       practiceType:recipe.mode==='checklist'?'checklist':'standard',checkItems:list(field(form,'checkItems')),metrics,
       hideFromTimeline:checked(form,'hideFromTimeline')};
-    if(practice?.variants?.length)data.variants=list(field(form,'variants')).map(x=>{const [name,kcal]=x.split('|');return {name:clean(name,250),kcal:Number(kcal)||0};}).filter(x=>x.name);
+    data.variants=variantsFrom(form);
     if(practice?.id==='steps')data.calorieRule={amount:Number(field(form,'stepAmount'))||10000,kcal:Number(field(form,'stepKcal'))||0};
     return data;
   }
@@ -160,8 +193,17 @@
       sensitive.closest('label').querySelector('small').textContent='Лимит общий для вариантов этого шаблона. Фактические записи сохраняются.';
     }
     find(form,'hideFromTimeline').checked=!!practice?.hideFromTimeline;
-    set(form,'variants',(practice?.variants||[]).map(v=>v.name+'|'+(v.kcal||0)).join('; '));
-    form.querySelector('[data-legacy-variants]').hidden=!practice?.variants?.length;
+    const variantList=form.querySelector('[data-variant-list]'),addVariant=form.querySelector('[data-variant-add]');
+    const showKcal=(practice?.variants||[]).some(v=>Number(v.kcal)!==0);
+    variantList.replaceChildren(...(practice?.variants||[]).map(v=>variantRow(v,showKcal)));
+    if(showKcal)variantList.insertAdjacentHTML('beforebegin','<small>«Расход, ккал» относится только к варианту, который отметишь.</small>');
+    addVariant.onclick=()=>{
+      const row=variantRow(null,showKcal);variantList.append(row);row.querySelector('[data-variant-name]').focus();
+    };
+    variantList.onclick=event=>{
+      const remove=event.target.closest('[data-variant-remove]');
+      if(remove){remove.closest('[data-variant-row]').remove();addVariant.focus();}
+    };
     if(practice?.id==='steps'){
       form.querySelector('[data-legacy-steps]').hidden=false;
       set(form,'stepAmount',practice.calorieRule?.amount||10000);

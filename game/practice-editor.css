@@ -26,3 +26,16 @@
 @media(max-width:520px){.rpg-practice-rewards,.rpg-practice-details{padding:9px}.rpg-practice-fields{grid-template-columns:minmax(0,1fr)}}
 #practiceFormV45 textarea{min-height:60px}
 #practiceFormV45 input[name=rewardGold],#practiceFormV45 .rpg-practice-material input{font-variant-numeric:tabular-nums}
+.rpg-practice-variants{display:grid;gap:8px;min-width:0;background:#f8f2fc;color:#2b2340;border:1px solid #d5c4df;border-radius:12px;padding:12px}
+.rpg-practice-variants [data-variant-list]{display:grid;gap:6px}
+.rpg-practice-variants [data-variant-list]:empty{display:none}
+.rpg-practice-variants > button{justify-self:start;min-height:44px}
+.rpg-variant-row{display:flex;align-items:center;gap:6px;min-width:0}
+.rpg-variant-row input[data-variant-name]{flex:1}
+.rpg-variant-row input[data-variant-kcal]{flex:0 0 min(82px,26%);width:0}
+.rpg-variant-row button{min-width:44px;min-height:44px}
+.rpg-option-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:7px}
+#logFormV17 .rpg-option-checks label{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-height:44px;padding:7px 10px;margin:0;border:1px solid #dfd1e4;border-radius:12px;background:#fff;color:#51405f;cursor:pointer}
+#logFormV17 .rpg-option-checks label:has(input:checked){background:#f0e2fa;border-color:#946aaa}
+#logFormV17 .rpg-option-checks input{position:static;opacity:1;pointer-events:auto;flex:0 0 17px;width:17px;height:17px;min-height:0;margin:0;padding:0;accent-color:#795292}
+#logFormV17 .rpg-option-checks span{overflow-wrap:anywhere}

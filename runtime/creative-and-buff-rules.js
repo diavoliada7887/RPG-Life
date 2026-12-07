@@ -38,12 +38,14 @@
     const houses=globalThis.RPGWorldCatalog.houses;
     const archived=state.practices.filter(p=>p.archived);
     const groups=Object.entries(houses).map(([key,title])=>`<section class="practice-library-group"><h3>${esc(title)}</h3>${
-      Object.values(templates.catalog).filter(t=>t.house===key).map(t=>{
+      Object.values(templates.catalog).filter(t=>t.house===key&&t.id!=='vitamins').map(t=>{
         const existing=state.practices.some(p=>p.templateId===t.id&&!p.archived);
         return `<div class="practice-library-row"><div><b>${esc(t.name)}</b>${practiceRewardBadges(templates.create(t.id))}</div><button class="soft" type="button" data-new-from-template="${t.id}" aria-label="${existing?'Сделать копию: ':'Добавить: '}${esc(t.name)}">${existing?'Создать копию':'Добавить'}</button></div>`;
       }).join('')
     }</section>`).join('');
-    openModal(`<div class="modal-head"><div><div class="v2-kicker">Библиотека</div><h2>Библиотека практик</h2></div><button type="button" class="close" aria-label="Закрыть">×</button></div><div class="context-help-title practice-library-actions"><button type="button" class="primary" data-library-create>Создать свою</button>${RPGHelp.button('library')}</div><p class="practice-library-intro">Добавляй любое своё занятие или бери готовый шаблон. Награду можно настроить: числа в шаблонах помогают с балансом, но не ограничивают тебя.</p>${archived.length?`<section class="practice-library-group"><h3>Архив</h3>${archived.map(p=>`<div class="practice-library-row"><b>${esc(p.name)}</b><button type="button" class="soft" data-restore-practice="${esc(p.id)}" aria-label="Вернуть: ${esc(p.name)}">Вернуть</button></div>`).join('')}</section>`:''}${groups}`);
+    const vitaminsAdded=state.practices.some(p=>p.templateId==='vitamins'&&!p.archived);
+    const example=`<section class="practice-library-group"><h3>Пример с галочками</h3><div class="practice-library-row"><div><b>Витамины</b><div class="v2-sub">Витамин А, омега, магний</div></div><button class="soft" type="button" data-new-from-template="vitamins" aria-label="${vitaminsAdded?'Сделать копию: Витамины':'Добавить: Витамины'}">${vitaminsAdded?'Создать копию':'Открыть пример'}</button></div></section>`;
+    openModal(`<div class="modal-head"><div><div class="v2-kicker">Библиотека</div><h2>Библиотека практик</h2></div><button type="button" class="close" aria-label="Закрыть">×</button></div><div class="context-help-title practice-library-actions"><button type="button" class="primary" data-library-create>Создать свою</button>${RPGHelp.button('library')}</div><p class="practice-library-intro">Добавляй любое своё занятие или бери готовый шаблон. Награду можно настроить: числа в шаблонах помогают с балансом, но не ограничивают тебя.</p>${example}${archived.length?`<section class="practice-library-group"><h3>Архив</h3>${archived.map(p=>`<div class="practice-library-row"><b>${esc(p.name)}</b><button type="button" class="soft" data-restore-practice="${esc(p.id)}" aria-label="Вернуть: ${esc(p.name)}">Вернуть</button></div>`).join('')}</section>`:''}${groups}`);
     const modal=document.querySelector('#modal');
     modal.querySelector('[data-library-create]').onclick=()=>{modal.close();openPracticeEditor(null,'health');};
     modal.querySelectorAll('[data-new-from-template]').forEach(button=>button.onclick=()=>{

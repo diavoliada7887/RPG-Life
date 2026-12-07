@@ -25,6 +25,8 @@
     ['housework','infrastructure','Домашние дела',10,{infrastructure:4},'Закончить одно выбранное домашнее дело.'],
     ['home-setup','infrastructure','Обустройство пространства',20,{infrastructure:6,presence:2},'Завершить одно полезное улучшение дома или рабочего места.']
   ];
+  const starterIds=rows.map(([id])=>id);
+  rows.push(['vitamins','health','Витамины',0,{},'Пример настройки: отметь галочками только то, что записываешь сегодня. Пункты можно заменить своими.']);
   const catalog=Object.freeze(Object.fromEntries(rows.map(([id,house,name,gold,materials,completion,sensitive=false,metrics=[]])=>[
     id,Object.freeze({id,house,name,gold,materials:Object.freeze(materials),completion,sensitive,metrics:Object.freeze(metrics)})
   ])));
@@ -32,11 +34,11 @@
     if(!Object.hasOwn(catalog,templateId))return null;
     const t=catalog[templateId];
     return {id,templateId,name:t.name,practiceType:'standard',housePrimary:t.house,houseSecondary:'',
-      branches:{[t.house]:10},rhythm:{type:'soft'},metrics:[...t.metrics],variants:[],
+      branches:{[t.house]:10},rhythm:{type:'soft'},metrics:[...t.metrics],variants:templateId==='vitamins'?['Витамин А','Омега','Магний'].map(name=>({name,kcal:0})):[],
       rewardGold:t.gold,rewardRecipe:{version:1,mode:'fixed',unitSize:1,gold:t.gold,materials:{...t.materials},completion:t.completion,
         maxUnitsPerDay:1,sensitive:t.sensitive,
         ...(t.sensitive?{dailyGroup:['cooking','meal-prep'].includes(templateId)?'cooking':templateId}:{})}};
   }
-  const starter=()=>Object.keys(catalog).map(id=>create(id));
+  const starter=()=>starterIds.map(id=>create(id));
   return Object.freeze({catalog,create,starter});
 });
