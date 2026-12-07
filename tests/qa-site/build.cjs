@@ -81,6 +81,7 @@ const materialsPreview=process.env.RPG_QA_MATERIALS==='1';
 const recipesPreview=process.env.RPG_QA_RECIPES==='1';
 const bossPreview=recipesPreview&&process.env.RPG_QA_BOSS==='1';
 const vitaminsPreview=recipesPreview&&process.env.RPG_QA_VITAMINS==='1';
+const workoutPreview=recipesPreview&&process.env.RPG_QA_WORKOUT_VARIANTS==='1';
 const worldPreview = process.env.RPG_QA_WORLD==='1'||materialsPreview||recipesPreview;
 const seedWorld = `(function(){
   if(!state.practices.some(p=>p.id==='qa-estate-practice')){
@@ -130,6 +131,16 @@ const seedRecipes=`(function(){
     const next=withExample(state);
     if(next!==state){writeRpgSnapshot(next);render();}
     localStorage.setItem('rpg-qa-vitamins-seeded-v1','1');
+  }
+  if(${workoutPreview}&&!localStorage.getItem('rpg-qa-training-example-v1')){
+    const sample=RPGPracticeTemplates.create('training');
+    const training=state.practices.find(p=>p.id==='training'&&p.templateId==='training'&&!p.archived);
+    if(training&&training.name===sample.name&&!(training.variants||[]).length&&
+      JSON.stringify(training.rewardRecipe)===JSON.stringify(sample.rewardRecipe)&&!(state.practiceLogs||[]).some(l=>l.practiceId===training.id)){
+      writeRpgSnapshot({...state,practices:state.practices.map(p=>p===training?{...p,variants:sample.variants}:p)});
+      render();
+    }
+    localStorage.setItem('rpg-qa-training-example-v1','1');
   }
   const createBoss=document.querySelector('[data-qa-chest-boss]');
   if(createBoss)createBoss.onclick=()=>{

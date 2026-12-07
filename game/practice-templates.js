@@ -34,7 +34,7 @@
     if(!Object.hasOwn(catalog,templateId))return null;
     const t=catalog[templateId];
     return {id,templateId,name:t.name,practiceType:'standard',housePrimary:t.house,houseSecondary:'',
-      branches:{[t.house]:10},rhythm:{type:'soft'},metrics:[...t.metrics],variants:templateId==='vitamins'?['Витамин А','Омега','Магний'].map(name=>({name,kcal:0})):[],
+      branches:{[t.house]:10},rhythm:{type:'soft'},metrics:[...t.metrics],variants:(templateId==='vitamins'?['Витамин А','Омега','Магний']:templateId==='training'?['Ноги','Пресс','Спина','Руки']:[]).map(name=>({name,kcal:0})),
       rewardGold:t.gold,rewardRecipe:{version:1,mode:'fixed',unitSize:1,gold:t.gold,materials:{...t.materials},completion:t.completion,
         maxUnitsPerDay:1,sensitive:t.sensitive,
         ...(t.sensitive?{dailyGroup:['cooking','meal-prep'].includes(templateId)?'cooking':templateId}:{})}};

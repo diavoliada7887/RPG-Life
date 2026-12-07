@@ -27,8 +27,9 @@
         <label data-rhythm-unit hidden>Единица измерения<input name="unit" maxlength="80"></label>
       </div>
       <section class="rpg-practice-variants" aria-label="Варианты с галочками">
-        <strong>Варианты с галочками</strong>
-        <small>Добавь по одному варианту. При записи появятся галочки: отметишь только то, что сделала. Например: витамин А, омега, магний.</small>
+        <strong>Варианты выполнения</strong>
+        <small>У каждой практики свои варианты. Например, у тренировки: ноги, пресс, спина. У рисунка: карандашом, маслом, диджитал. При записи отметь один или несколько вариантов.</small>
+        <div class="rpg-variant-bulk"><label>Список через запятую<input type="text" name="variantBulk" maxlength="4000" placeholder="Ноги, пресс, спина"></label><button type="button" class="soft" data-variant-bulk-add>Добавить список</button></div>
         <div data-variant-list></div>
         <button type="button" class="soft" data-variant-add>＋ Добавить вариант</button>
         <label data-check-items hidden>Обязательные пункты чек-листа<input name="checkItems" maxlength="1000" placeholder="Пункт 1; пункт 2; пункт 3"><small>Нужны только для режима «Чек-лист», когда для награды важно выполнить все пункты.</small></label>
@@ -97,14 +98,20 @@
     row.append(remove);sourceVariant.set(row,item);return row;
   }
 
+  const bulkNames=value=>String(value||'').split(/[,;\n]/).map(s=>clean(s,250)).filter(Boolean);
+  const variantKey=name=>name.toLocaleLowerCase('ru-RU');
   function variantsFrom(form){
     const seen=new Set(),variants=[];
     for(const row of form.querySelectorAll('[data-variant-row]')){
-      const name=clean(row.querySelector('[data-variant-name]').value,250),key=name.toLocaleLowerCase('ru-RU');
+      const name=clean(row.querySelector('[data-variant-name]').value,250),key=variantKey(name);
       if(!name||seen.has(key))continue;
       const previous=sourceVariant.get(row),kcal=row.querySelector('[data-variant-kcal]');
       variants.push({...previous,name,kcal:kcal?(Number(kcal.value)||0):(previous?.kcal||0)});
       seen.add(key);
+    }
+    for(const name of bulkNames(field(form,'variantBulk'))){
+      const key=variantKey(name);
+      if(!seen.has(key)){variants.push({name,kcal:0});seen.add(key);}
     }
     return variants;
   }
@@ -200,6 +207,17 @@
     addVariant.onclick=()=>{
       const row=variantRow(null,showKcal);variantList.append(row);row.querySelector('[data-variant-name]').focus();
     };
+    const bulk=find(form,'variantBulk');
+    const addBulk=()=>{
+      const seen=new Set([...variantList.querySelectorAll('[data-variant-name]')].map(e=>variantKey(clean(e.value,250))));
+      for(const name of bulkNames(bulk.value)){
+        const key=variantKey(name);
+        if(!seen.has(key)){variantList.append(variantRow({name,kcal:0},showKcal));seen.add(key);}
+      }
+      bulk.value='';bulk.focus();
+    };
+    form.querySelector('[data-variant-bulk-add]').onclick=addBulk;
+    bulk.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addBulk();}});
     variantList.onclick=event=>{
       const remove=event.target.closest('[data-variant-remove]');
       if(remove){remove.closest('[data-variant-row]').remove();addVariant.focus();}

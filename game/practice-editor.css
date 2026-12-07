@@ -39,3 +39,7 @@
 #logFormV17 .rpg-option-checks label:has(input:checked){background:#f0e2fa;border-color:#946aaa}
 #logFormV17 .rpg-option-checks input{position:static;opacity:1;pointer-events:auto;flex:0 0 17px;width:17px;height:17px;min-height:0;margin:0;padding:0;accent-color:#795292}
 #logFormV17 .rpg-option-checks span{overflow-wrap:anywhere}
+.rpg-variant-bulk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end}
+#practiceFormV45 .rpg-variant-bulk label{margin:0}
+.rpg-variant-bulk button{min-height:44px}
+@media(max-width:420px){.rpg-variant-bulk{grid-template-columns:minmax(0,1fr)}.rpg-variant-bulk button{justify-self:start}}
