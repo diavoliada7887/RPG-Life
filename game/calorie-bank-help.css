@@ -1,7 +1,5 @@
 /* Help on the calorie bank, styled as part of the Day card. */
 .bank-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.bank-title-row .bank-help-toggle{min-height:44px;padding:5px 10px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.bank-help-toggle span{display:inline-grid;place-items:center;width:19px;height:19px;border:1px solid currentColor;border-radius:50%;font-weight:800}
 .modal.bank-help{width:min(490px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto}
 .bank-help .modal-head h2{margin:4px 0 0;line-height:1.2}
 .bank-help .modal-head .close{flex-shrink:0;min-width:44px;min-height:44px}
@@ -13,6 +11,7 @@
 .bank-help form .primary{min-height:44px}
 .context-help-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bank-help-toggle{min-height:44px;padding:5px 10px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.bank-help-toggle .context-help-icon{display:block;width:19px;height:19px;flex:0 0 19px}
 .practice-library-actions{margin-top:8px}
 .practice-library-actions>.primary{min-height:44px}
 .bank-help-example ul{padding-inline-start:20px;margin:6px 0 0}

@@ -70,7 +70,7 @@
   };
   function button(key){
     const topic=topics[key];
-    return topic?`<button class="soft bank-help-toggle" type="button" data-context-help="${key}" aria-label="Что это? ${topic[0]}" aria-haspopup="dialog"><span aria-hidden="true">?</span> Что это?</button>`:'';
+    return topic?`<button class="soft bank-help-toggle" type="button" data-context-help="${key}" aria-label="Что это? ${topic[0]}" aria-haspopup="dialog"><svg class="context-help-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25"/><path d="M7.65 7.45a2.42 2.42 0 0 1 4.77.42c0 1.15-.74 1.72-1.42 2.18-.62.42-1 .71-1 1.54"/><circle cx="10" cy="14.1" r=".85" fill="currentColor" stroke="none"/></svg>Что это?</button>`:'';
   }
   function block(part){
     if(typeof part==='string')return `<p>${part}</p>`;

@@ -59,6 +59,15 @@ async function run(){
    assert.notDeepEqual(after,before);
    const checkHelp=async(key,content)=>{
      const trigger=p.locator('[data-context-help='+key+']');
+     const icon=trigger.locator('svg.context-help-icon[aria-hidden=true]');
+     assert.equal(await icon.count(),1);
+     const bounds=await icon.boundingBox();
+     assert.equal(bounds?.width,19);
+     assert.equal(bounds?.height,19);
+     assert.equal(await icon.textContent(),'','Question mark must not depend on font glyphs');
+     if(process.env.RPG_ICON_SCREENSHOT&&key==='rhythm'&&viewport.width===1280){
+       await trigger.locator('..').screenshot({path:process.env.RPG_ICON_SCREENSHOT});
+     }
      await trigger.click();
      const current=p.locator('#rpgHelpDialog');
      await current.getByText(content).waitFor();
