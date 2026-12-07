@@ -28,6 +28,19 @@ async function run(){
    await p.goto(origin+'/RPG-Life/');
    await p.locator('.app-shell').waitFor();
    await p.waitForFunction(()=>navigator.serviceWorker.controller!==null);
+   assert.equal(await p.locator('#app .states-top').count(),0);
+   assert.equal(await p.locator('#app .v2-grid > :last-child').getAttribute('class').then(x=>x.includes('rhythm-card23')),true);
+   const paired=p.locator('.day-health-pair');
+   const bank=paired.locator('article').filter({has:p.locator('#foodToday')});
+   const stepsCard=paired.locator('#dailySteps');
+   const [b,sb]=await Promise.all([bank.boundingBox(),stepsCard.boundingBox()]);
+   if(viewport.width===1280){
+     assert.equal(b.y,sb.y);
+     assert.ok(b.x+b.width<=sb.x);
+   }else{
+     assert.equal(b.x,sb.x);
+     assert.ok(b.y+b.height<=sb.y);
+   }
    const input=p.locator('#dailySteps input[name=steps]');
    const form=p.locator('#dailySteps form');
    assert.equal(await p.locator('.day-strip .selected').getAttribute('data-date'),'2026-12-13');

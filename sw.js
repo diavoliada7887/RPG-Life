@@ -1,5 +1,5 @@
 // Keep each activated application shell internally coherent during partial deploys.
-const CACHE='rpg-life-shell-d25149714f';
+const CACHE='rpg-life-shell-068141c849';
 const LEGACY='rpg-life-v71-pwa-runtime';
 const SHELL=[
   './','recovery.html','manifest.webmanifest?v=71',
@@ -59,7 +59,7 @@ const SHELL=[
   "game/boss-chests.css?v=1bbf2f1c89",
   "game/calorie-bank-help.css?v=8ba7e85dad",
   "game/buff-templates.css?v=76f9b00ba7",
-  "game/daily-steps.css?v=27ce1bbef6",
+  "game/daily-steps.css?v=d457723751",
   "runtime/save-lease.js?v=35f189ec5d",
   "runtime/pwa-install.js?v=5fa7747b9d",
   "game/catalog.js?v=bc7666c82f",
@@ -90,12 +90,12 @@ const SHELL=[
   "runtime/local-backup.js?v=8324510384",
   "runtime/local-restore.js?v=3e4d36e6c5",
   "game/world-ui.js?v=507a111514",
-  "game/daily-steps.js?v=304bc0d8c2",
+  "game/daily-steps.js?v=13f0cdd366",
 // END GENERATED SHELL
 ];
 const SHELL_HASHES={
 // BEGIN GENERATED HASHES
-  "./": "52d0d2e8905aa4e4b881e49bff8dca8848cb4555f86d62a4a192ee71c031b352",
+  "./": "ea670fb353458711ed3d7204f568dad53a046ae4ad5431a24ae5f4cb21e1ed58",
   "recovery.html": "f8359c6233397fe81d29d7c4e530502015d371d2c355994125e888c5faaed88c",
   "manifest.webmanifest?v=71": "091ef9a68b2effc718f747de1aa0502cb3efd0fb60cf24eaf79ce8eb42f14588",
   "assets/app-icon-192.png?v=71": "d7160c913f5d70851a9ae286852efce9b4bfd1979748fd52328812a53fe25dcb",
@@ -154,7 +154,7 @@ const SHELL_HASHES={
   "game/boss-chests.css?v=1bbf2f1c89": "1bbf2f1c896816850b9f80ec3544dd720938d48a2023285ea09415281c19fe1b",
   "game/calorie-bank-help.css?v=8ba7e85dad": "8ba7e85dad7170f735c987d294f00be55f9a5e9d4e25e37da597d9e6d1b8d1a7",
   "game/buff-templates.css?v=76f9b00ba7": "76f9b00ba702ed01137c8d186a1d2faf01414296830ba70b8823618d32956661",
-  "game/daily-steps.css?v=27ce1bbef6": "27ce1bbef61032035f5ecc913f0000f9eba699c6213e3837701a4099851d5ec7",
+  "game/daily-steps.css?v=d457723751": "d45772375128205a5c3391a262aeb8133bb06ee0eceb1b7b0a70e892667e365d",
   "runtime/save-lease.js?v=35f189ec5d": "35f189ec5db89e673d6d26e1d13c170a971d300e0af3d46e645183bb1912db7c",
   "runtime/pwa-install.js?v=5fa7747b9d": "5fa7747b9d1280b1d804e05101f68309eba76415e58efe06844d7207afdf6d23",
   "game/catalog.js?v=bc7666c82f": "bc7666c82f4d353ddddce7c0980a9568c9c77a0f44eb94bc040c7d23df69b970",
@@ -185,7 +185,7 @@ const SHELL_HASHES={
   "runtime/local-backup.js?v=8324510384": "8324510384b55d9494c0ab0a427aea83d2882bae40f5f1289ff0d54ab829828c",
   "runtime/local-restore.js?v=3e4d36e6c5": "3e4d36e6c54ad619b47e869b9f12d658d083fc3d9ca7bf8d8c84dfd318372d83",
   "game/world-ui.js?v=507a111514": "507a111514504bfe32ba08a2bfdcaf0407b877afb9efe6e07cca5160da757c98",
-  "game/daily-steps.js?v=304bc0d8c2": "304bc0d8c2e9c6bb7ed6a82bf0b1c56cdf86d7e905dcf34d754e31f582504ad7",
+  "game/daily-steps.js?v=13f0cdd366": "13f0cdd3666cd1fe04c90ac26930e6329e2dec6838d420d76081aeb516c51d80",
 // END GENERATED HASHES
 };
 const base=new URL('./',self.location.href);

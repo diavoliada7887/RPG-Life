@@ -9,3 +9,6 @@
 .steps-week small{display:block}
 .steps-week progress{display:block;width:100%;margin:3px 0;accent-color:#795292}
 @media(max-width:425px){.steps-form{grid-template-columns:minmax(0,1fr)}.steps-form .primary{justify-self:start}}
+.day-health-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.day-health-pair>.v2-card{grid-column:auto;min-width:0;margin:0}
+@media(max-width:850px){.day-health-pair{grid-template-columns:minmax(0,1fr)}}

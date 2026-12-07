@@ -38,8 +38,25 @@
     const result=lastRender();
     const app=document.querySelector('#app');
     if(view==='today'){
-      app.querySelector('.v2-grid > article')?.insertAdjacentHTML('afterend',dayCard());
-      const form=app.querySelector('#dailySteps [data-step-form]');
+      const grid=app.querySelector('.v2-grid');
+      if(!grid)return result;
+      grid.querySelector(':scope > .states-top')?.remove();
+      const bank=grid.querySelector('#foodToday')?.closest('article');
+      if(bank?.parentElement===grid){
+        const pair=document.createElement('div');
+        pair.className='day-health-pair v2-span-12';
+        bank.before(pair);
+        pair.append(bank);
+        pair.insertAdjacentHTML('beforeend',dayCard());
+      }else{
+        grid.querySelector(':scope > article')?.insertAdjacentHTML('afterend',dayCard());
+      }
+      const rhythm=grid.querySelector(':scope > .rhythm-card23');
+      if(rhythm){
+        rhythm.classList.replace('v2-span-7','v2-span-12');
+        grid.append(rhythm);
+      }
+      const form=grid.querySelector('#dailySteps [data-step-form]');
       if(form)saveForm(form,selectedDate);
     }else if(view==='buffs'){
       const grid=app.querySelector('.buff-page-grid23');
