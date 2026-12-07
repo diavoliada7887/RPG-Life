@@ -27,7 +27,7 @@ async function run(){
    await p.goto(origin+'/RPG-Life/');
    await p.locator('.app-shell').waitFor();
    await p.waitForFunction(()=>navigator.serviceWorker.controller!==null);
-   const helpButton=p.getByRole('button',{name:'Что это?'});
+   const helpButton=p.getByRole('button',{name:'Что это? Как считать прогресс'});
    const help=p.getByRole('dialog',{name:'Что такое банк калорий?'});
    const before=await snapshot();
    await helpButton.click();
@@ -57,15 +57,60 @@ async function run(){
    assert.equal(await p.locator('#foodToday').inputValue(),'1350');
    const after=await snapshot();
    assert.notDeepEqual(after,before);
+   const checkHelp=async(key,content)=>{
+     const trigger=p.locator('[data-context-help='+key+']');
+     await trigger.click();
+     const current=p.locator('#rpgHelpDialog');
+     await current.getByText(content).waitFor();
+     assert.equal(await current.evaluate(d=>d.scrollTop),0);
+     await p.keyboard.press('Escape');
+     await current.waitFor({state:'detached'});
+     assert.equal(await trigger.evaluate(el=>el===document.activeElement),true);
+   };
+   await checkHelp('today',/Отметь то, что уже сделала/);
+   await checkHelp('rhythm',/за неделю вокруг выбранного дня/);
+   await p.getByRole('button',{name:'Библиотека практик',exact:true}).click();
+   await checkHelp('library',/Стартовые ориентиры за одно выполнение/);
+   assert.ok(await p.getByRole('heading',{name:'Библиотека практик',exact:true}).isVisible());
+   assert.deepEqual(await snapshot(),after);
+   await p.getByRole('button',{name:'Создать свою',exact:true}).click();
+   const form=p.locator('#practiceFormV45');
+   await form.locator('[name=name]').fill('Любая моя практика');
+   await form.locator('[name=rewardGold]').fill('100');
+   await form.getByText(/Большая награда/).waitFor();
+   await checkHelp('practice',/не мешает сохранить практику/);
+   assert.equal(await form.locator('[name=rewardGold]').inputValue(),'100');
+   await form.getByRole('button',{name:'Сохранить',exact:true}).click();
+   assert.ok((await snapshot()).practices.some(x=>x.name==='Любая моя практика'&&x.rewardRecipe.gold===100));
+   for(const [key,copy] of [['battles',/Босс — это большое/],['buffs',/временные состояния/],['rewards',/свои награды за реальные дела/],['year',/Календарь помогает/]]){
+     await p.locator('.top-tabs [data-nav='+key+']').click();
+     await checkHelp(key,copy);
+   }
+   await p.locator('.top-tabs [data-nav=world]').click();
+   await checkHelp('map',/Открой любой из семи/);
+   await p.locator('[data-world-house=infrastructure]').first().click();
+   await checkHelp('town',/Выбери участок на сцене/);
+   for(const [section,key,copy] of [['projects','projects',/В больших проектах/],['market','market',/Построй Сигнальную башню/],['collection','artifacts',/Артефакты находят/],['journal','journal',/последние события мира/]]){
+     await p.locator('[data-world-page='+section+']').click();
+     await checkHelp(key,copy);
+   }
+   await p.locator('[data-world-page=collection]').click();
+   await p.locator('[data-world-collection=people]').click();
+   await checkHelp('people',/собраны хранители Домов/);
+   await p.locator('.top-tabs [data-nav=today]').click();
+   const latest=await snapshot();
    await ctx.setOffline(true);
    await p.reload();
    await helpButton.click();
    await help.waitFor();
    assert.equal(await p.locator('#foodToday').inputValue(),'1350');
-   assert.deepEqual(await snapshot(),after);
+   const reloaded=await snapshot();
+   assert.deepEqual(reloaded.campaigns,latest.campaigns);
+   assert.deepEqual(reloaded.wallet,latest.wallet);
+   assert.equal(reloaded.practices.find(x=>x.name==='Любая моя практика').rewardRecipe.gold,100);
    assert.deepEqual(errors,[]);assert.deepEqual(forbidden,[]);
    await ctx.close();
-   console.log('PASS',viewport.width,'help, focus, 3 close paths, untouched save, food entry, offline');
+   console.log('PASS',viewport.width,'help across all main screens, library and editor, advisory reward, calorie bank and offline');
   }
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 }

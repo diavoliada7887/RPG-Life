@@ -4,28 +4,6 @@
     return `<article class="v2-card v2-span-12 states-top"><div class="v2-row"><div><div class="v2-kicker">Состояние персонажа</div><h3 class="v2-title">Бафы и дебафы</h3></div><button class="ghost" id="addState">＋ состояние</button></div><div class="state-stack state-stack-top">${(state.states||[]).map(s=>`<div class="state-chip ${s.type}"><b>${s.type==='buff'?'✦':'⚠'} ${esc(s.title)}</b><small>${esc(s.note||'')}</small></div>`).join('')||'<div class="empty-v2">Сейчас ничего активного.</div>'}</div></article>`;
   }
 
-  function showBankHelp(){
-    const help=document.createElement('dialog');
-    help.className='modal bank-help';
-    help.id='bankHelp';
-    help.setAttribute('aria-labelledby','bankHelpTitle');
-    help.innerHTML=`<div class="modal-inner">
-      <div class="modal-head"><div><div class="v2-kicker">Как считать прогресс</div><h2 id="bankHelpTitle">Что такое банк калорий?</h2></div><button class="close" type="button" aria-label="Закрыть подсказку" autofocus>×</button></div>
-      <p>Банк показывает, сколько расчётного дефицита ещё осталось до цели. Для расчёта берём <strong>7 000 ккал на 1 кг</strong>.</p>
-      <div class="bank-help-example"><div class="v2-kicker">Пример: цель −10 кг</div>
-        <strong>70 000 ккал в банке</strong>
-        <div>При дефиците 350 ккал в день банк дойдёт до нуля за 200 дней.</div>
-      </div>
-      <p>Внеси еду за день. Банк сравнит её с дневной нормой, учтёт тренировки и шаги и вычтет получившийся дефицит из остатка.</p>
-      <p class="bank-help-note">Ноль в банке означает, что расчётный дефицит набран. Это не гарантия конкретного веса к определённой дате.</p>
-      <form method="dialog"><button class="primary">Понятно</button></form>
-    </div>`;
-    help.querySelector('.close').addEventListener('click',()=>help.close());
-    help.addEventListener('close',()=>help.remove(),{once:true});
-    document.body.append(help);
-    help.showModal();
-  }
-
   bankCard = function(){
     const c=ensureCalorieBank();
     const remaining=bankRemaining();
@@ -34,7 +12,7 @@
     const activity=dayActivityKcal(selectedDate);
     const dayDelta=dayBankDelta(selectedDate);
     return `<div class="bank-title-row"><div class="v2-kicker">Банк калорий</div>
-      <button class="soft bank-help-toggle" type="button" id="showBankHelp" aria-haspopup="dialog"><span aria-hidden="true">?</span> Что это?</button></div>
+      ${RPGHelp.button('bank')}</div>
       <h3 class="v2-title">Осталось ${remaining.toLocaleString('ru-RU')} ккал</h3>
       <div class="bar green"><i style="width:${pct(Math.min(burned,c.total),c.total)}%"></i></div>
       <div class="food-entry">
@@ -65,7 +43,6 @@
   const oldBind=bind;
   bind=function(){
     oldBind();
-    document.querySelector('#showBankHelp')?.addEventListener('click',showBankHelp);
     document.querySelector('#saveFood')?.addEventListener('click',()=>{
       const raw=document.querySelector('#foodToday')?.value;
       if(raw===''||raw==null)return;

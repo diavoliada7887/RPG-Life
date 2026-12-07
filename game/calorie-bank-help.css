@@ -11,3 +11,9 @@
 .bank-help-example>strong{display:block;font-size:1.2rem;margin:3px 0}
 .bank-help .bank-help-note{color:inherit;opacity:.82;font-size:.92em}
 .bank-help form .primary{min-height:44px}
+.context-help-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bank-help-toggle{min-height:44px;padding:5px 10px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.practice-library-actions{margin-top:8px}
+.practice-library-actions>.primary{min-height:44px}
+.bank-help-example ul{padding-inline-start:20px;margin:6px 0 0}
+.bank-help-example li+li{margin-top:6px}

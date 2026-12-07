@@ -27,7 +27,7 @@
         <label data-rhythm-unit hidden>Единица измерения<input name="unit" maxlength="80"></label>
       </div>
       <section class="rpg-practice-rewards" aria-label="Награда за выполнение">
-        <div class="rpg-practice-rewards-head"><strong>Награда за выполнение</strong><label class="rpg-practice-gold"><span><img src="assets/currency-gold.png" alt=""> Золото</span><input name="rewardGold" type="number" min="0" max="99999" value="0" inputmode="numeric"></label></div>
+        <div class="rpg-practice-rewards-head"><div class="context-help-title"><strong>Награда за выполнение</strong>${root.RPGHelp?.button('practice')||''}</div><label class="rpg-practice-gold"><span><img src="assets/currency-gold.png" alt=""> Золото</span><input name="rewardGold" type="number" min="0" max="99999" value="0" inputmode="numeric"></label></div>
         <div class="rpg-practice-materials"></div>
         <div class="rpg-practice-add"><button type="button" class="soft" data-material-add>Добавить ресурс</button><label data-material-picker hidden>Ресурс<select name="materialToAdd"></select></label></div>
         <p class="rpg-recipe-guidance" role="status" hidden></p>

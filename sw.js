@@ -1,5 +1,5 @@
 // Keep each activated application shell internally coherent during partial deploys.
-const CACHE='rpg-life-shell-f0c079d485';
+const CACHE='rpg-life-shell-d2d58d30c7';
 const LEGACY='rpg-life-v71-pwa-runtime';
 const SHELL=[
   './','recovery.html','manifest.webmanifest?v=71',
@@ -49,7 +49,7 @@ const SHELL=[
   "game/practice-templates.css?v=dbe715176c",
   "game/practice-editor.css?v=11bb00e16b",
   "game/boss-chests.css?v=1bbf2f1c89",
-  "game/calorie-bank-help.css?v=f56d2785b4",
+  "game/calorie-bank-help.css?v=6479a72740",
   "runtime/save-lease.js?v=35f189ec5d",
   "runtime/pwa-install.js?v=5fa7747b9d",
   "game/catalog.js?v=bc7666c82f",
@@ -57,15 +57,16 @@ const SHELL=[
   "game/economy.js?v=2ebec4f99d",
   "game/practice-recipes.js?v=902821aa44",
   "game/practice-templates.js?v=0ad4f38f46",
-  "game/practice-editor.js?v=d223bf4a73",
+  "game/context-help.js?v=0f6b38d627",
+  "game/practice-editor.js?v=fe0bd446df",
   "app.js?v=1eb4cb9810",
   "calorie-bank.js?v=a63e9287f1",
-  "rpg-simple-bank.js?v=b6e03e5d20",
+  "rpg-simple-bank.js?v=2fa4b4a19d",
   "game/boss-chests.js?v=2e5e04b07f",
   "runtime/arena-foundation.js?v=be55c77307",
   "runtime/practice-foundation.js?v=8a6388c8ab",
   "runtime/buff-and-calendar-foundation.js?v=eb55d1eacf",
-  "runtime/creative-and-buff-rules.js?v=102a6e3780",
+  "runtime/creative-and-buff-rules.js?v=6598346d1c",
   "runtime/economy-and-journals.js?v=0aa74c81bc",
   "runtime/rewards-and-state-guards.js?v=470922ef51",
   "runtime/buff-day-rules.js?v=e8940a230e",
@@ -77,12 +78,12 @@ const SHELL=[
   "runtime/daily-backup.js?v=9cbb16e2ee",
   "runtime/local-backup.js?v=8324510384",
   "runtime/local-restore.js?v=3e4d36e6c5",
-  "game/world-ui.js?v=3778bee2d6",
+  "game/world-ui.js?v=507a111514",
 // END GENERATED SHELL
 ];
 const SHELL_HASHES={
 // BEGIN GENERATED HASHES
-  "./": "a6a2d02aafba38a2b19e69a04287c74c7c5d84330607085bf2cfbf9f81d5443b",
+  "./": "5f7d14d22c3bfcf32e4306633a264d26cbfd343a93d2680ef11e364b4266efdb",
   "recovery.html": "f8359c6233397fe81d29d7c4e530502015d371d2c355994125e888c5faaed88c",
   "manifest.webmanifest?v=71": "091ef9a68b2effc718f747de1aa0502cb3efd0fb60cf24eaf79ce8eb42f14588",
   "assets/app-icon-192.png?v=71": "d7160c913f5d70851a9ae286852efce9b4bfd1979748fd52328812a53fe25dcb",
@@ -131,7 +132,7 @@ const SHELL_HASHES={
   "game/practice-templates.css?v=dbe715176c": "dbe715176cd2dc222fa7289bd37bb02c6027265a84f504e6ed7bb137047dd05e",
   "game/practice-editor.css?v=11bb00e16b": "11bb00e16ba6d4166969e038d3cdea7b1dfa5cce017169ef0757774d4b891fa0",
   "game/boss-chests.css?v=1bbf2f1c89": "1bbf2f1c896816850b9f80ec3544dd720938d48a2023285ea09415281c19fe1b",
-  "game/calorie-bank-help.css?v=f56d2785b4": "f56d2785b4764e2aa77d52286a3d8d7325c0c0123ecfd8da4176cda5e24153c5",
+  "game/calorie-bank-help.css?v=6479a72740": "6479a7274089938fcdcb90c444cc8d6ddbbbae534ff31377aa37fc8e0be8bc38",
   "runtime/save-lease.js?v=35f189ec5d": "35f189ec5db89e673d6d26e1d13c170a971d300e0af3d46e645183bb1912db7c",
   "runtime/pwa-install.js?v=5fa7747b9d": "5fa7747b9d1280b1d804e05101f68309eba76415e58efe06844d7207afdf6d23",
   "game/catalog.js?v=bc7666c82f": "bc7666c82f4d353ddddce7c0980a9568c9c77a0f44eb94bc040c7d23df69b970",
@@ -139,15 +140,16 @@ const SHELL_HASHES={
   "game/economy.js?v=2ebec4f99d": "2ebec4f99d5be8bdd40c07bcf5ee0bfc1547e551ce99325b5240d068f091d296",
   "game/practice-recipes.js?v=902821aa44": "902821aa44ed780f6f242e01dfbd5652cde5c35c684a73663011bfacb3c56e19",
   "game/practice-templates.js?v=0ad4f38f46": "0ad4f38f46e65e7ad2d77f61626d1d3408f4a157bea5957bde259b48c97a6025",
-  "game/practice-editor.js?v=d223bf4a73": "d223bf4a73392af6c0a22669e27b14dfb5a3c9a6b48faa273d8bdf9c15a2dfa4",
+  "game/context-help.js?v=0f6b38d627": "0f6b38d627593d8f39f3d3a3ce22aa1049517f48cf206f829c9c2a921007ec94",
+  "game/practice-editor.js?v=fe0bd446df": "fe0bd446dfe6f19350886ae90b8f1997c41dbef7a5681f7d100d032e47dbf47c",
   "app.js?v=1eb4cb9810": "1eb4cb9810d2dc88a9a949ba207619a3d25c7773cdbd719207b7ccf1e8cb29a9",
   "calorie-bank.js?v=a63e9287f1": "a63e9287f148abc1da4c6ed6b494e707fc36a7094177939b25efdc24261acf2a",
-  "rpg-simple-bank.js?v=b6e03e5d20": "b6e03e5d20f6c2a7a0c9520de5b6aa815c66bd3765b9a108e1f72f01bf088cd1",
+  "rpg-simple-bank.js?v=2fa4b4a19d": "2fa4b4a19d1ffaca6c2f851deaa727db59e93ea44068bf3c5a1ec6255d4144c9",
   "game/boss-chests.js?v=2e5e04b07f": "2e5e04b07f29bdfabe0f815d37e12697ff3a6b35d79e91f0d319b714ae66bc76",
   "runtime/arena-foundation.js?v=be55c77307": "be55c7730753998394cf645c057c9d5ab46459d2b8ac7224068d66ef81c27228",
   "runtime/practice-foundation.js?v=8a6388c8ab": "8a6388c8aba25b7b089a461e81d9ef01ddfd9092f7ace429620fad90179022ae",
   "runtime/buff-and-calendar-foundation.js?v=eb55d1eacf": "eb55d1eacf6307ec147b355f5ffc1973cf73971d283059d6a59d15d1212af0bc",
-  "runtime/creative-and-buff-rules.js?v=102a6e3780": "102a6e37804d1ff2d331d166a7030246c76056ca1a851756a97a5fecac801159",
+  "runtime/creative-and-buff-rules.js?v=6598346d1c": "6598346d1c14a2c843e215ff65856639bda729569f272d670d92d1b5ff8879b7",
   "runtime/economy-and-journals.js?v=0aa74c81bc": "0aa74c81bc7a188594c17fadc443530f5635241eb7d7ca3c47d8580ae836e105",
   "runtime/rewards-and-state-guards.js?v=470922ef51": "470922ef51b36df1b48d7711593c0901a25711c335941606103bd130d7d3f5ae",
   "runtime/buff-day-rules.js?v=e8940a230e": "e8940a230e890507898e48e6e6103e7522cf674bfe245ba68e779163c4131c57",
@@ -159,7 +161,7 @@ const SHELL_HASHES={
   "runtime/daily-backup.js?v=9cbb16e2ee": "9cbb16e2eea9aa325905733a95b2c7e93effc7e689f049a703eac16536ad7097",
   "runtime/local-backup.js?v=8324510384": "8324510384b55d9494c0ab0a427aea83d2882bae40f5f1289ff0d54ab829828c",
   "runtime/local-restore.js?v=3e4d36e6c5": "3e4d36e6c54ad619b47e869b9f12d658d083fc3d9ca7bf8d8c84dfd318372d83",
-  "game/world-ui.js?v=3778bee2d6": "3778bee2d63a6d7b4ef10fdf88d14d670fd1e8b63503760302a9654859cfc9bd",
+  "game/world-ui.js?v=507a111514": "507a111514504bfe32ba08a2bfdcaf0407b877afb9efe6e07cca5160da757c98",
 // END GENERATED HASHES
 };
 const base=new URL('./',self.location.href);

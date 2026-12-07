@@ -187,6 +187,7 @@
       (section==='collection'?'<div class="w-nav"><button data-world-collection="artifacts">Артефакты</button><button data-world-collection="people">Обитатели</button></div>'+finds(w):
        section==='journal'?'<ol class="w-log">'+(log||'<li>Мир ещё не менялся.</li>')+'</ol>':section==='projects'?projectsPage(w):section==='market'?market(w):
        '<div class="w-layout"><div class="w-visual">'+(section==='map'?globe(w)+'<div class="w-zoom"><button data-world-zoom="-25" aria-label="Уменьшить">−</button><output>'+zoom+'%</output><button data-world-zoom="25" aria-label="Увеличить">＋</button></div>':settlement(w))+'</div><aside class="w-side">'+sidebar(w)+'</aside></div>')+'</section>';
+    RPGHelp.screen(section==='collection'?(collection==='people'?'people':'artifacts'):section,page());
     bind();
     page().querySelectorAll('[data-world-house]').forEach(button=>button.onclick=()=>{
       purchase=null;house=button.dataset.worldHouse;section='town';selected=null;message='';draw();
@@ -317,7 +318,7 @@
   }
   const oldRender=render;
   render=function(){
-    if(view!=='world'){purchase=null;tradePending=null;return oldRender();}
+    if(view!=='world'){purchase=null;tradePending=null;const result=oldRender();RPGHelp.screen(view,page());return result;}
     document.querySelectorAll('[data-nav]').forEach(x=>x.classList.toggle('active',x.dataset.nav==='world'));
     draw();
   };
