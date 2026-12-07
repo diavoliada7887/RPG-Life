@@ -1,0 +1,11 @@
+.steps-card,.steps-buff{margin-top:8px}
+.steps-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:end;max-width:570px;margin:9px 0}
+.steps-form label,.steps-form input{min-width:0;margin:0}
+.steps-form .primary{min-height:44px}
+.steps-form small,.steps-form [data-step-message]{grid-column:1/-1;margin:0}
+.steps-form [data-step-message]:empty{display:none}
+.steps-week{display:grid;grid-template-columns:55px minmax(0,1fr);align-items:center;gap:10px;padding:8px 12px;border:1px solid #d6c6e7;border-radius:12px;background:#faf5ff;color:#4f3d64;max-width:570px}
+.steps-week img{width:55px;height:55px;object-fit:contain}
+.steps-week small{display:block}
+.steps-week progress{display:block;width:100%;margin:3px 0;accent-color:#795292}
+@media(max-width:425px){.steps-form{grid-template-columns:minmax(0,1fr)}.steps-form .primary{justify-self:start}}
