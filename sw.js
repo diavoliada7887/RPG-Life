@@ -1,5 +1,5 @@
 // Keep each activated application shell internally coherent during partial deploys.
-const CACHE='rpg-life-shell-a98280cc53';
+const CACHE='rpg-life-shell-87db8b4253';
 const LEGACY='rpg-life-v71-pwa-runtime';
 const SHELL=[
   './','recovery.html','manifest.webmanifest?v=71',
@@ -55,7 +55,7 @@ const SHELL=[
   "screens-and-responsive.css?v=80de4e7610",
   "game/world.css?v=bb0a0a70f8",
   "game/practice-templates.css?v=dbe715176c",
-  "game/practice-editor.css?v=83182f1425",
+  "game/practice-editor.css?v=18081dff0e",
   "game/boss-chests.css?v=1bbf2f1c89",
   "game/calorie-bank-help.css?v=8ba7e85dad",
   "game/buff-templates.css?v=76f9b00ba7",
@@ -68,7 +68,7 @@ const SHELL=[
   "game/practice-recipes.js?v=902821aa44",
   "game/practice-templates.js?v=c4045811a3",
   "game/context-help.js?v=8ce0c2ab0a",
-  "game/practice-editor.js?v=b0c5a24de9",
+  "game/practice-editor.js?v=0f5c147c01",
   "app.js?v=e62dd5be00",
   "calorie-bank.js?v=a63e9287f1",
   "rpg-simple-bank.js?v=2fa4b4a19d",
@@ -83,7 +83,7 @@ const SHELL=[
   "runtime/buff-day-rules.js?v=9eddd819bb",
   "runtime/production-calendar.js?v=2aafc0896f",
   "runtime/arena-and-house-migration.js?v=33f3716dd4",
-  "runtime/houses-and-reports.js?v=8b5f98aede",
+  "runtime/houses-and-reports.js?v=67cbd05eca",
   "runtime/cloud-session.js?v=abbcd1749f",
   "runtime/cloud-save.js?v=2d936b4f4b",
   "runtime/daily-backup.js?v=9cbb16e2ee",
@@ -95,7 +95,7 @@ const SHELL=[
 ];
 const SHELL_HASHES={
 // BEGIN GENERATED HASHES
-  "./": "7f8d58a67d6949bb25e3e34319f9355b8aa4ec7c7c3567006d06c94ceb94e8b4",
+  "./": "13fe15c4b22160c7e01195aebcc8c5ca1d16853bb3084ff873b7da00b68ad727",
   "recovery.html": "f8359c6233397fe81d29d7c4e530502015d371d2c355994125e888c5faaed88c",
   "manifest.webmanifest?v=71": "091ef9a68b2effc718f747de1aa0502cb3efd0fb60cf24eaf79ce8eb42f14588",
   "assets/app-icon-192.png?v=71": "d7160c913f5d70851a9ae286852efce9b4bfd1979748fd52328812a53fe25dcb",
@@ -150,7 +150,7 @@ const SHELL_HASHES={
   "screens-and-responsive.css?v=80de4e7610": "80de4e7610f59011bd2429c4551667eb1b71de06dcc286e4dced56a664e20507",
   "game/world.css?v=bb0a0a70f8": "bb0a0a70f86dc4634aa000dcb07f67a6c555f2098d5bab19f956ce0618afbfaf",
   "game/practice-templates.css?v=dbe715176c": "dbe715176cd2dc222fa7289bd37bb02c6027265a84f504e6ed7bb137047dd05e",
-  "game/practice-editor.css?v=83182f1425": "83182f142547f028fc7cd6124dbd993fbc1928331838e3b9696d1ee3d61d03e0",
+  "game/practice-editor.css?v=18081dff0e": "18081dff0ed2e3bf166cd7d9b5eb73db588ab2bffca9ada4ca2034c231338b50",
   "game/boss-chests.css?v=1bbf2f1c89": "1bbf2f1c896816850b9f80ec3544dd720938d48a2023285ea09415281c19fe1b",
   "game/calorie-bank-help.css?v=8ba7e85dad": "8ba7e85dad7170f735c987d294f00be55f9a5e9d4e25e37da597d9e6d1b8d1a7",
   "game/buff-templates.css?v=76f9b00ba7": "76f9b00ba702ed01137c8d186a1d2faf01414296830ba70b8823618d32956661",
@@ -163,7 +163,7 @@ const SHELL_HASHES={
   "game/practice-recipes.js?v=902821aa44": "902821aa44ed780f6f242e01dfbd5652cde5c35c684a73663011bfacb3c56e19",
   "game/practice-templates.js?v=c4045811a3": "c4045811a3bf27d14e5189593dd0fd14fc39dfdfe0ca43f2ca7b7f620809b96f",
   "game/context-help.js?v=8ce0c2ab0a": "8ce0c2ab0a368bafaafac8b7edf11dde4aed4155e425d42d96739b41f53421bd",
-  "game/practice-editor.js?v=b0c5a24de9": "b0c5a24de9308db10cc76d28af0e3c6f4d62b3ffbec1f3f0fa1d18a1c3a8175f",
+  "game/practice-editor.js?v=0f5c147c01": "0f5c147c019fee15ed20c78a335f4ff244aa1887d4d58c86e2627f67be9fe684",
   "app.js?v=e62dd5be00": "e62dd5be0042ce7f0816d678e2dcc85ee1780d7fe2ac09d5aede22cbc6dfd56d",
   "calorie-bank.js?v=a63e9287f1": "a63e9287f148abc1da4c6ed6b494e707fc36a7094177939b25efdc24261acf2a",
   "rpg-simple-bank.js?v=2fa4b4a19d": "2fa4b4a19d1ffaca6c2f851deaa727db59e93ea44068bf3c5a1ec6255d4144c9",
@@ -178,7 +178,7 @@ const SHELL_HASHES={
   "runtime/buff-day-rules.js?v=9eddd819bb": "9eddd819bb411df143a72936a085b0a84a2263e5b8ec395f0573f2b15fa33d0b",
   "runtime/production-calendar.js?v=2aafc0896f": "2aafc0896f62b5bd5d900e6d40660bbe50f85b82cb4b8a25ae7357c41e17f15a",
   "runtime/arena-and-house-migration.js?v=33f3716dd4": "33f3716dd4edf4a6aea3fefc13c00853fadacdea454e7f7ce7debc0f8ba495c6",
-  "runtime/houses-and-reports.js?v=8b5f98aede": "8b5f98aede89e4a9441cddb23a13c45916bcb415d1a69ad03cb18a5974c134ea",
+  "runtime/houses-and-reports.js?v=67cbd05eca": "67cbd05ecaf8961163a334eeb6174c3ce0aaa0904ee683ff555e73c23851d031",
   "runtime/cloud-session.js?v=abbcd1749f": "abbcd1749f121f8f4dba34e2d8843ca1ca3a4f0de80a050acb340b4e0e0ca44c",
   "runtime/cloud-save.js?v=2d936b4f4b": "2d936b4f4b45153d426c8fd4191636667e2067ff15d35af0d942bc99cf662cc0",
   "runtime/daily-backup.js?v=9cbb16e2ee": "9cbb16e2eea9aa325905733a95b2c7e93effc7e689f049a703eac16536ad7097",

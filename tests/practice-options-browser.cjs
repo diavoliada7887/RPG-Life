@@ -31,13 +31,13 @@ async function run(){
    const library=p.getByRole('button',{name:'Библиотека практик',exact:true});
    const editor=p.locator('#practiceFormV45');
    const variants=editor.locator('[aria-label="Варианты с галочками"]');
-   const fields=variants.locator('[data-variant-name]');
+   const fields=variants.locator('[name=variantList]');
    await library.click();
    await p.getByRole('button',{name:'Добавить: Витамины',exact:true}).click();
    await editor.getByText('Желаемое количество',{exact:false}).waitFor();
    assert.match(await editor.locator('[name=rhythmType]').locator('..').textContent(),/раз в 10 дней/);
    assert.equal(await variants.evaluate(el=>!!el.closest('details')),false);
-   assert.deepEqual(await fields.evaluateAll(nodes=>nodes.map(n=>n.value)),['Витамин А','Омега','Магний']);
+   assert.equal(await fields.inputValue(),'Витамин А; Омега; Магний');
    await editor.getByRole('button',{name:'Сохранить',exact:true}).click();
    const v=(await snapshot()).practices.find(x=>x.templateId==='vitamins');
    assert.ok(v&&v.rewardGold===0);
@@ -56,8 +56,7 @@ async function run(){
    if(await receipt.count())await receipt.click();
    if(!await group.evaluate(el=>el.open))await group.locator('summary').click();
    await p.locator('[data-edit-practice="'+v.id+'"]').click();
-   await variants.getByRole('button',{name:'Добавить вариант'}).click();
-   await fields.last().fill('Мой вариант');
+   await fields.fill(await fields.inputValue()+'; Мой вариант');
    await editor.getByRole('button',{name:'Сохранить',exact:true}).click();
    const updated=await snapshot();
    assert.ok(updated.practices.find(x=>x.id===v.id).variants.some(x=>x.name==='Мой вариант'));

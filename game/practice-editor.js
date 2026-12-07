@@ -27,11 +27,8 @@
         <label data-rhythm-unit hidden>Единица измерения<input name="unit" maxlength="80"></label>
       </div>
       <section class="rpg-practice-variants" aria-label="Варианты с галочками">
-        <strong>Варианты выполнения</strong>
-        <small>У каждой практики свои варианты. Например, у тренировки: ноги, пресс, спина. У рисунка: карандашом, маслом, диджитал. При записи эти варианты появятся с галочками. Можно выбрать несколько.</small>
-        <div class="rpg-variant-bulk"><label>Список через запятую<input type="text" name="variantBulk" maxlength="4000" placeholder="Ноги, пресс, спина"></label><button type="button" class="soft" data-variant-bulk-add>Добавить список</button></div>
-        <div data-variant-list></div>
-        <button type="button" class="soft" data-variant-add>＋ Добавить вариант</button>
+        <label>Варианты выполнения<textarea name="variantList" rows="2" placeholder="Ноги, Пресс, Спина"></textarea></label>
+        <small>Через запятую или точку с запятой. Если нужен расход, укажи «Ноги|150». При записи можно отметить несколько галочек.</small>
         <label data-check-items hidden>Обязательные пункты чек-листа<input name="checkItems" maxlength="1000" placeholder="Пункт 1; пункт 2; пункт 3"><small>Нужны только для режима «Чек-лист», когда для награды важно выполнить все пункты.</small></label>
       </section>
       <section class="rpg-practice-rewards" aria-label="Награда за выполнение">
@@ -82,37 +79,33 @@
     return row;
   }
 
-  const sourceVariant=new WeakMap();
-  function variantRow(item,showKcal){
-    const row=make('div',null,'rpg-variant-row');
-    row.dataset.variantRow='';
-    const name=make('input'),remove=make('button','×','soft');
-    name.type='text';name.placeholder='Например, магний';name.maxLength=250;name.value=item?.name||'';
-    name.dataset.variantName='';name.setAttribute('aria-label','Название варианта');
-    row.append(name);
-    if(showKcal){
-      const kcal=make('input');kcal.type='number';kcal.step='any';kcal.value=String(item?.kcal||0);kcal.dataset.variantKcal='';
-      kcal.setAttribute('aria-label','Расход, ккал');kcal.title='Расход, ккал';row.append(kcal);
-    }
-    remove.type='button';remove.dataset.variantRemove='';remove.setAttribute('aria-label','Удалить вариант');
-    row.append(remove);sourceVariant.set(row,item);return row;
-  }
-
-  const bulkNames=value=>String(value||'').split(/[,;\n]/).map(s=>clean(s,250)).filter(Boolean);
+  const sourceVariants=new WeakMap();
   const variantKey=name=>name.toLocaleLowerCase('ru-RU');
+  const encodeVariants=variants=>variants.map(v=>
+    String(v.name).replace(/[\\,;|]/g,'\\$&')+(v.kcal?'|'+v.kcal:'')).join('; ');
   function variantsFrom(form){
+    const raw=field(form,'variantList'), prior=sourceVariants.get(form)||[];
+    if(raw===encodeVariants(prior))return prior.map(v=>({...v}));
+    const byName=new Map(prior.map(v=>[variantKey(v.name),v]));
     const seen=new Set(),variants=[];
-    for(const row of form.querySelectorAll('[data-variant-row]')){
-      const name=clean(row.querySelector('[data-variant-name]').value,250),key=variantKey(name);
-      if(!name||seen.has(key))continue;
-      const previous=sourceVariant.get(row),kcal=row.querySelector('[data-variant-kcal]');
-      variants.push({...previous,name,kcal:kcal?(Number(kcal.value)||0):(previous?.kcal||0)});
-      seen.add(key);
+    let name='',kcal='',readingKcal=false;
+    const finish=()=>{
+      const title=clean(name,250),key=variantKey(title);
+      if(title&&!seen.has(key)){
+        const n=Number(kcal.trim());
+        variants.push({...byName.get(key),name:title,kcal:readingKcal&&Number.isFinite(n)?n:0});
+        seen.add(key);
+      }
+      name='';kcal='';readingKcal=false;
+    };
+    for(let i=0;i<raw.length;i++){
+      let ch=raw[i];
+      if(ch==='\\'&&/[\\,;|]/.test(raw[i+1]||''))ch=raw[++i];
+      else if(ch===';'||ch===','||ch==='\n'){finish();continue;}
+      else if(ch==='|'&&!readingKcal){readingKcal=true;continue;}
+      if(readingKcal)kcal+=ch;else name+=ch;
     }
-    for(const name of bulkNames(field(form,'variantBulk'))){
-      const key=variantKey(name);
-      if(!seen.has(key)){variants.push({name,kcal:0});seen.add(key);}
-    }
+    finish();
     return variants;
   }
 
@@ -200,28 +193,9 @@
       sensitive.closest('label').querySelector('small').textContent='Лимит общий для вариантов этого шаблона. Фактические записи сохраняются.';
     }
     find(form,'hideFromTimeline').checked=!!practice?.hideFromTimeline;
-    const variantList=form.querySelector('[data-variant-list]'),addVariant=form.querySelector('[data-variant-add]');
-    const showKcal=(practice?.variants||[]).some(v=>Number(v.kcal)!==0);
-    variantList.replaceChildren(...(practice?.variants||[]).map(v=>variantRow(v,showKcal)));
-    if(showKcal)variantList.insertAdjacentHTML('beforebegin','<small>«Расход, ккал» относится только к варианту, который отметишь.</small>');
-    addVariant.onclick=()=>{
-      const row=variantRow(null,showKcal);variantList.append(row);row.querySelector('[data-variant-name]').focus();
-    };
-    const bulk=find(form,'variantBulk');
-    const addBulk=()=>{
-      const seen=new Set([...variantList.querySelectorAll('[data-variant-name]')].map(e=>variantKey(clean(e.value,250))));
-      for(const name of bulkNames(bulk.value)){
-        const key=variantKey(name);
-        if(!seen.has(key)){variantList.append(variantRow({name,kcal:0},showKcal));seen.add(key);}
-      }
-      bulk.value='';bulk.focus();
-    };
-    form.querySelector('[data-variant-bulk-add]').onclick=addBulk;
-    bulk.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addBulk();}});
-    variantList.onclick=event=>{
-      const remove=event.target.closest('[data-variant-remove]');
-      if(remove){remove.closest('[data-variant-row]').remove();addVariant.focus();}
-    };
+    const variants=practice?.variants||[];
+    sourceVariants.set(form,variants);
+    set(form,'variantList',encodeVariants(variants));
     if(practice?.id==='steps'){
       form.querySelector('[data-legacy-steps]').hidden=false;
       set(form,'stepAmount',practice.calorieRule?.amount||10000);

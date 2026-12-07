@@ -30,16 +30,9 @@
 .rpg-practice-variants [data-variant-list]{display:grid;gap:6px}
 .rpg-practice-variants [data-variant-list]:empty{display:none}
 .rpg-practice-variants > button{justify-self:start;min-height:44px}
-.rpg-variant-row{display:flex;align-items:center;gap:6px;min-width:0}
-.rpg-variant-row input[data-variant-name]{flex:1}
-.rpg-variant-row input[data-variant-kcal]{flex:0 0 min(82px,26%);width:0}
-.rpg-variant-row button{min-width:44px;min-height:44px}
 .rpg-option-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:7px}
 #modal .rpg-option-checks label{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-height:44px;padding:7px 10px;margin:0;border:1px solid #dfd1e4;border-radius:12px;background:#fff;color:#51405f;cursor:pointer}
 #modal .rpg-option-checks label:has(input:checked){background:#f0e2fa;border-color:#946aaa}
 #modal .rpg-option-checks input{appearance:auto;position:static;opacity:1;pointer-events:auto;flex:0 0 17px;width:17px;height:17px;min-height:0;margin:0;padding:0;accent-color:#795292}
 #modal .rpg-option-checks span{overflow-wrap:anywhere}
-.rpg-variant-bulk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end}
-#practiceFormV45 .rpg-variant-bulk label{margin:0}
-.rpg-variant-bulk button{min-height:44px}
-@media(max-width:420px){.rpg-variant-bulk{grid-template-columns:minmax(0,1fr)}.rpg-variant-bulk button{justify-self:start}}
+#practiceFormV45 [name=variantList]{width:100%;padding:9px 11px;border:1px solid #d9c9df;border-radius:11px;resize:vertical;font:inherit;color:inherit;background:#fff}

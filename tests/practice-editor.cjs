@@ -74,10 +74,9 @@ console.log('PASS unified editor: visible reward rows, forecast, advanced modes,
 assert.match(fresh.querySelector('[name=rhythmType]').closest('label').textContent,/Желаемое количество.*раз в 10 дней/);
 const panel=fresh.querySelector('[aria-label="Варианты с галочками"]');
 assert.ok(panel&&!panel.closest('details'));
-panel.querySelector('[data-variant-add]').click();
-change(panel.querySelector('[data-variant-name]'),'Магний');
+change(panel.querySelector('[name=variantList]'),'Магний');
 assert.deepEqual(snapshot(editor.collect(fresh,null)).variants,[{name:'Магний',kcal:0}]);
-panel.querySelector('[data-variant-remove]').click();
+change(panel.querySelector('[name=variantList]'),'');
 assert.deepEqual(snapshot(editor.collect(fresh,null)).variants,[]);
 const legacyVariants=[{name:'Комплекс A',kcal:120,legacyTag:'keep'},{name:'Комплекс B',kcal:0}];
 const variantForm=formFor({...old,variants:legacyVariants});

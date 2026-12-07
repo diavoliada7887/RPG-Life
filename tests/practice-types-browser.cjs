@@ -42,13 +42,11 @@ async function run(){
    await p.getByRole('button',{name:'Создать свою',exact:true}).click();
    const form=p.locator('#practiceFormV45');
    await form.locator('[name=name]').fill('Рисунок');
-   await form.getByLabel('Список через запятую').fill('Карандашом, Маслом, , Диджитал, маслом');
-   await form.getByRole('button',{name:'Добавить список'}).click();
-   assert.deepEqual(await form.locator('[data-variant-name]').evaluateAll(nodes=>nodes.map(n=>n.value)),['Карандашом','Маслом','Диджитал']);
-   await form.getByLabel('Список через запятую').fill('Акварелью');
+   await form.getByLabel('Варианты выполнения').fill('Карандашом, Маслом, , Диджитал; маслом; Акварелью|150');
    await form.getByRole('button',{name:'Сохранить',exact:true}).click();
    const p2=(await snapshot()).practices.find(x=>x.name==='Рисунок');
    assert.deepEqual(p2.variants.map(x=>x.name),['Карандашом','Маслом','Диджитал','Акварелью']);
+   assert.equal(p2.variants.at(-1).kcal,150);
    const drawing=p.locator('[data-practice="'+p2.id+'"]');
    const drawingGroup=p.locator('details.activity-menu').filter({has:drawing});
    if(!await drawingGroup.evaluate(el=>el.open))await drawingGroup.locator('summary').click();
@@ -58,14 +56,14 @@ async function run(){
    assert.deepEqual((await snapshot()).practiceLogs.find(l=>l.practiceId===p2.id).options,['Маслом']);
    await p.evaluate(()=>{
      const legacy={id:'legacy-drawing',name:'Старый рисунок',practiceType:'standard',rewardGold:0,
-       housePrimary:'creative',branches:{creative:10},variants:[{name:'Карандашом',kcal:0},{name:'Маслом',kcal:0}],metrics:[],rhythm:{type:'soft'}};
+       housePrimary:'creative',branches:{creative:10},variants:[{name:'Карандашом',kcal:0},{name:'Маслом',kcal:150}],metrics:[],rhythm:{type:'soft'}};
      writeRpgSnapshot({...state,practices:[...state.practices,legacy]});render();
    });
    const legacy=p.locator('[data-practice=legacy-drawing]');
    const legacyGroup=p.locator('details.activity-menu').filter({has:legacy});
    if(!await legacyGroup.evaluate(el=>el.open))await legacyGroup.locator('summary').click();
    await legacy.click();
-   for(const name of ['Карандашом','Маслом']){
+   for(const name of ['Карандашом','Маслом · 150 ккал']){
      const box=log.getByRole('checkbox',{name,exact:true});
      assert.equal(await box.evaluate(e=>{const s=getComputedStyle(e);return s.opacity==='1'&&s.pointerEvents!=='none'&&s.appearance==='auto'}),true);
      await box.check();
